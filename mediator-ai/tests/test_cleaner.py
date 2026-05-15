@@ -14,3 +14,5 @@ async def test_clean_nvc_returns_nvc_data():
                       needs=["внимание"], wishes=["слушай меня"])
         result = await clean_nvc(raw)
     assert isinstance(result, NvcData)
+    assert result.facts == ["произошёл спор"]
+    assert result.feelings == ["обида"]

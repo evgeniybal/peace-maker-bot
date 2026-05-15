@@ -11,7 +11,7 @@ from agents.report import generate_personal_report, generate_shared_report
 def _extract_nvc(dialog: list[dict]) -> NvcData:
     for msg in reversed(dialog):
         if msg.get("role") == "assistant" and "COACHING_COMPLETE" in msg.get("content", ""):
-            match = re.search(r'\{.*\}', msg["content"], re.DOTALL)
+            match = re.search(r'\{.*?\}', msg["content"], re.DOTALL)
             if match:
                 try:
                     return NvcData(**json.loads(match.group(0)))
@@ -36,8 +36,9 @@ async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
         generate_shared_report(common)
     )
 
-    return {
-        "report_a": report_a, "report_b": report_b,
-        "shared_report": shared,
-        "common_themes_json": json.dumps(common.get("shared_needs", []))
-    }
+    return SynthesisOutput(
+        report_a=report_a,
+        report_b=report_b,
+        shared_report=shared,
+        common_themes_json=json.dumps(common.get("shared_needs", []))
+    ).model_dump()
