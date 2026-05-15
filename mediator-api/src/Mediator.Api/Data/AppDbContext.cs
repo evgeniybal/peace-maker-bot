@@ -20,5 +20,9 @@ public class AppDbContext : DbContext
             .HasOne(s => s.SharedOutput)
             .WithOne(so => so.Session)
             .HasForeignKey<SharedOutput>(so => so.SessionId);
+
+        modelBuilder.Entity<Session>()
+            .Property(s => s.Status)
+            .HasConversion<string>();
     }
 }

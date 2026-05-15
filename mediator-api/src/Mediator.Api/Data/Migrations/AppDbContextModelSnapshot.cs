@@ -69,8 +69,9 @@ namespace Mediator.Api.Data.Migrations
                     b.Property<int>("RoundNumber")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 

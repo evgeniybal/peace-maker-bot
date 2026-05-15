@@ -18,6 +18,7 @@ Thumbs.db
 # Environment / secrets
 .env
 *.local
+appsettings.Development.json
 
 # Python
 __pycache__/
