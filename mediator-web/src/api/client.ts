@@ -5,6 +5,7 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' }, ...opts,
   })
   if (!res.ok) throw new Error(`${res.status} ${path}`)
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 

@@ -95,6 +95,9 @@ public class CoachingController : ControllerBase
 
             var result = await ai.SynthesizeAsync(dialogA, dialogB);
 
+            if (string.IsNullOrEmpty(result.ReportA) || string.IsNullOrEmpty(result.ReportB) || string.IsNullOrEmpty(result.SharedReport))
+                throw new InvalidOperationException("Synthesis returned empty reports");
+
             await sessions.SaveReportsAsync(sessionId,
                 tokenA, enc.Encrypt(result.ReportA),
                 tokenB, enc.Encrypt(result.ReportB),

@@ -10,7 +10,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
-builder.Services.AddHttpClient<IAiGatewayService, AiGatewayService>();
+builder.Services.AddHttpClient<IAiGatewayService, AiGatewayService>(c =>
+    c.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
