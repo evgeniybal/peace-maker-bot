@@ -7,4 +7,4 @@ def get_client() -> AsyncOpenAI:
         base_url=os.environ.get("LLM_BASE_URL", "https://api.deepseek.com"),
     )
 
-MODEL: str = os.environ.get("LLM_MODEL", "deepseek-chat")
+MODEL: str = os.environ.get("LLM_MODEL", "deepseek-v4-pro")
