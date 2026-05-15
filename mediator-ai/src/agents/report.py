@@ -1,4 +1,4 @@
-import anthropic
+from llm import get_client, MODEL
 
 PERSONAL_SYS = """Write a SHORT personal insight (3-4 paragraphs) for this person based on their NVC data.
 Cover: their hidden needs (gently), what they may not have expressed, one reflection before the conversation.
@@ -10,22 +10,22 @@ CRITICAL: Do NOT quote either person. Use "both of you", "there is a shared need
 
 
 async def generate_personal_report(nvc_json: str, common_ground: dict) -> str:
-    client = anthropic.AsyncAnthropic()
-    response = await client.messages.create(
-        model="claude-sonnet-4-6", max_tokens=800, system=PERSONAL_SYS,
-        messages=[{"role": "user", "content": f"NVC: {nvc_json}\nCommon: {common_ground}"}]
+    client = get_client()
+    response = await client.chat.completions.create(
+        model=MODEL, max_tokens=800,
+        messages=[{"role": "system", "content": PERSONAL_SYS}, {"role": "user", "content": f"NVC: {nvc_json}\nCommon: {common_ground}"}]
     )
-    if not response.content:
+    if not response.choices:
         return ""
-    return response.content[0].text
+    return response.choices[0].message.content
 
 
 async def generate_shared_report(common_ground: dict) -> str:
-    client = anthropic.AsyncAnthropic()
-    response = await client.messages.create(
-        model="claude-sonnet-4-6", max_tokens=1000, system=SHARED_SYS,
-        messages=[{"role": "user", "content": str(common_ground)}]
+    client = get_client()
+    response = await client.chat.completions.create(
+        model=MODEL, max_tokens=1000,
+        messages=[{"role": "system", "content": SHARED_SYS}, {"role": "user", "content": str(common_ground)}]
     )
-    if not response.content:
+    if not response.choices:
         return ""
-    return response.content[0].text
+    return response.choices[0].message.content

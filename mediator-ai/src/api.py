@@ -1,4 +1,4 @@
-import anthropic
+import openai
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from agents.coach import get_coach_response
@@ -7,7 +7,7 @@ from pipeline import run_synthesis
 app = FastAPI(title="Mediator AI")
 
 
-@app.exception_handler(anthropic.APIError)
+@app.exception_handler(openai.APIError)
 async def anthropic_error_handler(request, exc):
     raise HTTPException(status_code=502, detail="AI service unavailable")
 

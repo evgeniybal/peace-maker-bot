@@ -1,5 +1,5 @@
 import json
-import anthropic
+from llm import get_client, MODEL
 from state import NvcData
 
 SYSTEM = """Receive an NVC object. Find HIDDEN needs — what the person didn't say directly.
@@ -8,15 +8,15 @@ Return ONLY a JSON array of 1-3 strings. Example: ["безопасность","�
 
 
 async def extract_hidden_needs(nvc: NvcData) -> NvcData:
-    client = anthropic.AsyncAnthropic()
-    response = await client.messages.create(
-        model="claude-sonnet-4-6", max_tokens=200, system=SYSTEM,
-        messages=[{"role": "user", "content": nvc.model_dump_json()}]
+    client = get_client()
+    response = await client.chat.completions.create(
+        model=MODEL, max_tokens=200,
+        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": nvc.model_dump_json()}]
     )
-    if not response.content:
+    if not response.choices:
         return nvc
     try:
-        hidden = json.loads(response.content[0].text)
+        hidden = json.loads(response.choices[0].message.content)
         return nvc.model_copy(update={"hidden_needs": hidden})
     except (json.JSONDecodeError, Exception):
         return nvc

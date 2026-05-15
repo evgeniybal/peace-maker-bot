@@ -1,6 +1,6 @@
 import json
 import re
-import anthropic
+from llm import get_client, MODEL
 
 SYSTEM = """You are a compassionate AI coach helping {name} reflect on a conflict with their partner.
 Use Non-Violent Communication (NVC) by Marshall Rosenberg. Guide them through:
@@ -17,17 +17,16 @@ COACHING_COMPLETE {"facts":[],"feelings":[],"needs":[],"wishes":[]}
 
 
 async def get_coach_response(display_name: str, dialog: list[dict]) -> dict:
-    client = anthropic.AsyncAnthropic()
+    client = get_client()
     messages = dialog if dialog else [{"role": "user", "content": "Я готов(а) начать"}]
-    response = await client.messages.create(
-        model="claude-sonnet-4-6",
+    response = await client.chat.completions.create(
+        model=MODEL,
         max_tokens=1024,
-        system=SYSTEM.replace("{name}", display_name),
-        messages=messages
+        messages=[{"role": "system", "content": SYSTEM.replace("{name}", display_name)}] + messages
     )
-    if not response.content:
+    if not response.choices:
         return {"message": "", "is_complete": False}
-    text = response.content[0].text
+    text = response.choices[0].message.content
     if "COACHING_COMPLETE" in text:
         match = re.search(r'\{.*\}', text, re.DOTALL)
         raw = match.group(0) if match else None

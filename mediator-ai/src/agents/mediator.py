@@ -1,5 +1,5 @@
 import json
-import anthropic
+from llm import get_client, MODEL
 from state import NvcData
 
 SYSTEM = """You are a neutral mediator. Receive two NVC objects from two people in conflict.
@@ -10,14 +10,14 @@ Return ONLY JSON:
 
 
 async def find_common_ground(nvc_a: NvcData, nvc_b: NvcData) -> dict:
-    client = anthropic.AsyncAnthropic()
-    response = await client.messages.create(
-        model="claude-sonnet-4-6", max_tokens=600, system=SYSTEM,
-        messages=[{"role": "user", "content": f"Person A: {nvc_a.model_dump_json()}\nPerson B: {nvc_b.model_dump_json()}"}]
+    client = get_client()
+    response = await client.chat.completions.create(
+        model=MODEL, max_tokens=600,
+        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Person A: {nvc_a.model_dump_json()}\nPerson B: {nvc_b.model_dump_json()}"}]
     )
-    if not response.content:
+    if not response.choices:
         return {"shared_needs": [], "shared_wishes": [], "bridge_topics": []}
     try:
-        return json.loads(response.content[0].text)
+        return json.loads(response.choices[0].message.content)
     except json.JSONDecodeError:
         return {"shared_needs": [], "shared_wishes": [], "bridge_topics": []}

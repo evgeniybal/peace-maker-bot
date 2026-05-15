@@ -1,5 +1,5 @@
 import json
-import anthropic
+from llm import get_client, MODEL
 from state import NvcData
 
 SYSTEM = """Receive an NVC data object. Rewrite any accusatory or aggressive language into neutral statements.
@@ -8,14 +8,14 @@ Return ONLY valid JSON: {"facts":[],"feelings":[],"needs":[],"wishes":[],"hidden
 
 
 async def clean_nvc(nvc: NvcData) -> NvcData:
-    client = anthropic.AsyncAnthropic()
-    response = await client.messages.create(
-        model="claude-sonnet-4-6", max_tokens=800, system=SYSTEM,
-        messages=[{"role": "user", "content": nvc.model_dump_json()}]
+    client = get_client()
+    response = await client.chat.completions.create(
+        model=MODEL, max_tokens=800,
+        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": nvc.model_dump_json()}]
     )
-    if not response.content:
+    if not response.choices:
         return nvc
     try:
-        return NvcData(**json.loads(response.content[0].text))
+        return NvcData(**json.loads(response.choices[0].message.content))
     except (json.JSONDecodeError, Exception):
         return nvc
