@@ -7,9 +7,16 @@ namespace Mediator.Api.Tests;
 
 public class SessionServiceTests
 {
-    private static AppDbContext MakeDb() => new(
-        new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private static AppDbContext MakeDb()
+    {
+        var db = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite("Data Source=:memory:")
+                .Options);
+        db.Database.OpenConnection();
+        db.Database.EnsureCreated();
+        return db;
+    }
 
     [Fact]
     public async Task CreateSession_ReturnsTwoParticipantsWithUniqueTokens()

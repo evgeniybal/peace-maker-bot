@@ -45,10 +45,18 @@ public class SessionService : ISessionService
             .ThenInclude(s => s.Participants)
             .FirstAsync(p => p.Token == token);
         p.IsReady = true;
-        var bothReady = p.Session.Participants.All(x => x.IsReady || x.Token == token);
-        if (bothReady) p.Session.Status = SessionStatus.Synthesizing;
         await _db.SaveChangesAsync();
-        return bothReady;
+
+        var bothReady = p.Session.Participants.All(x => x.IsReady);
+        if (!bothReady) return false;
+
+        // Atomic: only one concurrent request wins the Waiting→Synthesizing transition
+        var updated = await _db.Sessions
+            .Where(s => s.Id == p.SessionId && s.Status == SessionStatus.Waiting)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, SessionStatus.Synthesizing));
+        if (updated > 0)
+            p.Session.Status = SessionStatus.Synthesizing;
+        return updated > 0;
     }
 
     public Task<Session> GetSessionWithParticipantsAsync(Guid sessionId) =>

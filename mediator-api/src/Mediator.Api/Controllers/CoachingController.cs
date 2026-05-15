@@ -44,8 +44,9 @@ public class CoachingController : ControllerBase
         var bothReady = await _sessions.SetReadyAsync(token);
 
         foreach (var participant in p.Session.Participants)
-            await _hub.Clients.Group(participant.Token.ToString())
-                .SendAsync("PartnerStatusChanged", new { isReady = true });
+            if (participant.Token != token)
+                await _hub.Clients.Group(participant.Token.ToString())
+                    .SendAsync("PartnerStatusChanged", new { isReady = true });
 
         if (bothReady)
         {
@@ -76,6 +77,14 @@ public class CoachingController : ControllerBase
             var session = await sessions.GetSessionWithParticipantsAsync(sessionId);
             var parts = session.Participants.ToList();
 
+            if (parts[0].CoachingDialogEncrypted is null || parts[1].CoachingDialogEncrypted is null)
+            {
+                Console.Error.WriteLine($"Synthesis aborted for {sessionId}: missing dialog data");
+                foreach (var participant in session.Participants)
+                    await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");
+                return;
+            }
+
             // Use token-keyed lookup for deterministic assignment
             var tokenA = parts[0].Token;
             var tokenB = parts[1].Token;
@@ -98,6 +107,15 @@ public class CoachingController : ControllerBase
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Synthesis failed for {sessionId}: {ex.Message}");
+            try
+            {
+                using var errScope = scopes.CreateScope();
+                var errSessions = errScope.ServiceProvider.GetRequiredService<ISessionService>();
+                var errSession = await errSessions.GetSessionWithParticipantsAsync(sessionId);
+                foreach (var participant in errSession.Participants)
+                    await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");
+            }
+            catch { /* best-effort notification */ }
         }
     }
 }
