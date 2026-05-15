@@ -1,10 +1,77 @@
 # AI Mediator — Running the System
 
-Three services must be running simultaneously: **mediator-api** (.NET), **mediator-ai** (Python), **mediator-web** (React). Each runs in its own terminal.
+Two ways to run the system: **Docker Compose** (recommended, one command) or **manually** (three terminals, useful for development).
 
 ---
 
-## Prerequisites
+## Option A — Docker Compose (recommended)
+
+### Prerequisites
+- [Docker](https://www.docker.com/get-started) with Compose v2 (`docker compose version`)
+
+### 1. Create your AI service config
+
+```bash
+cp mediator-ai/.env.example mediator-ai/.env
+```
+
+Edit `mediator-ai/.env` and set your API key:
+```env
+LLM_API_KEY=your-deepseek-api-key-here
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=deepseek-v4-pro
+LLM_TEMPERATURE=0
+```
+
+### 2. Start everything
+
+```bash
+docker compose up --build
+```
+
+That's it. Docker Compose will:
+- Start PostgreSQL and wait until it's healthy
+- Build and start `mediator-api` — runs DB migrations automatically on first boot
+- Build and start `mediator-ai`
+- Build and start `mediator-web` (nginx on port 3000)
+
+### 3. Open the app
+
+**http://localhost:3000**
+
+### Useful commands
+
+```bash
+# Run in background
+docker compose up --build -d
+
+# View logs
+docker compose logs -f
+
+# View logs for one service
+docker compose logs -f mediator-api
+
+# Stop everything
+docker compose down
+
+# Stop and delete database volume (full reset)
+docker compose down -v
+```
+
+### Port map
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:5000 |
+| AI service | http://localhost:8000 |
+| PostgreSQL | localhost:5432 |
+
+---
+
+## Option B — Manual (3 terminals)
+
+### Prerequisites
 
 | Tool | Version | Install |
 |---|---|---|
