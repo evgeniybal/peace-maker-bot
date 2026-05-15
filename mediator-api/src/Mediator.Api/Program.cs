@@ -1,4 +1,5 @@
 using Mediator.Api.Data;
+using Mediator.Api.Hubs;
 using Mediator.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
+builder.Services.AddHttpClient<IAiGatewayService, AiGatewayService>();
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
@@ -20,6 +23,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 var app = builder.Build();
 app.UseCors();
 app.MapControllers();
+app.MapHub<SessionHub>("/hubs/session");
 app.Run();
 
 public partial class Program { }

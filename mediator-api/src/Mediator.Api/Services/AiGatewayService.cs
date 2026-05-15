@@ -1,0 +1,35 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Mediator.Api.Services;
+
+public class AiGatewayService : IAiGatewayService
+{
+    private readonly HttpClient _http;
+    private readonly string _baseUrl;
+    private static readonly JsonSerializerOptions _opts = new() { PropertyNameCaseInsensitive = true };
+
+    public AiGatewayService(HttpClient http, IConfiguration config)
+    {
+        _http = http;
+        _baseUrl = config["AiService:BaseUrl"]!;
+    }
+
+    public async Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog)
+    {
+        var body = JsonSerializer.Serialize(new { display_name = displayName, dialog });
+        var res = await _http.PostAsync($"{_baseUrl}/coach/message",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        res.EnsureSuccessStatusCode();
+        return JsonSerializer.Deserialize<CoachResponse>(await res.Content.ReadAsStringAsync(), _opts)!;
+    }
+
+    public async Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB)
+    {
+        var body = JsonSerializer.Serialize(new { dialog_a = dialogA, dialog_b = dialogB });
+        var res = await _http.PostAsync($"{_baseUrl}/synthesize",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        res.EnsureSuccessStatusCode();
+        return JsonSerializer.Deserialize<SynthesisResult>(await res.Content.ReadAsStringAsync(), _opts)!;
+    }
+}
