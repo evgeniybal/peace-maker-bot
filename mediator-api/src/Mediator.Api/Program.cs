@@ -1,10 +1,25 @@
-// Temporary stub for EF migration generation - will be replaced in Tasks 2-4
 using Mediator.Api.Data;
+using Mediator.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins("http://localhost:5173")
+     .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
 var app = builder.Build();
+app.UseCors();
+app.MapControllers();
 app.Run();
+
 public partial class Program { }

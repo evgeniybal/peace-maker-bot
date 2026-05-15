@@ -1,0 +1,74 @@
+using Mediator.Api.Data;
+using Mediator.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Mediator.Api.Services;
+
+public class SessionService : ISessionService
+{
+    private readonly AppDbContext _db;
+    public SessionService(AppDbContext db) => _db = db;
+
+    public async Task<Session> CreateSessionAsync()
+    {
+        var session = new Session { Participants = [new(), new()] };
+        _db.Sessions.Add(session);
+        await _db.SaveChangesAsync();
+        return await _db.Sessions.Include(s => s.Participants)
+            .FirstAsync(s => s.Id == session.Id);
+    }
+
+    public Task<Participant?> GetParticipantByTokenAsync(Guid token) =>
+        _db.Participants.Include(p => p.Session)
+            .ThenInclude(s => s.Participants)
+            .FirstOrDefaultAsync(p => p.Token == token);
+
+    public async Task SetDisplayNameAsync(Guid token, string name)
+    {
+        var p = await _db.Participants.FirstAsync(p => p.Token == token);
+        p.DisplayName = name;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SaveCoachingDialogAsync(Guid token, string encryptedDialog)
+    {
+        var p = await _db.Participants.FirstAsync(p => p.Token == token);
+        p.CoachingDialogEncrypted = encryptedDialog;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<bool> SetReadyAsync(Guid token)
+    {
+        var p = await _db.Participants.Include(p => p.Session)
+            .ThenInclude(s => s.Participants)
+            .FirstAsync(p => p.Token == token);
+        p.IsReady = true;
+        var bothReady = p.Session.Participants.All(x => x.IsReady || x.Token == token);
+        if (bothReady) p.Session.Status = SessionStatus.Synthesizing;
+        await _db.SaveChangesAsync();
+        return bothReady;
+    }
+
+    public Task<Session> GetSessionWithParticipantsAsync(Guid sessionId) =>
+        _db.Sessions.Include(s => s.Participants).FirstAsync(s => s.Id == sessionId);
+
+    public async Task SaveReportsAsync(Guid sessionId, string encReportA, string encReportB,
+        string encShared, string commonThemesJson)
+    {
+        var session = await _db.Sessions.Include(s => s.Participants)
+            .FirstAsync(s => s.Id == sessionId);
+        var parts = session.Participants.ToList();
+        parts[0].PersonalReportEncrypted = encReportA;
+        parts[1].PersonalReportEncrypted = encReportB;
+        _db.SharedOutputs.Add(new SharedOutput {
+            SessionId = sessionId,
+            SharedReportEncrypted = encShared,
+            CommonThemesJson = commonThemesJson
+        });
+        session.Status = SessionStatus.Complete;
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<SharedOutput?> GetSharedOutputAsync(Guid sessionId) =>
+        _db.SharedOutputs.FirstOrDefaultAsync(so => so.SessionId == sessionId);
+}
