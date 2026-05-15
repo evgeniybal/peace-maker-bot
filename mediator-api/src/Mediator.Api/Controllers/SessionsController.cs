@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,10 +35,9 @@ public class SessionsController : ControllerBase
     [HttpPut("{token}/name")]
     public async Task<IActionResult> SetName(Guid token, [FromBody] SetNameRequest req)
     {
-        if (await _sessions.GetParticipantByTokenAsync(token) is null) return NotFound();
-        await _sessions.SetDisplayNameAsync(token, req.DisplayName);
-        return NoContent();
+        var found = await _sessions.SetDisplayNameAsync(token, req.DisplayName);
+        return found ? NoContent() : NotFound();
     }
 }
 
-public record SetNameRequest(string DisplayName);
+public record SetNameRequest([Required, MaxLength(100)] string DisplayName);

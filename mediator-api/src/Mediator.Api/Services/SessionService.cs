@@ -23,11 +23,13 @@ public class SessionService : ISessionService
             .ThenInclude(s => s.Participants)
             .FirstOrDefaultAsync(p => p.Token == token);
 
-    public async Task SetDisplayNameAsync(Guid token, string name)
+    public async Task<bool> SetDisplayNameAsync(Guid token, string name)
     {
-        var p = await _db.Participants.FirstAsync(p => p.Token == token);
+        var p = await _db.Participants.FirstOrDefaultAsync(p => p.Token == token);
+        if (p is null) return false;
         p.DisplayName = name;
         await _db.SaveChangesAsync();
+        return true;
     }
 
     public async Task SaveCoachingDialogAsync(Guid token, string encryptedDialog)
@@ -52,14 +54,15 @@ public class SessionService : ISessionService
     public Task<Session> GetSessionWithParticipantsAsync(Guid sessionId) =>
         _db.Sessions.Include(s => s.Participants).FirstAsync(s => s.Id == sessionId);
 
-    public async Task SaveReportsAsync(Guid sessionId, string encReportA, string encReportB,
+    public async Task SaveReportsAsync(Guid sessionId, Guid tokenA, string encReportA, Guid tokenB, string encReportB,
         string encShared, string commonThemesJson)
     {
         var session = await _db.Sessions.Include(s => s.Participants)
             .FirstAsync(s => s.Id == sessionId);
-        var parts = session.Participants.ToList();
-        parts[0].PersonalReportEncrypted = encReportA;
-        parts[1].PersonalReportEncrypted = encReportB;
+        var partA = session.Participants.First(p => p.Token == tokenA);
+        var partB = session.Participants.First(p => p.Token == tokenB);
+        partA.PersonalReportEncrypted = encReportA;
+        partB.PersonalReportEncrypted = encReportB;
         _db.SharedOutputs.Add(new SharedOutput {
             SessionId = sessionId,
             SharedReportEncrypted = encShared,

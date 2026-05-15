@@ -6,11 +6,11 @@ public interface ISessionService
 {
     Task<Session> CreateSessionAsync();
     Task<Participant?> GetParticipantByTokenAsync(Guid token);
-    Task SetDisplayNameAsync(Guid token, string name);
+    Task<bool> SetDisplayNameAsync(Guid token, string name);
     Task SaveCoachingDialogAsync(Guid token, string encryptedDialog);
     Task<bool> SetReadyAsync(Guid token);
     Task<Session> GetSessionWithParticipantsAsync(Guid sessionId);
-    Task SaveReportsAsync(Guid sessionId, string encReportA, string encReportB,
+    Task SaveReportsAsync(Guid sessionId, Guid tokenA, string encReportA, Guid tokenB, string encReportB,
         string encShared, string commonThemesJson);
     Task<SharedOutput?> GetSharedOutputAsync(Guid sessionId);
 }

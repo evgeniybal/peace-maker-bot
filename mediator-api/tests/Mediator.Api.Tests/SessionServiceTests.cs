@@ -44,4 +44,23 @@ public class SessionServiceTests
             .FirstAsync(s => s.Id == session.Id);
         Assert.Equal(SessionStatus.Synthesizing, updated.Status);
     }
+
+    [Fact]
+    public async Task SaveReports_AssignsReportsToCorrectParticipants()
+    {
+        using var db = MakeDb();
+        var sut = new SessionService(db);
+        var session = await sut.CreateSessionAsync();
+        var tokenA = session.Participants.ElementAt(0).Token;
+        var tokenB = session.Participants.ElementAt(1).Token;
+
+        await sut.SaveReportsAsync(session.Id, tokenA, "reportA", tokenB, "reportB",
+            "shared", "[]");
+
+        var updated = await db.Sessions.Include(s => s.Participants)
+            .FirstAsync(s => s.Id == session.Id);
+        Assert.Equal("reportA", updated.Participants.First(p => p.Token == tokenA).PersonalReportEncrypted);
+        Assert.Equal("reportB", updated.Participants.First(p => p.Token == tokenB).PersonalReportEncrypted);
+        Assert.Equal(SessionStatus.Complete, updated.Status);
+    }
 }
