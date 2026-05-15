@@ -16,7 +16,8 @@ public class EncryptionService : IEncryptionService
         aes.Key = _key;
         aes.GenerateIV();
         using var enc = aes.CreateEncryptor();
-        var cipher = enc.TransformFinalBlock(Encoding.UTF8.GetBytes(plaintext), 0, Encoding.UTF8.GetByteCount(plaintext));
+        var plaintextBytes = Encoding.UTF8.GetBytes(plaintext);
+        var cipher = enc.TransformFinalBlock(plaintextBytes, 0, plaintextBytes.Length);
         var result = new byte[16 + cipher.Length];
         aes.IV.CopyTo(result, 0);
         cipher.CopyTo(result, 16);
