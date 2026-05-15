@@ -10,33 +10,53 @@ export default function CoachingChat({ token }: { token: string }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [readyLoading, setReadyLoading] = useState(false)
   const bottom = useRef<HTMLDivElement>(null)
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
 
   const submitName = async () => {
     if (!name.trim()) return
-    await api.setName(token, name.trim())
-    setNameSet(true)
-    setLoading(true)
-    const r = await api.sendCoachMessage(token, [])
-    setMsgs([{ role: 'assistant', content: r.message }])
-    setLoading(false)
+    setError(null)
+    try {
+      await api.setName(token, name.trim())
+      setNameSet(true)
+      setLoading(true)
+      const r = await api.sendCoachMessage(token, [])
+      setMsgs([{ role: 'assistant', content: r.message }])
+    } catch {
+      setError('Не удалось подключиться. Попробуйте ещё раз.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const send = async () => {
     if (!input.trim() || loading) return
     const updated: Msg[] = [...msgs, { role: 'user', content: input }]
-    setMsgs(updated); setInput(''); setLoading(true)
-    const r = await api.sendCoachMessage(token, updated)
-    setMsgs([...updated, { role: 'assistant', content: r.message }])
-    setLoading(false)
-    if (r.isComplete) setDone(true)
+    setMsgs(updated); setInput(''); setLoading(true); setError(null)
+    try {
+      const r = await api.sendCoachMessage(token, updated)
+      setMsgs([...updated, { role: 'assistant', content: r.message }])
+      if (r.isComplete) setDone(true)
+    } catch {
+      setError('Ошибка отправки. Попробуйте ещё раз.')
+      setMsgs(msgs)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const markReady = async () => {
-    await api.markReady(token, msgs)
-    window.location.href = `/session/${token}/waiting`
+    setReadyLoading(true)
+    try {
+      await api.markReady(token, msgs)
+      window.location.href = `/session/${token}/waiting`
+    } catch {
+      setError('Не удалось отправить. Попробуйте ещё раз.')
+      setReadyLoading(false)
+    }
   }
 
   if (!nameSet) return (
@@ -46,7 +66,8 @@ export default function CoachingChat({ token }: { token: string }) {
         onKeyDown={e => e.key === 'Enter' && submitName()}
         className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300"
         placeholder="Твоё имя" />
-      <button onClick={submitName}
+      {error && <p className="text-red-500 text-sm">{error}</p>}
+      <button onClick={submitName} disabled={loading}
         className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium">Начать</button>
     </div>
   )
@@ -68,19 +89,22 @@ export default function CoachingChat({ token }: { token: string }) {
       {done ? (
         <div className="p-4 bg-green-50 border-t border-green-100 text-center">
           <p className="text-green-700 text-sm mb-3">Разговор завершён</p>
-          <button onClick={markReady}
-            className="bg-green-600 text-white px-6 py-2 rounded-xl text-sm font-medium">
+          <button onClick={markReady} disabled={readyLoading}
+            className="bg-green-600 text-white px-6 py-2 rounded-xl text-sm font-medium disabled:opacity-50">
             Готово — жду партнёра
           </button>
         </div>
       ) : (
-        <div className="p-4 border-t border-slate-100 flex gap-2">
-          <input value={input} onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && send()}
-            className="flex-1 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
-            placeholder="Напиши..." />
-          <button onClick={send} disabled={loading}
-            className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm disabled:opacity-40">→</button>
+        <div className="p-4 border-t border-slate-100">
+          {error && <p className="text-red-500 text-sm mb-2">{error}</p>}
+          <div className="flex gap-2">
+            <input value={input} onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && send()}
+              className="flex-1 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+              placeholder="Напиши..." />
+            <button onClick={send} disabled={loading}
+              className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm disabled:opacity-40">→</button>
+          </div>
         </div>
       )}
     </div>

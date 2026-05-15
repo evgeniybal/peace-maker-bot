@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSignalR } from '../hooks/useSignalR'
 
 export default function WaitingRoom({ token, groupId }: { token: string; groupId: string }) {
   const [status, setStatus] = useState<'waiting' | 'synthesizing' | 'ready' | 'failed'>('waiting')
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
 
   useSignalR(groupId, (event) => {
     if (event === 'SynthesisStarted') setStatus('synthesizing')
     if (event === 'ReportsReady') {
       setStatus('ready')
-      setTimeout(() => { window.location.href = `/session/${token}/reports` }, 1200)
+      timerRef.current = setTimeout(() => { window.location.href = `/session/${token}/reports` }, 1200)
     }
     if (event === 'SynthesisFailed') setStatus('failed')
   })

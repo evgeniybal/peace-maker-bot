@@ -5,11 +5,20 @@ export default function Reports({ token }: { token: string }) {
   const [personal, setPersonal] = useState<string | null>(null)
   const [shared, setShared] = useState<string | null>(null)
   const [tab, setTab] = useState<'personal' | 'shared'>('personal')
+  const [error, setError] = useState(false)
 
   useEffect(() => {
-    api.getPersonalReport(token).then(r => setPersonal(r.report))
-    api.getSharedReport(token).then(r => setShared(r.report))
+    Promise.all([
+      api.getPersonalReport(token).then(r => setPersonal(r.report)),
+      api.getSharedReport(token).then(r => setShared(r.report)),
+    ]).catch(() => setError(true))
   }, [token])
+
+  if (error) return (
+    <div className="max-w-2xl mx-auto mt-8 p-4">
+      <p className="text-red-500 text-sm">Не удалось загрузить отчёты. Попробуйте обновить страницу.</p>
+    </div>
+  )
 
   return (
     <div className="max-w-2xl mx-auto mt-8 p-4 space-y-4">
