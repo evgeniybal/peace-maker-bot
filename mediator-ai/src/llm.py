@@ -8,3 +8,4 @@ def get_client() -> AsyncOpenAI:
     )
 
 MODEL: str = os.environ.get("LLM_MODEL", "deepseek-v4-pro")
+TEMPERATURE: float = float(os.environ.get("LLM_TEMPERATURE", "0"))

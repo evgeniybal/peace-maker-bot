@@ -1,5 +1,5 @@
 import json
-from llm import get_client, MODEL
+from llm import get_client, MODEL, TEMPERATURE
 from state import NvcData
 
 SYSTEM = """You are a neutral mediator. Receive two NVC objects from two people in conflict.
@@ -12,7 +12,7 @@ Return ONLY JSON:
 async def find_common_ground(nvc_a: NvcData, nvc_b: NvcData) -> dict:
     client = get_client()
     response = await client.chat.completions.create(
-        model=MODEL, max_tokens=600,
+        model=MODEL, max_tokens=600, temperature=TEMPERATURE,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Person A: {nvc_a.model_dump_json()}\nPerson B: {nvc_b.model_dump_json()}"}]
     )
     if not response.choices:
