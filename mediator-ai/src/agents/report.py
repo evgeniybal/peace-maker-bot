@@ -35,15 +35,17 @@ SHARED_SYS = """Ты — AI-медиатор. Напиши общий докум
 def _format_dialog(dialog: list[dict]) -> str:
     lines = []
     for m in dialog:
-        role, content = m.get("role", ""), m.get("content", "")
-        if role == "user":
+        role = m.get("role", "")
+        content = m.get("content") or ""
+        if role == "user" and content:
             lines.append(f"Человек: {content}")
-        elif role == "assistant" and "COACHING_COMPLETE" not in content:
+        elif role == "assistant" and content and "COACHING_COMPLETE" not in content:
             lines.append(f"Коуч: {content}")
     return "\n".join(lines)
 
 
-async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: list[dict] = []) -> str:
+async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: list[dict] | None = None) -> str:
+    dialog = dialog or []
     client = get_client()
     dialog_text = _format_dialog(dialog)
     user_content = (
