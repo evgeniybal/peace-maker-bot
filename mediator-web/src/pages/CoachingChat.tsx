@@ -3,7 +3,32 @@ import { api } from '../api/client'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
+function PartnerLinkPanel({ partnerToken }: { partnerToken: string }) {
+  const [copied, setCopied] = useState(false)
+  const url = `${window.location.origin}/session/${partnerToken}`
+
+  const copy = () => {
+    navigator.clipboard.writeText(url)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-3 text-xs text-slate-500">
+      <span className="shrink-0 font-medium text-slate-600">Ссылка для партнёра:</span>
+      <span className="flex-1 truncate text-slate-400 font-mono">{url}</span>
+      <button onClick={copy}
+        className={`shrink-0 px-3 py-1 rounded-lg font-medium transition-all ${
+          copied ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
+        }`}>
+        {copied ? '✓ Скопировано' : 'Скопировать'}
+      </button>
+    </div>
+  )
+}
+
 export default function CoachingChat({ token }: { token: string }) {
+  const [onboardingDone, setOnboardingDone] = useState(false)
   const [name, setName] = useState('')
   const [nameSet, setNameSet] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -12,12 +37,13 @@ export default function CoachingChat({ token }: { token: string }) {
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [readyLoading, setReadyLoading] = useState(false)
+  const partnerToken = sessionStorage.getItem(`partnerToken_${token}`) ?? null
   const bottom = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     api.getSession(token).then(s => {
-      if (s.sessionStatus === 'Complete') {
+      if (s.sessionStatus === 'ReportsReady' || s.sessionStatus === 'JointSession' || s.sessionStatus === 'Agreed') {
         window.location.href = `/session/${token}/reports`
       } else if (s.isReady) {
         window.location.href = `/session/${token}/waiting`
@@ -81,6 +107,24 @@ export default function CoachingChat({ token }: { token: string }) {
     }
   }
 
+  // Screen 0: Onboarding
+  if (!onboardingDone) return (
+    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-2xl shadow space-y-6">
+      <h2 className="text-xl font-semibold text-slate-800">Как работает эта сессия</h2>
+      <div className="space-y-3 text-slate-600 text-sm leading-relaxed">
+        <p>Это приватное пространство для разбора конфликта.</p>
+        <p>AI поговорит с каждым из вас отдельно, затем вы встретитесь в совместной сессии с AI-модератором.</p>
+        <p>Твой разговор останется приватным — партнёр не увидит, что ты написал(а).</p>
+        <p>Займёт около 15–20 минут.</p>
+      </div>
+      <button onClick={() => setOnboardingDone(true)}
+        className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium">
+        Начать
+      </button>
+    </div>
+  )
+
+  // Screen 1: Name entry
   if (!nameSet) return (
     <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-2xl shadow space-y-4">
       <h2 className="text-xl font-semibold text-slate-800">Как тебя зовут?</h2>
@@ -92,17 +136,20 @@ export default function CoachingChat({ token }: { token: string }) {
       {error && <p className="text-red-500 text-sm">{error}</p>}
       <button onClick={submitName} disabled={loading}
         className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-        {loading ? 'Подключаемся...' : 'Начать'}
+        {loading ? 'Подключаемся...' : 'Далее'}
       </button>
     </div>
   )
 
+  // Screen 2: Chat
   return (
     <div className="max-w-2xl mx-auto flex flex-col" style={{ height: '100dvh' }}>
       <div className="px-4 py-3 bg-white border-b border-slate-100 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-green-400" />
         <span className="text-sm text-slate-500">AI коуч слушает тебя</span>
       </div>
+
+      {partnerToken && <PartnerLinkPanel partnerToken={partnerToken} />}
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {msgs.map((m, i) => (

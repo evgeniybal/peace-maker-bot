@@ -28,6 +28,7 @@ export default function CreateSession() {
     setError(null)
     try {
       const r = await api.createSession()
+      sessionStorage.setItem(`partnerToken_${r.tokenA}`, r.tokenB)
       setTokens({ tokenA: r.tokenA, tokenB: r.tokenB })
     } catch {
       setError('Не удалось создать сессию. Попробуйте ещё раз.')
