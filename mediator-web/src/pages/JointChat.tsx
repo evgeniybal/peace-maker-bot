@@ -16,7 +16,7 @@ export default function JointChat({ token }: { token: string }) {
   const bottom = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const { invoke } = useSignalR(token, (event, data) => {
+  const { invoke, connected } = useSignalR(token, (event, data) => {
     if (event === 'JointMessage' && data) {
       setMessages(prev => [...prev, data as JointMsg])
     }
@@ -36,8 +36,8 @@ export default function JointChat({ token }: { token: string }) {
   }, [token])
 
   useEffect(() => {
-    if (sessionId) invoke('JoinJointRoom', sessionId)
-  }, [sessionId, invoke])
+    if (sessionId && connected) invoke('JoinJointRoom', sessionId)
+  }, [sessionId, connected])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
 

@@ -1,13 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as signalR from '@microsoft/signalr'
 
 export function useSignalR(
   groupId: string,
   onEvent: (event: string, data?: unknown) => void
-): { invoke: (method: string, ...args: unknown[]) => Promise<void> } {
+): { connected: boolean; invoke: (method: string, ...args: unknown[]) => Promise<void> } {
   const onEventRef = useRef(onEvent)
   useEffect(() => { onEventRef.current = onEvent })
   const connRef = useRef<signalR.HubConnection | null>(null)
+  const invokeRef = useRef<(method: string, ...args: unknown[]) => Promise<void>>(
+    async () => {}
+  )
+  const [connected, setConnected] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -28,25 +32,34 @@ export function useSignalR(
     conn.on('AgreementReached', d => onEventRef.current('AgreementReached', d))
 
     conn.start()
-      .then(() => { if (active) return conn.invoke('JoinSession', groupId) })
+      .then(() => {
+        if (active) {
+          setConnected(true)
+          return conn.invoke('JoinSession', groupId)
+        }
+      })
       .catch(err => {
         console.error('SignalR connection failed:', err)
         onEventRef.current('ConnectionFailed')
       })
 
+    invokeRef.current = async (method: string, ...args: unknown[]) => {
+      const c = connRef.current
+      if (c?.state === signalR.HubConnectionState.Connected) {
+        await c.invoke(method, ...args)
+      }
+    }
+
     return () => {
       active = false
       connRef.current = null
+      setConnected(false)
       conn.stop()
     }
   }, [groupId])
 
   return {
-    invoke: async (method: string, ...args: unknown[]) => {
-      const conn = connRef.current
-      if (conn?.state === signalR.HubConnectionState.Connected) {
-        await conn.invoke(method, ...args)
-      }
-    }
+    connected,
+    invoke: async (method: string, ...args: unknown[]) => invokeRef.current(method, ...args)
   }
 }
