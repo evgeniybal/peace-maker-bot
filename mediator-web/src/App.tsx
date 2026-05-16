@@ -3,6 +3,7 @@ import CreateSession from './pages/CreateSession'
 import CoachingChat from './pages/CoachingChat'
 import WaitingRoom from './pages/WaitingRoom'
 import Reports from './pages/Reports'
+import JointChat from './pages/JointChat'
 
 function SessionPage() {
   const { token } = useParams<{ token: string }>()
@@ -19,6 +20,11 @@ function ReportsPage() {
   return <Reports token={token!} />
 }
 
+function JointPage() {
+  const { token } = useParams<{ token: string }>()
+  return <JointChat token={token!} />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -28,6 +34,7 @@ export default function App() {
           <Route path="/session/:token" element={<SessionPage />} />
           <Route path="/session/:token/waiting" element={<WaitingPage />} />
           <Route path="/session/:token/reports" element={<ReportsPage />} />
+          <Route path="/session/:token/joint" element={<JointPage />} />
         </Routes>
       </div>
     </BrowserRouter>
