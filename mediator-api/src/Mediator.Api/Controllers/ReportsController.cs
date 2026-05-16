@@ -34,4 +34,14 @@ public class ReportsController : ControllerBase
             commonThemes = shared.CommonThemesJson
         });
     }
+
+    [HttpGet("{token}/agreement")]
+    public async Task<IActionResult> GetAgreement(Guid token)
+    {
+        var p = await _sessions.GetParticipantByTokenAsync(token);
+        if (p is null) return NotFound();
+        var agreement = await _sessions.GetAgreementAsync(p.SessionId);
+        if (agreement is null) return NotFound();
+        return Ok(new { text = agreement.Text, agreementType = agreement.AgreementType, createdAt = agreement.CreatedAt });
+    }
 }
