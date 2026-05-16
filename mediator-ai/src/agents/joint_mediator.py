@@ -56,7 +56,8 @@ async def get_joint_mediator_response(
             ), timeout=90)
         if not response.choices:
             return None
-        text = response.choices[0].message.content or ""
+        msg = response.choices[0].message
+        text = msg.content or getattr(msg, "reasoning_content", None) or ""
         if not text or text.strip() == "SILENT":
             return None
         return text.strip()

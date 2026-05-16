@@ -50,3 +50,13 @@ async def test_joint_history_passed_to_llm():
 
     user_msg = next(m["content"] for m in captured[0] if m["role"] == "user")
     assert "Я слышу тебя" in user_msg
+
+
+async def test_returns_reasoning_content_when_content_is_none():
+    resp = MagicMock()
+    resp.choices = [MagicMock(message=MagicMock(content=None, reasoning_content="Давайте поговорим"))]
+    client = MagicMock()
+    client.chat.completions.create = AsyncMock(return_value=resp)
+    with patch("agents.joint_mediator.get_client", return_value=client):
+        result = await get_joint_mediator_response(DIALOG_A, DIALOG_B, SHARED, [])
+    assert result == "Давайте поговорим"
