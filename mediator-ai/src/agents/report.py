@@ -2,23 +2,64 @@ import asyncio
 import json
 from llm import get_client, MODEL, TEMPERATURE
 
-PERSONAL_SYS = """Write a SHORT personal insight (3-4 paragraphs) for this person based on their NVC data.
-Cover: their hidden needs (gently), what they may not have expressed, one reflection before the conversation.
-Write in second person (Ты...). Warm, not clinical. Do NOT mention their partner's words. Write in Russian."""
+PERSONAL_SYS = """Ты — AI-медиатор. Напиши персональный инсайт для человека, опираясь на его реальный разговор с коучем (ниже) и извлечённые NVC-данные.
 
-SHARED_SYS = """Write a shared document for both people to read together based on the mediation analysis.
-Cover: neutral situation description (no blame), what BOTH care about, 3 conversation starters.
-CRITICAL: Do NOT quote either person. Use "both of you", "there is a shared need for". Write in Russian."""
+## Раздел 1 — Что мы услышали от тебя
+2–3 абзаца. Тёплый тон, второе лицо (Ты...). Ссылайся на конкретные слова и моменты из разговора — человек должен подумать «да, это именно я», а не «это подходит всем».
+Раскрой:
+- что было самым важным (к чему он/она возвращался/ась несколько раз)
+- как он/она воспринял(а) действия партнёра (отражение, без осуждения)
+- глубокую потребность за поверхностным запросом
+
+## Раздел 2 — Одна честная мысль
+1 короткий абзац. Одно наблюдение, которое человек, возможно, не хочет слышать — вопрос или мягкое замечание, не вердикт.
+Может выявить: паттерн интерпретации действий партнёра как намеренных; требование, сформулированное как потребность, без признания своей роли; повторяющуюся тему, указывающую на что-то глубже.
+Если человек уже был честен и признал свою роль — напиши вместо этого: «Ты честно посмотрел(а) на свою роль в этом — это редкость и сделает совместный разговор намного продуктивнее.»
+
+Пиши на русском. Длина: 300–450 слов."""
+
+SHARED_SYS = """Ты — AI-медиатор. Напиши общий документ для двух людей на основе анализа медиации.
+
+## Раздел 1 — Что важно для вас обоих
+Конкретные совпадающие потребности из обоих разговоров. Называй точно: не «вы оба нуждаетесь в связи», а «вы оба упоминали, что хотите чувствовать себя приоритетом в этих отношениях».
+
+## Раздел 2 — Где вы видите это по-разному
+Одно честное предложение, называющее реальный разрыв. Нейтрально, без обвинений. Например: «Один из вас воспринял это событие как знак неуважения; другой — как обычную часть своей жизни, которая не требует объяснений.»
+
+## Раздел 3 — Три вопроса для разговора
+Три конкретных вопроса, специфичных для этого конфликта. Не общие NVC-подсказки. Они станут открывающим материалом для AI-модератора в совместной сессии.
+
+КРИТИЧЕСКИ ВАЖНО: Не цитируй ни одного из участников напрямую. Используй «вы оба», «есть общая потребность в». Пиши на русском. Длина: 400–500 слов."""
 
 
-async def generate_personal_report(nvc_json: str, common_ground: dict) -> str:
+def _format_dialog(dialog: list[dict]) -> str:
+    lines = []
+    for m in dialog:
+        role, content = m.get("role", ""), m.get("content", "")
+        if role == "user":
+            lines.append(f"Человек: {content}")
+        elif role == "assistant" and "COACHING_COMPLETE" not in content:
+            lines.append(f"Коуч: {content}")
+    return "\n".join(lines)
+
+
+async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: list[dict] = []) -> str:
     client = get_client()
+    dialog_text = _format_dialog(dialog)
+    user_content = (
+        f"Разговор с коучем:\n{dialog_text}\n\n"
+        f"NVC: {nvc_json}\n"
+        f"Общее: {json.dumps(common_ground, ensure_ascii=False)}"
+    )
     for _ in range(3):
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
-                    model=MODEL, max_tokens=800, temperature=TEMPERATURE,
-                    messages=[{"role": "system", "content": PERSONAL_SYS}, {"role": "user", "content": f"NVC: {nvc_json}\nCommon: {json.dumps(common_ground, ensure_ascii=False)}"}]
+                    model=MODEL, max_tokens=1200, temperature=TEMPERATURE,
+                    messages=[
+                        {"role": "system", "content": PERSONAL_SYS},
+                        {"role": "user", "content": user_content},
+                    ]
                 ), timeout=90)
             if response.choices:
                 msg = response.choices[0].message
@@ -36,8 +77,11 @@ async def generate_shared_report(common_ground: dict) -> str:
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
-                    model=MODEL, max_tokens=1000, temperature=TEMPERATURE,
-                    messages=[{"role": "system", "content": SHARED_SYS}, {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)}]
+                    model=MODEL, max_tokens=1500, temperature=TEMPERATURE,
+                    messages=[
+                        {"role": "system", "content": SHARED_SYS},
+                        {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)},
+                    ]
                 ), timeout=90)
             if response.choices:
                 msg = response.choices[0].message

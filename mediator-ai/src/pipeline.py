@@ -37,8 +37,8 @@ async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
 
     common = await find_common_ground(enriched_a, enriched_b)
 
-    report_a = await generate_personal_report(enriched_a.model_dump_json(), common)
-    report_b = await generate_personal_report(enriched_b.model_dump_json(), common)
+    report_a = await generate_personal_report(enriched_a.model_dump_json(), common, dialog_a)
+    report_b = await generate_personal_report(enriched_b.model_dump_json(), common, dialog_b)
     shared = await generate_shared_report(common)
 
     return SynthesisOutput(
