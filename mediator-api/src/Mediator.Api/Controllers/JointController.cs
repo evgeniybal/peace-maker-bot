@@ -9,12 +9,14 @@ namespace Mediator.Api.Controllers;
 public class JointController : ControllerBase
 {
     private readonly ISessionService _sessions;
+    private readonly IAiGatewayService _ai;
+    private readonly IEncryptionService _enc;
     private readonly IHubContext<SessionHub> _hub;
 
-    public JointController(ISessionService sessions, IHubContext<SessionHub> hub)
+    public JointController(ISessionService sessions, IAiGatewayService ai,
+        IEncryptionService enc, IHubContext<SessionHub> hub)
     {
-        _sessions = sessions;
-        _hub = hub;
+        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub;
     }
 
     // POST /api/joint/{token}/enter
@@ -62,6 +64,37 @@ public class JointController : ControllerBase
                 content = req.Content,
                 createdAt = DateTime.UtcNow
             });
+
+        // Decrypt coaching dialogs for AI context
+        var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
+        var parts = session.Participants.OrderBy(x => x.Token).ToList();
+        var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
+            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
+            : new List<object>();
+        var dialogB = parts.Count > 1 && parts[1].CoachingDialogEncrypted is not null
+            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
+            : new List<object>();
+
+        var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
+        var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
+
+        var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
+
+        var aiResponse = await _ai.GetJointMediatorResponseAsync(
+            dialogA, dialogB, sharedReport,
+            jointHistory.Select(m => new { role = m.SenderToken is null ? "mediator" : "participant", content = m.Content } as object).ToList());
+
+        if (!string.IsNullOrEmpty(aiResponse))
+        {
+            await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
+            await _hub.Clients.Group(p.SessionId.ToString())
+                .SendAsync("JointMessage", new
+                {
+                    senderToken = (Guid?)null,
+                    content = aiResponse,
+                    createdAt = DateTime.UtcNow
+                });
+        }
 
         return NoContent();
     }

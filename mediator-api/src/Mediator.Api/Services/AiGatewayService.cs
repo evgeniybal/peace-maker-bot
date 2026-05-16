@@ -35,4 +35,23 @@ public class AiGatewayService : IAiGatewayService
         res.EnsureSuccessStatusCode();
         return JsonSerializer.Deserialize<SynthesisResult>(await res.Content.ReadAsStringAsync(), _opts)!;
     }
+
+    public async Task<string> GetJointMediatorResponseAsync(
+        List<object> dialogA, List<object> dialogB,
+        string sharedReport, List<object> jointHistory)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            dialog_a = dialogA,
+            dialog_b = dialogB,
+            shared_report = sharedReport,
+            joint_history = jointHistory
+        });
+        var res = await _http.PostAsync($"{_baseUrl}/joint/message",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        if (!res.IsSuccessStatusCode) return "";
+        var result = JsonSerializer.Deserialize<JointMediatorResult>(
+            await res.Content.ReadAsStringAsync(), _opts);
+        return result?.Response ?? "";
+    }
 }
