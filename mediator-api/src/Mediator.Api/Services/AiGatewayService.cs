@@ -12,7 +12,10 @@ public class AiGatewayService : IAiGatewayService
     public AiGatewayService(HttpClient http, IConfiguration config)
     {
         _http = http;
-        _baseUrl = config["AiService:BaseUrl"]!;
+        _baseUrl = config["AiService:BaseUrl"]
+            ?? throw new InvalidOperationException("AiService:BaseUrl is not configured.");
+        if (string.IsNullOrWhiteSpace(_baseUrl))
+            throw new InvalidOperationException("AiService:BaseUrl is not configured.");
     }
 
     public async Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog)
