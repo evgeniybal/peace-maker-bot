@@ -5,7 +5,7 @@ export default function Reports({ token }: { token: string }) {
   const [personal, setPersonal] = useState<string | null>(null)
   const [personalError, setPersonalError] = useState(false)
   const [iAmReady, setIAmReady] = useState(false)
-  const [partnerReady] = useState(false)
+  const [enterError, setEnterError] = useState(false)
   const [enterLoading, setEnterLoading] = useState(false)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -36,7 +36,7 @@ export default function Reports({ token }: { token: string }) {
         } catch {}
       }, 5000)
     } catch {
-      // stay on page
+      setEnterError(true)
     } finally {
       setEnterLoading(false)
     }
@@ -81,19 +81,22 @@ export default function Reports({ token }: { token: string }) {
                 <span className="text-slate-700">Ты готов(а)</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                {partnerReady
-                  ? <span className="w-3 h-3 rounded-full bg-green-400 shrink-0" />
-                  : <span className="w-3 h-3 rounded-full bg-slate-200 shrink-0 animate-pulse" />}
-                <span className="text-slate-500">
-                  {partnerReady ? 'Партнёр готов(а)' : 'Ждём партнёра...'}
-                </span>
+                <span className="w-3 h-3 rounded-full bg-slate-200 shrink-0 animate-pulse" />
+                <span className="text-slate-500">Ждём партнёра...</span>
               </div>
             </div>
           ) : (
-            <button onClick={enterJoint} disabled={enterLoading || !personal}
-              className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-              {enterLoading ? 'Входим...' : 'Перейти к совместной сессии →'}
-            </button>
+            <>
+              <button onClick={enterJoint} disabled={enterLoading || !personal}
+                className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
+                {enterLoading ? 'Входим...' : 'Перейти к совместной сессии →'}
+              </button>
+              {enterError && (
+                <p className="text-red-500 text-xs text-center">
+                  Не удалось подключиться. Попробуйте ещё раз.
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>
