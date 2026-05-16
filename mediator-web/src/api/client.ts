@@ -26,4 +26,22 @@ export const api = {
     req<{ report: string }>(`/api/reports/${token}/personal`),
   getSharedReport: (token: string) =>
     req<{ report: string; commonThemes: string }>(`/api/reports/${token}/shared`),
+
+  // Joint session
+  enterJointSession: (token: string) =>
+    req<{ sessionId: string; bothReady: boolean; messages: JointMsg[] }>(`/api/joint/${token}/enter`,
+      { method: 'POST' }),
+  sendJointMessage: (token: string, content: string) =>
+    req(`/api/joint/${token}/message`, { method: 'POST', body: JSON.stringify({ content }) }),
+  saveAgreement: (token: string, text: string, agreementType: string) =>
+    req(`/api/joint/${token}/agreement`, { method: 'POST', body: JSON.stringify({ text, agreementType }) }),
+  getAgreement: (token: string) =>
+    req<{ text: string; agreementType: string; createdAt: string }>(`/api/reports/${token}/agreement`),
+}
+
+export interface JointMsg {
+  id: string
+  senderToken: string | null
+  content: string
+  createdAt: string
 }
