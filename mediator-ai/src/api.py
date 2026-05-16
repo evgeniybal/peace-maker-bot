@@ -2,6 +2,7 @@ import openai
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from agents.coach import get_coach_response
+from agents.joint_mediator import get_joint_mediator_response
 from pipeline import run_synthesis
 
 app = FastAPI(title="Mediator AI")
@@ -30,6 +31,21 @@ async def coach_message(req: CoachRequest):
 @app.post("/synthesize")
 async def synthesize(req: SynthesisRequest):
     return await run_synthesis(req.dialog_a, req.dialog_b)
+
+
+class JointMessageRequest(BaseModel):
+    dialog_a: list[dict]
+    dialog_b: list[dict]
+    shared_report: str
+    joint_history: list[dict]
+
+
+@app.post("/joint/message")
+async def joint_message(req: JointMessageRequest):
+    response = await get_joint_mediator_response(
+        req.dialog_a, req.dialog_b, req.shared_report, req.joint_history
+    )
+    return {"response": response}
 
 
 @app.get("/health")
