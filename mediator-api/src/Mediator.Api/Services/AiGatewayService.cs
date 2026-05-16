@@ -52,6 +52,7 @@ public class AiGatewayService : IAiGatewayService
         if (!res.IsSuccessStatusCode) return "";
         var result = JsonSerializer.Deserialize<JointMediatorResult>(
             await res.Content.ReadAsStringAsync(), _opts);
-        return result?.Response ?? "";
+        var response = result?.Response ?? "";
+        return response == "SILENT" ? "" : response;
     }
 }

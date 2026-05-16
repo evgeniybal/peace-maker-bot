@@ -65,35 +65,42 @@ public class JointController : ControllerBase
                 createdAt = DateTime.UtcNow
             });
 
-        // Decrypt coaching dialogs for AI context
-        var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
-        var parts = session.Participants.OrderBy(x => x.Token).ToList();
-        var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
-            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
-            : new List<object>();
-        var dialogB = parts.Count > 1 && parts[1].CoachingDialogEncrypted is not null
-            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
-            : new List<object>();
-
-        var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
-        var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
-
-        var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
-
-        var aiResponse = await _ai.GetJointMediatorResponseAsync(
-            dialogA, dialogB, sharedReport,
-            jointHistory.Select(m => new { role = m.SenderToken is null ? "mediator" : "participant", content = m.Content } as object).ToList());
-
-        if (!string.IsNullOrEmpty(aiResponse))
+        try
         {
-            await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
-            await _hub.Clients.Group(p.SessionId.ToString())
-                .SendAsync("JointMessage", new
-                {
-                    senderToken = (Guid?)null,
-                    content = aiResponse,
-                    createdAt = DateTime.UtcNow
-                });
+            // Decrypt coaching dialogs for AI context
+            var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
+            var parts = session.Participants.OrderBy(x => x.Token).ToList();
+            var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
+                ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
+                : new List<object>();
+            var dialogB = parts.Count > 1 && parts[1].CoachingDialogEncrypted is not null
+                ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
+                : new List<object>();
+
+            var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
+            var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
+
+            var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
+
+            var aiResponse = await _ai.GetJointMediatorResponseAsync(
+                dialogA, dialogB, sharedReport,
+                jointHistory.Select(m => new { role = m.SenderToken is null ? "mediator" : "participant", content = m.Content } as object).ToList());
+
+            if (!string.IsNullOrEmpty(aiResponse))
+            {
+                await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
+                await _hub.Clients.Group(p.SessionId.ToString())
+                    .SendAsync("JointMessage", new
+                    {
+                        senderToken = (Guid?)null,
+                        content = aiResponse,
+                        createdAt = DateTime.UtcNow
+                    });
+            }
+        }
+        catch
+        {
+            // AI call failed — participant message was already saved and broadcast successfully
         }
 
         return NoContent();
