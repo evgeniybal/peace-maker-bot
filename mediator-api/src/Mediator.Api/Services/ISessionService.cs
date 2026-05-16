@@ -13,4 +13,5 @@ public interface ISessionService
     Task SaveReportsAsync(Guid sessionId, Guid tokenA, string encReportA, Guid tokenB, string encReportB,
         string encShared, string commonThemesJson);
     Task<SharedOutput?> GetSharedOutputAsync(Guid sessionId);
+    Task MarkFailedAsync(Guid sessionId);
 }

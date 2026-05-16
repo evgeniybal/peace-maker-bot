@@ -19,8 +19,11 @@ async def generate_personal_report(nvc_json: str, common_ground: dict) -> str:
                     model=MODEL, max_tokens=800, temperature=TEMPERATURE,
                     messages=[{"role": "system", "content": PERSONAL_SYS}, {"role": "user", "content": f"NVC: {nvc_json}\nCommon: {common_ground}"}]
                 ), timeout=90)
-            if response.choices and response.choices[0].message.content:
-                return response.choices[0].message.content
+            if response.choices:
+                msg = response.choices[0].message
+                text = msg.content or getattr(msg, "reasoning_content", None) or ""
+                if text:
+                    return text
         except asyncio.TimeoutError:
             break
     return ""
@@ -35,8 +38,11 @@ async def generate_shared_report(common_ground: dict) -> str:
                     model=MODEL, max_tokens=1000, temperature=TEMPERATURE,
                     messages=[{"role": "system", "content": SHARED_SYS}, {"role": "user", "content": str(common_ground)}]
                 ), timeout=90)
-            if response.choices and response.choices[0].message.content:
-                return response.choices[0].message.content
+            if response.choices:
+                msg = response.choices[0].message
+                text = msg.content or getattr(msg, "reasoning_content", None) or ""
+                if text:
+                    return text
         except asyncio.TimeoutError:
             break
     return ""

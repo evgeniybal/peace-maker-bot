@@ -114,6 +114,7 @@ public class CoachingController : ControllerBase
             {
                 using var errScope = scopes.CreateScope();
                 var errSessions = errScope.ServiceProvider.GetRequiredService<ISessionService>();
+                await errSessions.MarkFailedAsync(sessionId);
                 var errSession = await errSessions.GetSessionWithParticipantsAsync(sessionId);
                 foreach (var participant in errSession.Participants)
                     await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");

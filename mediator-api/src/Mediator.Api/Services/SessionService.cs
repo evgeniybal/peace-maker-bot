@@ -82,4 +82,11 @@ public class SessionService : ISessionService
 
     public Task<SharedOutput?> GetSharedOutputAsync(Guid sessionId) =>
         _db.SharedOutputs.FirstOrDefaultAsync(so => so.SessionId == sessionId);
+
+    public async Task MarkFailedAsync(Guid sessionId)
+    {
+        await _db.Sessions
+            .Where(s => s.Id == sessionId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, SessionStatus.Failed));
+    }
 }

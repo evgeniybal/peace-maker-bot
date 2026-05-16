@@ -17,7 +17,7 @@ export default function CoachingChat({ token }: { token: string }) {
 
   useEffect(() => {
     api.getSession(token).then(s => {
-      if (s.sessionStatus === 'Done') {
+      if (s.sessionStatus === 'Complete') {
         window.location.href = `/session/${token}/reports`
       } else if (s.isReady) {
         window.location.href = `/session/${token}/waiting`

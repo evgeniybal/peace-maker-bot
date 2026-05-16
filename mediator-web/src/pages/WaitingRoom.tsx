@@ -8,7 +8,7 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
 
   useEffect(() => {
     api.getSession(token).then(s => {
-      if (s.sessionStatus === 'Done') {
+      if (s.sessionStatus === 'Complete') {
         window.location.href = `/session/${token}/reports`
       } else if (s.sessionStatus === 'Synthesizing') {
         setStatus('synthesizing')
