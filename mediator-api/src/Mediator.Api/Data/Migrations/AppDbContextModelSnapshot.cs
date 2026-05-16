@@ -88,6 +88,9 @@ namespace Mediator.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsInJointSession")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsReady")
                         .HasColumnType("boolean");
 

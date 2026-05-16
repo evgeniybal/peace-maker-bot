@@ -14,4 +14,11 @@ public interface ISessionService
         string encShared, string commonThemesJson);
     Task<SharedOutput?> GetSharedOutputAsync(Guid sessionId);
     Task MarkFailedAsync(Guid sessionId);
+
+    // Joint session
+    Task<bool> EnterJointSessionAsync(Guid token);
+    Task SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content);
+    Task<List<JointMessage>> GetJointMessagesAsync(Guid sessionId);
+    Task SaveAgreementAsync(Guid sessionId, string text, string type);
+    Task<Agreement?> GetAgreementAsync(Guid sessionId);
 }

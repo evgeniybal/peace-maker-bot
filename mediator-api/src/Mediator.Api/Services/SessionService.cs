@@ -92,4 +92,56 @@ public class SessionService : ISessionService
             .Where(s => s.Id == sessionId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, SessionStatus.Failed));
     }
+
+    public async Task<bool> EnterJointSessionAsync(Guid token)
+    {
+        var p = await _db.Participants.FirstAsync(p => p.Token == token);
+        p.IsInJointSession = true;
+
+        var session = await _db.Sessions.FirstAsync(s => s.Id == p.SessionId);
+        session.Status = SessionStatus.JointSession;
+
+        await _db.SaveChangesAsync();
+
+        var bothIn = await _db.Participants
+            .Where(x => x.SessionId == p.SessionId)
+            .AllAsync(x => x.IsInJointSession);
+
+        return bothIn;
+    }
+
+    public async Task SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content)
+    {
+        _db.JointMessages.Add(new JointMessage
+        {
+            SessionId = sessionId,
+            SenderToken = senderToken,
+            Content = content
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<List<JointMessage>> GetJointMessagesAsync(Guid sessionId) =>
+        _db.JointMessages
+            .Where(m => m.SessionId == sessionId)
+            .OrderBy(m => m.CreatedAt)
+            .ToListAsync();
+
+    public async Task SaveAgreementAsync(Guid sessionId, string text, string type)
+    {
+        _db.Agreements.Add(new Agreement
+        {
+            SessionId = sessionId,
+            Text = text,
+            AgreementType = type
+        });
+
+        var session = await _db.Sessions.FirstAsync(s => s.Id == sessionId);
+        session.Status = SessionStatus.Agreed;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<Agreement?> GetAgreementAsync(Guid sessionId) =>
+        _db.Agreements.FirstOrDefaultAsync(a => a.SessionId == sessionId);
 }

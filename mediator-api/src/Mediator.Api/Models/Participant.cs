@@ -9,5 +9,6 @@ public class Participant
     public string? CoachingDialogEncrypted { get; set; }
     public string? PersonalReportEncrypted { get; set; }
     public bool IsReady { get; set; } = false;
+    public bool IsInJointSession { get; set; } = false;
     public Session Session { get; set; } = null!;
 }

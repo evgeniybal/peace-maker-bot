@@ -123,4 +123,66 @@ public class SessionServiceTests
         Assert.NotNull(agreement);
         Assert.Equal("agreed", agreement.AgreementType);
     }
+
+    [Fact]
+    public async Task EnterJointSession_FirstParticipant_ReturnsFalse()
+    {
+        using var db = MakeDb();
+        var sut = new SessionService(db);
+        var session = await sut.CreateSessionAsync();
+        var token = session.Participants.First().Token;
+
+        var bothIn = await sut.EnterJointSessionAsync(token);
+
+        Assert.False(bothIn);
+        var updated = await db.Sessions.FindAsync(session.Id);
+        Assert.Equal(SessionStatus.JointSession, updated!.Status);
+    }
+
+    [Fact]
+    public async Task EnterJointSession_BothParticipants_ReturnsTrue()
+    {
+        using var db = MakeDb();
+        var sut = new SessionService(db);
+        var session = await sut.CreateSessionAsync();
+        var tokens = session.Participants.Select(p => p.Token).ToList();
+
+        await sut.EnterJointSessionAsync(tokens[0]);
+        var bothIn = await sut.EnterJointSessionAsync(tokens[1]);
+
+        Assert.True(bothIn);
+    }
+
+    [Fact]
+    public async Task SaveJointMessage_CanBeRetrievedInOrder()
+    {
+        using var db = MakeDb();
+        var sut = new SessionService(db);
+        var session = await sut.CreateSessionAsync();
+
+        await sut.SaveJointMessageAsync(session.Id, null, "AI: привет");
+        await sut.SaveJointMessageAsync(session.Id, session.Participants.First().Token, "Человек: привет");
+
+        var messages = await sut.GetJointMessagesAsync(session.Id);
+        Assert.Equal(2, messages.Count);
+        Assert.Null(messages[0].SenderToken);
+        Assert.NotNull(messages[1].SenderToken);
+    }
+
+    [Fact]
+    public async Task SaveAgreement_CanBeRetrieved()
+    {
+        using var db = MakeDb();
+        var sut = new SessionService(db);
+        var session = await sut.CreateSessionAsync();
+
+        await sut.SaveAgreementAsync(session.Id, "Я буду предупреждать заранее", "agreed");
+
+        var agreement = await sut.GetAgreementAsync(session.Id);
+        Assert.NotNull(agreement);
+        Assert.Equal("Я буду предупреждать заранее", agreement!.Text);
+        Assert.Equal("agreed", agreement.AgreementType);
+        var updated = await db.Sessions.FindAsync(session.Id);
+        Assert.Equal(SessionStatus.Agreed, updated!.Status);
+    }
 }
