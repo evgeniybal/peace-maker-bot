@@ -36,6 +36,36 @@ async def test_shared_report_returns_text():
 
 
 @pytest.mark.asyncio
+async def test_shared_report_retries_on_timeout():
+    call_count = 0
+
+    async def flaky_create(**kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count < 3:
+            raise asyncio.TimeoutError()
+        resp = MagicMock()
+        resp.choices = [MagicMock(message=MagicMock(content="Успех", reasoning_content=None))]
+        return resp
+
+    client = MagicMock()
+    client.chat.completions.create = flaky_create
+    with patch("agents.report.get_client", return_value=client):
+        result = await generate_shared_report(COMMON)
+    assert result == "Успех"
+    assert call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_shared_report_returns_empty_after_all_timeouts():
+    client = MagicMock()
+    client.chat.completions.create = AsyncMock(side_effect=asyncio.TimeoutError())
+    with patch("agents.report.get_client", return_value=client):
+        result = await generate_shared_report(COMMON)
+    assert result == ""
+
+
+@pytest.mark.asyncio
 async def test_personal_report_falls_back_to_reasoning_content():
     resp = MagicMock()
     resp.choices = [MagicMock(message=MagicMock(content=None, reasoning_content="Из размышлений"))]

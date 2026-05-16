@@ -36,7 +36,7 @@ def _format_dialog(dialog: list[dict]) -> str:
     lines = []
     for m in dialog:
         role = m.get("role", "")
-        content = m.get("content") or ""
+        content = m.get("content") or m.get("reasoning_content") or ""
         if role == "user" and content:
             lines.append(f"Человек: {content}")
         elif role == "assistant" and content and "COACHING_COMPLETE" not in content:
