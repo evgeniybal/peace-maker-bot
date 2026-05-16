@@ -130,6 +130,8 @@ public class SessionServiceTests
         using var db = MakeDb();
         var sut = new SessionService(db);
         var session = await sut.CreateSessionAsync();
+        session.Status = SessionStatus.ReportsReady;
+        await db.SaveChangesAsync();
         var token = session.Participants.First().Token;
 
         var bothIn = await sut.EnterJointSessionAsync(token);

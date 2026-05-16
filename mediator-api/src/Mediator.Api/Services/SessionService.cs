@@ -99,7 +99,8 @@ public class SessionService : ISessionService
         p.IsInJointSession = true;
 
         var session = await _db.Sessions.FirstAsync(s => s.Id == p.SessionId);
-        session.Status = SessionStatus.JointSession;
+        if (session.Status == SessionStatus.ReportsReady)
+            session.Status = SessionStatus.JointSession;
 
         await _db.SaveChangesAsync();
 
