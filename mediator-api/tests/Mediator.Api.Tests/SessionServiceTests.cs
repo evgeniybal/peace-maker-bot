@@ -82,4 +82,45 @@ public class SessionServiceTests
         Assert.True(Enum.IsDefined(typeof(SessionStatus), "Synthesizing"));
         Assert.True(Enum.IsDefined(typeof(SessionStatus), "Failed"));
     }
+
+    [Fact]
+    public async Task JointMessages_CanBeSavedAndQueried()
+    {
+        using var db = MakeDb();
+        var session = await new SessionService(db).CreateSessionAsync();
+
+        db.JointMessages.Add(new JointMessage
+        {
+            SessionId = session.Id,
+            SenderToken = null,
+            Content = "Привет от AI"
+        });
+        await db.SaveChangesAsync();
+
+        var messages = await db.JointMessages
+            .Where(m => m.SessionId == session.Id)
+            .ToListAsync();
+        Assert.Single(messages);
+        Assert.Null(messages[0].SenderToken);
+        Assert.Equal("Привет от AI", messages[0].Content);
+    }
+
+    [Fact]
+    public async Task Agreement_CanBeSavedAndQueried()
+    {
+        using var db = MakeDb();
+        var session = await new SessionService(db).CreateSessionAsync();
+
+        db.Agreements.Add(new Agreement
+        {
+            SessionId = session.Id,
+            Text = "Я буду предупреждать заранее",
+            AgreementType = "agreed"
+        });
+        await db.SaveChangesAsync();
+
+        var agreement = await db.Agreements.FirstOrDefaultAsync(a => a.SessionId == session.Id);
+        Assert.NotNull(agreement);
+        Assert.Equal("agreed", agreement.AgreementType);
+    }
 }

@@ -10,6 +10,8 @@ public class AppDbContext : DbContext
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Participant> Participants => Set<Participant>();
     public DbSet<SharedOutput> SharedOutputs => Set<SharedOutput>();
+    public DbSet<JointMessage> JointMessages => Set<JointMessage>();
+    public DbSet<Agreement> Agreements => Set<Agreement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,5 +26,15 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Session>()
             .Property(s => s.Status)
             .HasConversion<string>();
+
+        modelBuilder.Entity<JointMessage>()
+            .HasOne(m => m.Session)
+            .WithMany()
+            .HasForeignKey(m => m.SessionId);
+
+        modelBuilder.Entity<Agreement>()
+            .HasOne(a => a.Session)
+            .WithMany()
+            .HasForeignKey(a => a.SessionId);
     }
 }
