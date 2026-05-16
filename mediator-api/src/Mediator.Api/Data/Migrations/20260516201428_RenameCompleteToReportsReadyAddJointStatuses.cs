@@ -18,7 +18,7 @@ namespace Mediator.Api.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(
-                "UPDATE \"Sessions\" SET \"Status\" = 'Complete' WHERE \"Status\" = 'ReportsReady'");
+                "UPDATE \"Sessions\" SET \"Status\" = 'Complete' WHERE \"Status\" IN ('ReportsReady', 'JointSession', 'Agreed')");
         }
     }
 }

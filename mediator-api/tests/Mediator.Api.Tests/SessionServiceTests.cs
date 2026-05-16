@@ -78,5 +78,8 @@ public class SessionServiceTests
         Assert.True(Enum.IsDefined(typeof(SessionStatus), "ReportsReady"));
         Assert.True(Enum.IsDefined(typeof(SessionStatus), "JointSession"));
         Assert.True(Enum.IsDefined(typeof(SessionStatus), "Agreed"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "Waiting"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "Synthesizing"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "Failed"));
     }
 }
