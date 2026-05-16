@@ -20,9 +20,16 @@ def _extract_nvc(dialog: list[dict]) -> NvcData:
     return NvcData(facts=[], feelings=[], needs=[], wishes=[])
 
 
+def _validate_nvc(nvc: NvcData, label: str) -> None:
+    if not any([nvc.facts, nvc.feelings, nvc.needs]):
+        raise ValueError(f"{label} coaching data is empty — no COACHING_COMPLETE signal found in dialog")
+
+
 async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
     nvc_a_raw = _extract_nvc(dialog_a)
     nvc_b_raw = _extract_nvc(dialog_b)
+    _validate_nvc(nvc_a_raw, "Participant A")
+    _validate_nvc(nvc_b_raw, "Participant B")
 
     cleaned_a, cleaned_b = await asyncio.gather(clean_nvc(nvc_a_raw), clean_nvc(nvc_b_raw))
     enriched_a, enriched_b = await asyncio.gather(

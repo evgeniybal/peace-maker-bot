@@ -21,11 +21,14 @@ services:
     environment:
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__DefaultConnection: "Host=postgres;Database=mediator_dev;Username=postgres;Password=postgres"
-      Encryption__Key: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM="
+      # WARNING: replace with a random 32-byte base64 key before any shared/production deployment
+      Encryption__Key: "${ENCRYPTION_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM=}"
       AiService__BaseUrl: "http://mediator-ai:8000"
     depends_on:
       postgres:
         condition: service_healthy
+      mediator-ai:
+        condition: service_started
 
   mediator-ai:
     build: ./mediator-ai

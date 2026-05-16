@@ -16,7 +16,12 @@ export function useSignalR(groupId: string, onEvent: (event: string, data?: unkn
     conn.on('ReportsReady', () => onEventRef.current('ReportsReady'))
     conn.on('SynthesisFailed', () => onEventRef.current('SynthesisFailed'))
 
-    conn.start().then(() => { if (active) return conn.invoke('JoinSession', groupId) })
+    conn.start()
+      .then(() => { if (active) return conn.invoke('JoinSession', groupId) })
+      .catch(err => {
+        console.error('SignalR connection failed:', err)
+        onEventRef.current('ConnectionFailed')
+      })
 
     return () => {
       active = false

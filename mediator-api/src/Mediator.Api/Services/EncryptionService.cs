@@ -7,8 +7,13 @@ public class EncryptionService : IEncryptionService
 {
     private readonly byte[] _key;
 
-    public EncryptionService(IConfiguration config) =>
-        _key = Convert.FromBase64String(config["Encryption:Key"]!);
+    public EncryptionService(IConfiguration config)
+    {
+        _key = Convert.FromBase64String(config["Encryption:Key"]
+            ?? throw new InvalidOperationException("Encryption:Key is not configured."));
+        if (_key.Length is not 16 and not 24 and not 32)
+            throw new InvalidOperationException("Encryption:Key must decode to 16, 24, or 32 bytes.");
+    }
 
     public string Encrypt(string plaintext)
     {

@@ -47,7 +47,10 @@ public class SessionService : ISessionService
         p.IsReady = true;
         await _db.SaveChangesAsync();
 
-        var bothReady = p.Session.Participants.All(x => x.IsReady);
+        // Re-query from DB to pick up concurrent writes from the partner
+        var bothReady = await _db.Participants
+            .Where(x => x.SessionId == p.SessionId)
+            .AllAsync(x => x.IsReady);
         if (!bothReady) return false;
 
         // Atomic: only one concurrent request wins the Waiting→Synthesizing transition

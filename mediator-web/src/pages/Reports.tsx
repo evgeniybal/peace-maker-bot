@@ -22,22 +22,15 @@ export default function Reports({ token }: { token: string }) {
   const [personal, setPersonal] = useState<string | null>(null)
   const [shared, setShared] = useState<string | null>(null)
   const [tab, setTab] = useState<'personal' | 'shared'>('personal')
-  const [error, setError] = useState(false)
+  const [personalError, setPersonalError] = useState(false)
+  const [sharedError, setSharedError] = useState(false)
 
   useEffect(() => {
-    Promise.all([
-      api.getPersonalReport(token).then(r => setPersonal(r.report)),
-      api.getSharedReport(token).then(r => setShared(r.report)),
-    ]).catch(() => setError(true))
+    api.getPersonalReport(token).then(r => setPersonal(r.report)).catch(() => setPersonalError(true))
+    api.getSharedReport(token).then(r => setShared(r.report)).catch(() => setSharedError(true))
   }, [token])
 
-  if (error) return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-xl p-8 text-center max-w-sm">
-        <p className="text-red-500 text-sm">Не удалось загрузить отчёты.<br />Попробуйте обновить страницу.</p>
-      </div>
-    </div>
-  )
+  const error = tab === 'personal' ? personalError : sharedError
 
   const content = tab === 'personal' ? personal : shared
   const isPersonal = tab === 'personal'
@@ -80,8 +73,10 @@ export default function Reports({ token }: { token: string }) {
             {content && <CopyButton text={content} />}
           </div>
 
-          <div className={`rounded-2xl p-5 ${isPersonal ? 'bg-white/70' : 'bg-white/70'}`}>
-            {content ? (
+          <div className="rounded-2xl p-5 bg-white/70">
+            {error ? (
+              <p className="text-red-500 text-sm">Не удалось загрузить отчёт. Попробуйте обновить страницу.</p>
+            ) : content ? (
               <div className="text-slate-700 text-sm leading-relaxed whitespace-pre-wrap">{content}</div>
             ) : (
               <div className="space-y-3 animate-pulse">

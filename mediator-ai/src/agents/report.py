@@ -1,4 +1,5 @@
 import asyncio
+import json
 from llm import get_client, MODEL, TEMPERATURE
 
 PERSONAL_SYS = """Write a SHORT personal insight (3-4 paragraphs) for this person based on their NVC data.
@@ -17,7 +18,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict) -> str:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
                     model=MODEL, max_tokens=800, temperature=TEMPERATURE,
-                    messages=[{"role": "system", "content": PERSONAL_SYS}, {"role": "user", "content": f"NVC: {nvc_json}\nCommon: {common_ground}"}]
+                    messages=[{"role": "system", "content": PERSONAL_SYS}, {"role": "user", "content": f"NVC: {nvc_json}\nCommon: {json.dumps(common_ground, ensure_ascii=False)}"}]
                 ), timeout=90)
             if response.choices:
                 msg = response.choices[0].message
@@ -25,7 +26,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict) -> str:
                 if text:
                     return text
         except asyncio.TimeoutError:
-            break
+            continue
     return ""
 
 
@@ -36,7 +37,7 @@ async def generate_shared_report(common_ground: dict) -> str:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
                     model=MODEL, max_tokens=1000, temperature=TEMPERATURE,
-                    messages=[{"role": "system", "content": SHARED_SYS}, {"role": "user", "content": str(common_ground)}]
+                    messages=[{"role": "system", "content": SHARED_SYS}, {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)}]
                 ), timeout=90)
             if response.choices:
                 msg = response.choices[0].message
@@ -44,5 +45,5 @@ async def generate_shared_report(common_ground: dict) -> str:
                 if text:
                     return text
         except asyncio.TimeoutError:
-            break
+            continue
     return ""

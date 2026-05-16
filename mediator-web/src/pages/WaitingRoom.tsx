@@ -24,7 +24,7 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
       setStatus('ready')
       timerRef.current = setTimeout(() => { window.location.href = `/session/${token}/reports` }, 1500)
     }
-    if (event === 'SynthesisFailed') setStatus('failed')
+    if (event === 'SynthesisFailed' || event === 'ConnectionFailed') setStatus('failed')
   })
 
   return (

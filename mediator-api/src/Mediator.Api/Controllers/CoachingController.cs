@@ -55,9 +55,7 @@ public class CoachingController : ControllerBase
                     .SendAsync("SynthesisStarted");
 
             var sessionId = p.SessionId;
-            var scopes = _scopes;
-            var hub = _hub;
-            _ = Task.Run(() => RunSynthesisAsync(sessionId, scopes, hub));
+            _ = Task.Run(() => RunSynthesisAsync(sessionId, _scopes, _hub));
         }
 
         return Ok(new { bothReady });
@@ -75,7 +73,8 @@ public class CoachingController : ControllerBase
             var enc = sp.GetRequiredService<IEncryptionService>();
 
             var session = await sessions.GetSessionWithParticipantsAsync(sessionId);
-            var parts = session.Participants.ToList();
+            // Sort by Token for deterministic A/B assignment regardless of EF load order
+            var parts = session.Participants.OrderBy(p => p.Token).ToList();
 
             if (parts[0].CoachingDialogEncrypted is null || parts[1].CoachingDialogEncrypted is null)
             {
@@ -85,7 +84,6 @@ public class CoachingController : ControllerBase
                 return;
             }
 
-            // Use token-keyed lookup for deterministic assignment
             var tokenA = parts[0].Token;
             var tokenB = parts[1].Token;
             var dialogA = JsonSerializer.Deserialize<List<object>>(
@@ -109,7 +107,7 @@ public class CoachingController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Synthesis failed for {sessionId}: {ex.Message}");
+            Console.Error.WriteLine($"Synthesis failed for {sessionId}: {ex}");
             try
             {
                 using var errScope = scopes.CreateScope();
@@ -119,7 +117,10 @@ public class CoachingController : ControllerBase
                 foreach (var participant in errSession.Participants)
                     await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");
             }
-            catch { /* best-effort notification */ }
+            catch (Exception notifyEx)
+            {
+                Console.Error.WriteLine($"Failure notification error for {sessionId}: {notifyEx.Message}");
+            }
         }
     }
 }

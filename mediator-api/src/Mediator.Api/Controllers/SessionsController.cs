@@ -14,7 +14,9 @@ public class SessionsController : ControllerBase
     public async Task<IActionResult> Create()
     {
         var session = await _sessions.CreateSessionAsync();
-        var tokens = session.Participants.Select(p => p.Token).ToList();
+        var tokens = session.Participants.Select(p => p.Token).OrderBy(t => t).ToList();
+        if (tokens.Count != 2)
+            return StatusCode(500, "Session creation failed: unexpected participant count.");
         return Ok(new { sessionId = session.Id, tokenA = tokens[0], tokenB = tokens[1] });
     }
 
