@@ -2,26 +2,55 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Make the AI Mediator genuinely useful for two people in conflict — honest, personal, and completable end-to-end without confusion.
-
-**Approach:** Three targeted improvements — AI report quality, honest coaching behavior, and session journey UX. No new architecture. No scope expansion.
+**Goal:** A complete, psychologically grounded conflict resolution flow — from private coaching to joint facilitated dialogue — that gives two people real understanding of each other and one concrete agreement to move forward.
 
 **Language:** Russian (primary). All user-facing strings, AI prompts, and reports are in Russian.
 
 ---
 
-## Context: what exists today
+## Full product flow
 
-The core loop is working:
-- Person A gets a private token URL → coached by AI using NVC (Facts → Feelings → Needs → Wishes)
-- Person B does the same independently
-- When both mark ready, synthesis runs → each gets a private personal report and a shared document
+```
+┌─────────────────────────────────────────────────────────────┐
+│ 1. Onboarding screen (new)                                  │
+│    Brief explanation of what is about to happen             │
+└────────────────────┬────────────────────────────────────────┘
+                     │
+        ┌────────────┴────────────┐
+        ▼                         ▼
+┌───────────────┐         ┌───────────────┐
+│ 2. Private    │         │ 2. Private    │
+│ coaching (A)  │         │ coaching (B)  │
+│ NVC: facts →  │         │ NVC: facts →  │
+│ feelings →    │         │ feelings →    │
+│ needs →       │         │ needs →       │
+│ wishes        │         │ wishes        │
+└───────┬───────┘         └───────┬───────┘
+        │                         │
+        ▼                         ▼
+┌───────────────┐         ┌───────────────┐
+│ 3. Personal   │         │ 3. Personal   │
+│ report (A)    │         │ report (B)    │
+│ private,      │         │ private,      │
+│ honest        │         │ honest        │
+└───────┬───────┘         └───────┬───────┘
+        │                         │
+        └────────────┬────────────┘
+                     ▼
+        ┌────────────────────────┐
+        │ 4. Joint session (new) │
+        │ A + B + AI mediator    │
+        │ Synchronous            │
+        └────────────┬───────────┘
+                     ▼
+        ┌────────────────────────┐
+        │ 5. One agreement       │
+        │ Written by A and B     │
+        │ AI helps with wording  │
+        └────────────────────────┘
+```
 
-**Three known weaknesses this spec addresses:**
-
-1. Reports are generic — the report LLM only sees extracted NVC fields, never the actual conversation
-2. The coach never challenges — if someone only blames the other person, the coach keeps validating
-3. The session journey has gaps — no onboarding, no partner link sharing UI, no post-report guidance
+The shared report (currently the final output) becomes the opening document of the joint session — the bridge between private coaching and live dialogue.
 
 ---
 
@@ -29,60 +58,60 @@ The core loop is working:
 
 ### Problem
 
-The synthesis pipeline extracts structured NVC data from the coaching dialog (`facts`, `feelings`, `needs`, `wishes`) and passes only that JSON to the report LLM. The raw coaching conversation is discarded. The report LLM has no access to the person's actual words, what they returned to multiple times, or how they described the other person.
+The synthesis pipeline extracts NVC data as structured JSON and passes only that to the report LLM. The raw coaching conversation is discarded. The report LLM has no access to the person's actual words, what they returned to multiple times, or how they described the other person.
 
 Result: reports that sound like they were written for a generic NVC user, not for this specific person in this specific conflict.
 
-### Change: pass full dialog to report LLM
+### Fix: pass full dialog to report LLM
 
 `generate_personal_report(nvc_json, common_ground)` becomes `generate_personal_report(nvc_json, common_ground, dialog)`.
 
-The full coaching dialog is passed as additional context. The prompt instructs the LLM to reference specific things the person said — their actual words and phrases — not just the extracted categories.
+The full coaching dialog is passed as additional context. The prompt instructs the LLM to reference specific words and phrases the person used — not just the extracted categories.
 
-### Personal report structure (two sections)
+### Personal report — two sections
 
-**Section 1 — What we heard from you**
+**Section 1 — Что мы услышали от тебя**
 
-2–3 paragraphs. Warm, second person (Ты...). Specific and personal — references actual phrases and moments from the coaching conversation. The person should read this and think "yes, that is exactly me and this specific situation" not "this could apply to anyone."
+2–3 paragraphs. Warm, second person (Ты...). Specific — references actual phrases and moments from the coaching conversation. The person reads this and thinks "yes, that is exactly me" not "this could apply to anyone."
 
-What to cover:
+Covers:
 - What mattered most to them (what they returned to multiple times)
-- How they experienced the other person's actions (not a judgment — a reflection)
+- How they experienced the other person's actions (reflection, not judgment)
 - The underlying need beneath what they asked for on the surface
 
-**Section 2 — One honest reflection**
+**Section 2 — Одна честная мысль**
 
-1 short paragraph. The thing the coach noticed that the person may not want to hear. Framed as a question or gentle observation, never a verdict.
+1 short paragraph. The thing the coach noticed that the person may not want to hear. A question or gentle observation — never a verdict.
 
-Examples of what this might surface:
+What this might surface:
 - A pattern of interpreting the other person's actions as intentional when they may not be
-- A demand framed as a need ("I want them to change X") with no acknowledgment of their own role
-- A recurring theme the person kept returning to that suggests something deeper than the stated conflict
+- A demand framed as a need with no acknowledgment of their own role
+- A recurring theme that suggests something deeper than the stated conflict
 
-If the person was already genuinely self-aware and acknowledged their own part during coaching, this section acknowledges that instead: *"You showed real honesty about your own role in this — that is rare and will make the shared conversation more productive."*
+If the person was already self-aware and acknowledged their own part, this section acknowledges that instead: *«Ты честно посмотрел(а) на свою роль в этом — это редкость и сделает совместный разговор намного продуктивнее.»*
 
-This section is the core product differentiator. It is what separates the mediator from a regular AI chat that just validates.
+This section is the core product differentiator. It separates the mediator from a regular AI chat that only validates.
 
-### Shared report structure (three sections)
+### Shared report — three sections
 
-**Section 1 — What you both care about**
+The shared report is no longer a standalone final output. It becomes the opening document of the joint session — both participants read it together as the first act of the joint chat.
 
-Specific overlapping needs and wishes drawn from both coaching sessions. Named precisely — not "you both need connection" but "you both mentioned wanting to feel like the relationship is a priority."
+**Section 1 — Что важно для вас обоих**
 
-**Section 2 — Where you see it differently**
+Specific overlapping needs from both coaching sessions. Named precisely: not "you both need connection" but "вы оба упоминали, что хотите чувствовать себя приоритетом в этих отношениях."
 
-One honest sentence naming the real gap. Neutral, no blame. Example: *"One of you experienced the same event as a sign of disrespect; the other experienced it as a normal part of their life that did not require explanation."*
+**Section 2 — Где вы видите это по-разному**
 
-**Section 3 — Three conversation starters**
+One honest sentence naming the real gap. Neutral, no blame. Example: *«Один из вас воспринял это событие как знак неуважения; другой — как обычную часть своей жизни, которая не требует объяснений.»*
 
-Specific to this conflict. Not generic NVC questions. Each starter should be something a real person could say to open the conversation — not a therapy prompt.
+**Section 3 — Три вопроса для разговора**
+
+Specific to this conflict. Not generic NVC prompts. These become the AI mediator's opening material in the joint session.
 
 ### Report length
 
-- Personal report: 300–450 words total (currently capped at 800 tokens which produces truncated output)
-- Shared report: 400–500 words total (currently capped at 1000 tokens)
-
-Increase `max_tokens` to 1200 (personal) and 1500 (shared) to eliminate truncation.
+- Personal report: target 300–450 words. Increase `max_tokens` to 1200.
+- Shared report: target 400–500 words. Increase `max_tokens` to 1500.
 
 ---
 
@@ -90,124 +119,226 @@ Increase `max_tokens` to 1200 (personal) and 1500 (shared) to eliminate truncati
 
 ### Problem
 
-The coach follows NVC structure correctly but never challenges the person. If someone spends multiple turns describing only what the other person did wrong, the coach continues asking "how did that make you feel?" — which produces more blame with NVC vocabulary layered on top.
+The coach follows NVC structure correctly but never challenges. If someone spends multiple turns describing only what the other person did wrong, the coach keeps asking "how did that make you feel?" — producing more blame with NVC vocabulary layered on top.
 
 ### Change: one redirecting question when blind spots are detected
 
-**Trigger condition:** the person has responded 2 or more times with content that describes only the other person's actions or faults, with no self-reflection or acknowledgment of their own role.
+**Trigger:** the person has responded 2 or more consecutive turns describing only the other person's actions or faults, with no self-reflection.
 
 **Coach response (once only):**
 
 > *«Ты много рассказал(а) о том, что сделал(а) [другой человек]. Прежде чем продолжим — есть ли что-то в твоей реакции, что ты бы сделал(а) по-другому?»*
 
-This question is asked once. If the person deflects or says no, the coach accepts the answer and continues without pressing further. The personal report's honest reflection section is responsible for surfacing the pattern — not the coach.
-
-The coach does not argue, lecture, or repeat the challenge.
+Asked once. If the person deflects or says no, the coach accepts and continues. The personal report's honest reflection section handles the pattern — the coach does not repeat the challenge.
 
 ### Change: acknowledge genuine self-awareness
 
-If the person spontaneously acknowledges their own role or fault without being prompted, the coach names it:
+If the person spontaneously acknowledges their own role without being prompted:
 
 > *«Я замечаю, что ты честно смотришь на свою роль в этом — это важно и сделает совместный анализ намного полезнее.»*
 
-This reinforces the behavior that makes the synthesis valuable. It also makes the person feel seen for their honesty, not just for their pain.
-
 ### Implementation
 
-Both changes are prompt modifications to `mediator-ai/src/agents/coach.py` system prompt only. No pipeline or API changes required.
+Both changes are system prompt modifications to `mediator-ai/src/agents/coach.py` only. No pipeline or API changes.
 
 ---
 
-## Design area 3 — Session journey
+## Design area 3 — Session journey (UX)
 
-### Problem 1: no onboarding
+### Fix 1: onboarding screen before name entry
 
-A person arrives at the session URL and sees "Как тебя зовут?" with no context. They do not know what is about to happen, how long it takes, or what they will get at the end.
-
-### Fix: one onboarding screen before name entry
-
-Displayed once, before the name input. Four lines:
+Four lines, one "Начать" button:
 
 ```
 Это приватное пространство для разбора конфликта.
 
-ИИ поговорит с каждым из вас отдельно, затем создаст
-совместный анализ.
+ИИ поговорит с каждым из вас отдельно, затем вы встретитесь
+в совместной сессии с ИИ-модератором.
 
 Твой разговор останется приватным — партнёр не увидит,
 что ты написал(а).
 
-Займёт около 10 минут.
+Займёт около 15–20 минут.
 ```
 
-One "Начать" button. No skip option — it is short enough that everyone reads it. After clicking, the name entry screen appears as today.
+### Fix 2: partner link panel during coaching
 
----
-
-### Problem 2: no partner link visible in the app
-
-Person 1 completes name entry and starts coaching. There is no way to share the partner link from inside the app. Person 1 has to copy the URL from the browser — most users will not do this.
-
-### Fix: persistent partner link panel during coaching
-
-After person 1 enters their name and the first coach message appears, a small panel is shown at the top of the chat screen:
+After name entry, a persistent subdued panel at the top of the chat:
 
 ```
 Пригласи партнёра
-[ссылка]  [Скопировать]
+https://app.com/session/TOKEN_B    [Скопировать]
 ```
 
-The link is the token B URL for this session. The copy button copies it to clipboard. The panel is always visible during the coaching session — it does not disappear after copying. It uses a subdued visual style so it does not compete with the coaching conversation.
+Always visible during coaching. Does not disappear after copying. Uses the `tokenB` already returned by `POST /api/sessions`.
 
-**Implementation note:** the API currently returns `tokenA` and `tokenB` in `POST /api/sessions`. The web client already knows both tokens at session creation. The partner link is simply `window.location.origin + '/session/' + tokenB`.
+### Fix 3: post-report entry point into joint session
+
+After reading their personal report, each person sees a button:
+
+```
+[Перейти к совместной сессии →]
+```
+
+The button is active but shows a waiting state until both participants enter:
+
+```
+Ждём партнёра...  ● Ты готов(а)  ○ Партнёр ещё читает
+```
+
+When both have entered, the joint chat opens automatically.
 
 ---
 
-### Problem 3: no guidance after reports
+## Design area 4 — Joint session (new)
 
-Both reports load and the session ends. There is no signal about what to do with the information.
+This is the core new feature. It is a synchronous three-party chat: Person A, Person B, and the AI mediator. The AI has read both private coaching dialogs but never quotes them directly — it uses that knowledge to guide the conversation.
 
-### Fix: "what to do next" block below the shared report tab
+### Three phases
 
-Shown only when the shared report tab is active. One short block at the bottom of the report card:
+**Phase 1 — Opening and structure (5 min)**
 
-```
-Прочитайте этот документ вместе.
-Выберите один вопрос для разговора — только один.
-Не нужно решать всё за один раз.
-```
+The AI mediator opens with the shared report — reads out the 2-3 key points that both participants agreed on and the one key difference. Then asks each person to make one statement to the other — what they most want the other person to understand. A speaks, then B. No interruptions — the AI enforces turns:
 
-Three sentences. No buttons, no actions. The conversation starters in the shared report are the actual content — this block just frames how to use them.
+> *«[Имя], это твоё время. Скажи одну вещь, которую ты больше всего хочешь, чтобы партнёр понял.»*
+
+After each statement the AI reflects back briefly: *«Я слышу, что для тебя важно...»*
+
+**Phase 2 — Free dialogue with AI moderation (10 min)**
+
+Both can write freely. The AI monitors and intervenes when:
+
+- One person starts blaming instead of expressing ("ты всегда...", "ты никогда...") → AI redirects: *«Попробуй сформулировать это как то, что ты чувствуешь, а не то, что он/она делает.»*
+- The conversation goes in circles (same point made 3+ times) → AI names the loop and refocuses: *«Вы оба возвращаетесь к этому моменту. Похоже, за ним стоит что-то важное — что именно?»*
+- Something critical from one person's private session is being missed → AI surfaces it indirectly, without revealing its source: *«Мне интересно — [имя], ты говорил(а) раньше о том, как важно чувствовать себя услышанным. Как ты чувствуешь себя в этом разговоре прямо сейчас?»*
+- A moment of genuine connection or understanding occurs → AI names it: *«Это важный момент. Вы оба только что сказали очень похожую вещь.»*
+
+The AI does not take sides, does not agree with either person's position, and does not judge.
+
+**Phase 3 — Agreement (5 min)**
+
+When the dialogue reaches a natural pause or after 10 minutes, the AI moves to closure:
+
+> *«Вы хорошо поговорили. Давайте попробуем завершить одной конкретной договорённостью — одна вещь, которую каждый из вас готов сделать по-другому. Что это могло бы быть?»*
+
+Both participants write their proposed agreement in the chat. The AI helps refine the language to make it concrete and mutual:
+
+- Vague: *«Я буду стараться лучше общаться»*
+- Concrete: *«Я буду предупреждать заранее, если планирую встречу с друзьями»*
+
+The agreement is stored and becomes the final output of the session.
+
+**Fallback if no agreement reached:**
+
+If after two attempts they cannot agree on a formulation, the AI drafts a proposal based on what it heard:
+
+> *«Вы пока не нашли общую формулировку — это нормально. Вот что я услышал от вас обоих. Вы не обязаны с этим соглашаться, но можете взять как отправную точку:»*
+>
+> *[Черновик договорённости]*
+
+They can accept, edit, or reject it.
+
+### Session state additions
+
+New session status: `JointSession` — set when first participant enters the joint chat.
+
+Existing statuses: `Waiting` → `Synthesizing` → `Complete` → `JointSession` → `Complete`
+
+The session returns to `Complete` when the agreement is saved.
+
+### New data: agreement
+
+Stored alongside the shared report. Contains:
+- Agreement text (as written by participants, possibly refined by AI)
+- Type: `agreed` (mutual) or `proposed` (AI draft, not fully accepted)
+- Timestamp
+
+Accessible via the same token URL for 30 days.
+
+### AI mediator agent
+
+New agent: `mediator-ai/src/agents/joint_mediator.py`
+
+The agent receives:
+- Both full coaching dialogs (context only — never quoted)
+- The shared report
+- The live joint chat history (updated on each turn)
+
+It decides on each turn whether to respond or stay silent. It responds only when:
+- It is its turn in Phase 1 (structured opening)
+- It detects one of the moderation triggers in Phase 2
+- It is time to move to Phase 3
+- A question is directed at it
+
+It stays silent when the dialogue is productive and moving forward on its own.
+
+### Real-time infrastructure
+
+The joint chat uses the existing SignalR infrastructure (`SessionHub`). New events:
+
+| Event | Direction | Meaning |
+|-------|-----------|---------|
+| `JoinJointSession` | client → server | Participant enters the joint chat |
+| `JointSessionReady` | server → clients | Both participants present, chat opens |
+| `JointMessage` | bidirectional | A message from participant or AI |
+| `AgreementReached` | server → clients | Agreement saved, session complete |
+
+New API endpoints:
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/joint/{token}/enter` | POST | Participant signals they are ready for joint session |
+| `/api/joint/{token}/message` | POST | Send a message in the joint chat |
+| `/api/joint/{token}/agreement` | POST | Save the final agreement |
+| `/api/reports/{token}/agreement` | GET | Retrieve the agreement |
 
 ---
 
 ## What this spec does not include
 
-- Multi-session support — deferred. Will be triggered by mutual post-session feedback once session 1 is proven. No design yet.
-- English language support — deferred. Start Russian, expand once core product is validated.
+- English language — deferred. Start Russian, prove the product, then expand.
 - Authentication or accounts — not in scope. Token URL model stays.
 - Email or notifications — not in scope.
-- Any changes to the synthesis pipeline architecture — only prompt changes and passing the full dialog to the report LLM.
+- Group mediation (3+ people) — not in scope.
+- Observer or therapist role — not in scope.
+- Multi-session — triggered by mutual post-session feedback. No design yet.
 
 ---
 
 ## Success criteria
 
 A session is successful if:
-1. Person reads their personal report and it references something specific they said — not generic NVC categories
-2. The honest reflection section surfaces something the person did not fully see about their own position
-3. Both people have a shared document with conversation starters specific enough to actually use
-4. Person 1 was able to share the session with person 2 without leaving the app
+1. Person reads their personal report and it references something specific they said
+2. The honest reflection section surfaces something they had not fully seen about their own position
+3. Both people complete the joint session together
+4. They leave with one concrete, specific agreement — not a vague intention
+5. Person 1 was able to share the session with person 2 without leaving the app
 
 ---
 
 ## Files affected
 
+### Existing files — modified
+
 | File | Change |
 |------|--------|
 | `mediator-ai/src/agents/coach.py` | Add blind-spot challenge and self-awareness acknowledgment to system prompt |
-| `mediator-ai/src/agents/report.py` | Add `dialog` parameter; update prompts for personal and shared reports; increase max_tokens |
-| `mediator-ai/src/pipeline.py` | Pass `dialog_a`/`dialog_b` through to `generate_personal_report` calls |
-| `mediator-web/src/pages/CoachingChat.tsx` | Add onboarding screen (shown once before name entry); add partner link panel |
-| `mediator-web/src/pages/Reports.tsx` | Add "what to do next" block below shared report tab |
-| `mediator-web/src/api/client.ts` | Verify session creation response includes both tokens (already does) |
+| `mediator-ai/src/agents/report.py` | Add `dialog` parameter; update prompts; increase max_tokens |
+| `mediator-ai/src/pipeline.py` | Pass full dialogs to `generate_personal_report` |
+| `mediator-api/src/Mediator.Api/Models/Session.cs` | Add `JointSession` to `SessionStatus` enum |
+| `mediator-api/src/Mediator.Api/Models/` | Add `Agreement` entity |
+| `mediator-api/src/Mediator.Api/Services/ISessionService.cs` | Add joint session methods |
+| `mediator-api/src/Mediator.Api/Services/SessionService.cs` | Implement joint session methods |
+| `mediator-api/src/Mediator.Api/Hubs/SessionHub.cs` | Add `JoinJointSession`, `JointMessage`, `AgreementReached` events |
+| `mediator-web/src/pages/CoachingChat.tsx` | Add onboarding screen; add partner link panel |
+| `mediator-web/src/pages/Reports.tsx` | Add "enter joint session" button; waiting state |
+| `mediator-web/src/api/client.ts` | Add joint session API calls |
+
+### New files — created
+
+| File | Purpose |
+|------|---------|
+| `mediator-ai/src/agents/joint_mediator.py` | AI mediator agent for joint session |
+| `mediator-api/src/Mediator.Api/Controllers/JointController.cs` | Joint session endpoints |
+| `mediator-api/src/Mediator.Api/Migrations/` | Migration for Agreement entity |
+| `mediator-web/src/pages/JointChat.tsx` | Joint chat UI |
