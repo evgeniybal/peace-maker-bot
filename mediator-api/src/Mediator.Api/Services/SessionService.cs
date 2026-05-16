@@ -79,7 +79,7 @@ public class SessionService : ISessionService
             SharedReportEncrypted = encShared,
             CommonThemesJson = commonThemesJson
         });
-        session.Status = SessionStatus.Complete;
+        session.Status = SessionStatus.ReportsReady;
         await _db.SaveChangesAsync();
     }
 

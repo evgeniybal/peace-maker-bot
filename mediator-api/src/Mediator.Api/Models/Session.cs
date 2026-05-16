@@ -1,6 +1,6 @@
 namespace Mediator.Api.Models;
 
-public enum SessionStatus { Waiting, Synthesizing, Complete, Failed }
+public enum SessionStatus { Waiting, Synthesizing, ReportsReady, JointSession, Agreed, Failed }
 
 public class Session
 {

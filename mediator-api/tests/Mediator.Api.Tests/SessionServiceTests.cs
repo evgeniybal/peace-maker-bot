@@ -68,6 +68,15 @@ public class SessionServiceTests
             .FirstAsync(s => s.Id == session.Id);
         Assert.Equal("reportA", updated.Participants.First(p => p.Token == tokenA).PersonalReportEncrypted);
         Assert.Equal("reportB", updated.Participants.First(p => p.Token == tokenB).PersonalReportEncrypted);
-        Assert.Equal(SessionStatus.Complete, updated.Status);
+        Assert.Equal(SessionStatus.ReportsReady, updated.Status);
+    }
+
+    [Fact]
+    public void SessionStatus_HasExpectedValues()
+    {
+        Assert.False(Enum.IsDefined(typeof(SessionStatus), "Complete"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "ReportsReady"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "JointSession"));
+        Assert.True(Enum.IsDefined(typeof(SessionStatus), "Agreed"));
     }
 }
