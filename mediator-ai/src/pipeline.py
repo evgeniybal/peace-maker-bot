@@ -6,12 +6,18 @@ from agents.cleaner import clean_nvc
 from agents.needs_extractor import extract_hidden_needs
 from agents.mediator import find_common_ground
 from agents.report import generate_personal_report, generate_shared_report
+from agents.nvc_extractor import extract_nvc_from_dialog
+
+
+def _has_data(nvc: NvcData) -> bool:
+    return any([nvc.facts, nvc.feelings, nvc.needs])
 
 
 def _extract_nvc(dialog: list[dict]) -> NvcData:
+    """Fast path: read a persisted COACHING_COMPLETE {json} sentinel if present."""
     for msg in reversed(dialog):
         if msg.get("role") == "assistant" and "COACHING_COMPLETE" in msg.get("content", ""):
-            match = re.search(r'\{.*?\}', msg["content"], re.DOTALL)
+            match = re.search(r'\{.*\}', msg["content"], re.DOTALL)
             if match:
                 try:
                     return NvcData(**json.loads(match.group(0)))
@@ -21,13 +27,20 @@ def _extract_nvc(dialog: list[dict]) -> NvcData:
 
 
 def _validate_nvc(nvc: NvcData, label: str) -> None:
-    if not any([nvc.facts, nvc.feelings, nvc.needs]):
-        raise ValueError(f"{label} coaching data is empty — no COACHING_COMPLETE signal found in dialog")
+    if not _has_data(nvc):
+        raise ValueError(f"{label} coaching data is empty — dialog has no extractable NVC content")
 
 
 async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
     nvc_a_raw = _extract_nvc(dialog_a)
     nvc_b_raw = _extract_nvc(dialog_b)
+    # The COACHING_COMPLETE sentinel is stripped before the dialog is persisted,
+    # so it's normally absent here. Fall back to re-extracting NVC from the full
+    # transcript (which still contains everything the person actually said).
+    if not _has_data(nvc_a_raw):
+        nvc_a_raw = await extract_nvc_from_dialog(dialog_a)
+    if not _has_data(nvc_b_raw):
+        nvc_b_raw = await extract_nvc_from_dialog(dialog_b)
     _validate_nvc(nvc_a_raw, "Participant A")
     _validate_nvc(nvc_b_raw, "Participant B")
 
