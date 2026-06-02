@@ -7,7 +7,7 @@ public interface ISessionService
     Task<Session> CreateSessionAsync();
     Task<Participant?> GetParticipantByTokenAsync(Guid token);
     Task<bool> SetDisplayNameAsync(Guid token, string name);
-    Task SaveCoachingDialogAsync(Guid token, string encryptedDialog);
+    Task SaveCoachingDialogAsync(Guid token, string encryptedDialog, bool coachingComplete = false);
     Task<bool> SetReadyAsync(Guid token);
     Task<Session> GetSessionWithParticipantsAsync(Guid sessionId);
     Task SaveReportsAsync(Guid sessionId, Guid tokenA, string encReportA, Guid tokenB, string encReportB,

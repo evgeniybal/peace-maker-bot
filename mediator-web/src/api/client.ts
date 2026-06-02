@@ -19,6 +19,9 @@ export const api = {
   sendCoachMessage: (token: string, dialog: object[]) =>
     req<{ message: string; isComplete: boolean }>(`/api/coaching/${token}/message`,
       { method: 'POST', body: JSON.stringify({ dialog }) }),
+  getCoachingDialog: (token: string) =>
+    req<{ displayName: string; dialog: { role: 'user' | 'assistant'; content: string }[]; isComplete: boolean; isReady: boolean; sessionStatus: string }>(
+      `/api/coaching/${token}/dialog`),
   markReady: (token: string, finalDialog: object[]) =>
     req<{ bothReady: boolean }>(`/api/coaching/${token}/ready`,
       { method: 'POST', body: JSON.stringify({ finalDialog }) }),

@@ -37,18 +37,33 @@ export default function CoachingChat({ token }: { token: string }) {
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [readyLoading, setReadyLoading] = useState(false)
+  const [restoring, setRestoring] = useState(true)
   const partnerToken = sessionStorage.getItem(`partnerToken_${token}`) ?? null
   const bottom = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
+  // On (re)open: route finished sessions away, otherwise restore any in-progress
+  // coaching so a reload / lost connection resumes where it left off.
   useEffect(() => {
-    api.getSession(token).then(s => {
+    api.getCoachingDialog(token).then(s => {
       if (s.sessionStatus === 'ReportsReady' || s.sessionStatus === 'JointSession' || s.sessionStatus === 'Agreed') {
         window.location.href = `/session/${token}/reports`
-      } else if (s.isReady) {
-        window.location.href = `/session/${token}/waiting`
+        return
       }
-    }).catch(() => {})
+      if (s.isReady) {
+        window.location.href = `/session/${token}/waiting`
+        return
+      }
+      if (s.dialog && s.dialog.length > 0) {
+        // Resume an existing conversation: skip onboarding/name screens.
+        if (s.displayName) setName(s.displayName)
+        setNameSet(true)
+        setOnboardingDone(true)
+        setMsgs(s.dialog.map(m => ({ role: m.role, content: m.content })))
+        setDone(s.isComplete)
+      }
+      setRestoring(false)
+    }).catch(() => setRestoring(false))
   }, [token])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
@@ -106,6 +121,14 @@ export default function CoachingChat({ token }: { token: string }) {
       setReadyLoading(false)
     }
   }
+
+  // While we check for an existing conversation, show nothing to avoid a flash
+  // of the onboarding screen before a resumed chat loads.
+  if (restoring) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-4 border-blue-500 border-t-transparent animate-spin" />
+    </div>
+  )
 
   // Screen 0: Onboarding
   if (!onboardingDone) return (
