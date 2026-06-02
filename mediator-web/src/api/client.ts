@@ -22,6 +22,8 @@ export const api = {
   markReady: (token: string, finalDialog: object[]) =>
     req<{ bothReady: boolean }>(`/api/coaching/${token}/ready`,
       { method: 'POST', body: JSON.stringify({ finalDialog }) }),
+  retrySynthesis: (token: string) =>
+    req<{ retrying: boolean }>(`/api/coaching/${token}/retry-synthesis`, { method: 'POST' }),
   getPersonalReport: (token: string) =>
     req<{ report: string }>(`/api/reports/${token}/personal`),
   getSharedReport: (token: string) =>

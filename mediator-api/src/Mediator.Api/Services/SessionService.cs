@@ -93,6 +93,24 @@ public class SessionService : ISessionService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, SessionStatus.Failed));
     }
 
+    // Re-arm a session for another synthesis attempt. Only valid when both
+    // participants finished coaching (dialogs persisted); reports aren't ready yet.
+    public async Task<bool> ResetForRetryAsync(Guid sessionId)
+    {
+        var session = await _db.Sessions.Include(s => s.Participants)
+            .FirstOrDefaultAsync(s => s.Id == sessionId);
+        if (session is null) return false;
+        if (session.Participants.Count != 2) return false;
+        if (session.Participants.Any(p => p.CoachingDialogEncrypted is null)) return false;
+        // Don't clobber a session that already succeeded or moved on.
+        if (session.Status is SessionStatus.ReportsReady
+            or SessionStatus.JointSession or SessionStatus.Agreed) return false;
+
+        session.Status = SessionStatus.Synthesizing;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> EnterJointSessionAsync(Guid token)
     {
         var p = await _db.Participants.FirstAsync(p => p.Token == token);

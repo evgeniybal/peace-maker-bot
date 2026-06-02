@@ -61,6 +61,26 @@ public class CoachingController : ControllerBase
         return Ok(new { bothReady });
     }
 
+    // Re-run synthesis on an already-completed pair of dialogs (e.g. after a
+    // failed attempt). No re-typing — the encrypted dialogs are read from the DB.
+    [HttpPost("{token}/retry-synthesis")]
+    public async Task<IActionResult> RetrySynthesis(Guid token)
+    {
+        var p = await _sessions.GetParticipantByTokenAsync(token);
+        if (p is null) return NotFound();
+
+        var ok = await _sessions.ResetForRetryAsync(p.SessionId);
+        if (!ok)
+            return BadRequest(new { error = "Session isn't ready for retry — both participants must have finished coaching, and reports must not already exist." });
+
+        foreach (var participant in p.Session.Participants)
+            await _hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisStarted");
+
+        var sessionId = p.SessionId;
+        _ = Task.Run(() => RunSynthesisAsync(sessionId, _scopes, _hub));
+        return Ok(new { retrying = true });
+    }
+
     private static async Task RunSynthesisAsync(
         Guid sessionId, IServiceScopeFactory scopes, IHubContext<SessionHub> hub)
     {

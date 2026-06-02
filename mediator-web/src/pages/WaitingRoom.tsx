@@ -4,6 +4,7 @@ import { api } from '../api/client'
 
 export default function WaitingRoom({ token, groupId }: { token: string; groupId: string }) {
   const [status, setStatus] = useState<'waiting' | 'synthesizing' | 'ready' | 'failed'>('waiting')
+  const [retrying, setRetrying] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -12,9 +13,23 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
         window.location.href = `/session/${token}/reports`
       } else if (s.sessionStatus === 'Synthesizing') {
         setStatus('synthesizing')
+      } else if (s.sessionStatus === 'Failed') {
+        setStatus('failed')
       }
     }).catch(() => {})
   }, [token])
+
+  const retry = async () => {
+    setRetrying(true)
+    try {
+      await api.retrySynthesis(token)
+      setStatus('synthesizing')
+    } catch {
+      setStatus('failed')
+    } finally {
+      setRetrying(false)
+    }
+  }
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
 
@@ -94,8 +109,14 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-800">Ошибка анализа</h2>
-              <p className="text-slate-500 text-sm mt-2">Что-то пошло не так. Попробуйте обновить страницу.</p>
+              <p className="text-slate-500 text-sm mt-2">
+                Что-то пошло не так при анализе. Ваши ответы сохранены — можно перезапустить анализ, не заполняя заново.
+              </p>
             </div>
+            <button onClick={retry} disabled={retrying}
+              className="w-full bg-blue-600 text-white py-3 rounded-xl text-sm font-medium disabled:opacity-50">
+              {retrying ? 'Перезапускаем...' : 'Повторить анализ'}
+            </button>
           </>
         )}
       </div>
