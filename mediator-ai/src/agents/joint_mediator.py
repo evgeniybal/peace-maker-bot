@@ -48,7 +48,7 @@ async def get_joint_mediator_response(
     try:
         response = await asyncio.wait_for(
             client.chat.completions.create(
-                model=MODEL, max_tokens=600, temperature=TEMPERATURE,
+                model=MODEL, max_tokens=4000, temperature=TEMPERATURE,
                 messages=[
                     {"role": "system", "content": SYSTEM},
                     {"role": "user", "content": user_content},

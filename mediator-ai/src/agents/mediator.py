@@ -18,7 +18,7 @@ _EMPTY = {"shared_needs": [], "shared_wishes": [], "bridge_topics": []}
 async def find_common_ground(nvc_a: NvcData, nvc_b: NvcData) -> dict:
     client = get_client()
     response = await client.chat.completions.create(
-        model=MODEL, max_tokens=600, temperature=TEMPERATURE,
+        model=MODEL, max_tokens=4000, temperature=TEMPERATURE,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Person A: {nvc_a.model_dump_json()}\nPerson B: {nvc_b.model_dump_json()}"}]
     )
     if not response.choices:

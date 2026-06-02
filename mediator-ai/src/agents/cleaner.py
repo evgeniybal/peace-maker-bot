@@ -13,7 +13,7 @@ Return ONLY valid JSON: {"facts":[],"feelings":[],"needs":[],"wishes":[],"hidden
 async def clean_nvc(nvc: NvcData) -> NvcData:
     client = get_client()
     response = await client.chat.completions.create(
-        model=MODEL, max_tokens=800, temperature=TEMPERATURE,
+        model=MODEL, max_tokens=4000, temperature=TEMPERATURE,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": nvc.model_dump_json()}]
     )
     if not response.choices:

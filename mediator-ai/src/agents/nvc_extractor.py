@@ -68,7 +68,7 @@ async def extract_nvc_from_dialog(dialog: list[dict]) -> NvcData:
         temperature = TEMPERATURE if attempt == 1 else 0.4
         try:
             response = await client.chat.completions.create(
-                model=MODEL, max_tokens=2000, temperature=temperature,
+                model=MODEL, max_tokens=4000, temperature=temperature,
                 messages=[
                     {"role": "system", "content": SYSTEM},
                     {"role": "user", "content": transcript},

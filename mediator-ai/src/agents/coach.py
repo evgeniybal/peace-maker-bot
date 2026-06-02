@@ -42,7 +42,7 @@ async def get_coach_response(display_name: str, dialog: list[dict]) -> dict:
 
     response = await client.chat.completions.create(
         model=MODEL,
-        max_tokens=1024,
+        max_tokens=4000,
         temperature=TEMPERATURE,
         messages=[system_msg] + clean_messages
     )

@@ -13,7 +13,7 @@ Return ONLY a JSON array of 1-3 strings. Example: ["безопасность","�
 async def extract_hidden_needs(nvc: NvcData) -> NvcData:
     client = get_client()
     response = await client.chat.completions.create(
-        model=MODEL, max_tokens=200, temperature=TEMPERATURE,
+        model=MODEL, max_tokens=2000, temperature=TEMPERATURE,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": nvc.model_dump_json()}]
     )
     if not response.choices:

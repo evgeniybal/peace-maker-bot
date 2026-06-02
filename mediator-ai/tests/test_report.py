@@ -167,7 +167,9 @@ async def test_personal_report_excludes_coaching_complete_from_dialog():
 
 
 @pytest.mark.asyncio
-async def test_personal_report_max_tokens_is_1200():
+async def test_personal_report_has_ample_token_budget():
+    """Reasoning models spend tokens on hidden reasoning, so reports need
+    generous headroom or they return empty (finish_reason=length)."""
     captured = []
 
     async def capture(**kwargs):
@@ -181,11 +183,11 @@ async def test_personal_report_max_tokens_is_1200():
     with patch("agents.report.get_client", return_value=client):
         await generate_personal_report(NVC_JSON, COMMON, [])
 
-    assert captured[0]["max_tokens"] == 1200
+    assert captured[0]["max_tokens"] >= 4000
 
 
 @pytest.mark.asyncio
-async def test_shared_report_max_tokens_is_1500():
+async def test_shared_report_has_ample_token_budget():
     captured = []
 
     async def capture(**kwargs):
@@ -199,7 +201,7 @@ async def test_shared_report_max_tokens_is_1500():
     with patch("agents.report.get_client", return_value=client):
         await generate_shared_report(COMMON)
 
-    assert captured[0]["max_tokens"] == 1500
+    assert captured[0]["max_tokens"] >= 4000
 
 
 def test_personal_sys_has_two_named_sections():

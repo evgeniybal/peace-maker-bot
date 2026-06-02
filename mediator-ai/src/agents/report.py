@@ -60,7 +60,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
-                    model=MODEL, max_tokens=1200, temperature=TEMPERATURE,
+                    model=MODEL, max_tokens=6000, temperature=TEMPERATURE,
                     messages=[
                         {"role": "system", "content": PERSONAL_SYS},
                         {"role": "user", "content": user_content},
@@ -88,7 +88,7 @@ async def generate_shared_report(common_ground: dict) -> str:
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
-                    model=MODEL, max_tokens=1500, temperature=TEMPERATURE,
+                    model=MODEL, max_tokens=6000, temperature=TEMPERATURE,
                     messages=[
                         {"role": "system", "content": SHARED_SYS},
                         {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)},
