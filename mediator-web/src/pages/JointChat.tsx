@@ -110,9 +110,15 @@ export default function JointChat({ token }: { token: string }) {
         <div className="text-slate-700 text-sm leading-relaxed border-t border-slate-100 pt-5">
           <Markdown>{agreementText}</Markdown>
         </div>
-        <p className="text-slate-400 text-xs text-center border-t border-slate-100 pt-4">
-          Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.
-        </p>
+        <div className="border-t border-slate-100 pt-4 space-y-2">
+          <p className="text-slate-400 text-xs text-center">
+            Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.
+          </p>
+          <p className="text-slate-400 text-xs text-center leading-relaxed">
+            Это бережная поддержка для разговора, а не замена очной психотерапии.
+            Если переживания тяжёлые или не отпускают — обратитесь к специалисту.
+          </p>
+        </div>
       </div>
     </div>
   )

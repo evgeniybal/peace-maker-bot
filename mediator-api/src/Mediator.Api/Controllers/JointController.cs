@@ -2,6 +2,7 @@ using Mediator.Api.Hubs;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mediator.Api.Controllers;
 
@@ -114,9 +115,11 @@ public class JointController : ControllerBase
                     });
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // AI call failed — participant message was already saved and broadcast successfully
+            // AI call failed — participant message was already saved and broadcast,
+            // so the chat keeps working; just record why the mediator stayed silent.
+            _log.LogWarning(ex, "joint/message: mediator AI response failed for session {SessionId}", p.SessionId);
         }
 
         return NoContent();
@@ -176,7 +179,19 @@ public class JointController : ControllerBase
         if (string.IsNullOrWhiteSpace(closing))
             return StatusCode(502, new { error = "Не удалось подвести итог. Попробуйте ещё раз." });
 
-        await _sessions.SaveAgreementAsync(p.SessionId, closing, "closing");
+        try
+        {
+            await _sessions.SaveAgreementAsync(p.SessionId, closing, "closing");
+        }
+        catch (DbUpdateException)
+        {
+            // Lost a race with the partner pressing "finish" at the same time —
+            // the unique index rejected our row. Use the one that landed first.
+            var winner = await _sessions.GetAgreementAsync(p.SessionId);
+            _log.LogInformation("joint/finish: closing race for session {SessionId}, using existing", p.SessionId);
+            return Ok(new { text = winner?.Text ?? closing });
+        }
+
         _log.LogInformation("joint/finish: closing saved for session {SessionId} ({Len} chars)",
             p.SessionId, closing.Length);
         await _hub.Clients.Group(p.SessionId.ToString())
@@ -184,21 +199,6 @@ public class JointController : ControllerBase
 
         return Ok(new { text = closing });
     }
-
-    // POST /api/joint/{token}/agreement
-    [HttpPost("{token}/agreement")]
-    public async Task<IActionResult> SaveAgreement(Guid token, [FromBody] AgreementRequest req)
-    {
-        var p = await _sessions.GetParticipantByTokenAsync(token);
-        if (p is null) return NotFound();
-
-        await _sessions.SaveAgreementAsync(p.SessionId, req.Text, req.AgreementType);
-        await _hub.Clients.Group(p.SessionId.ToString())
-            .SendAsync("AgreementReached", new { text = req.Text, agreementType = req.AgreementType });
-
-        return NoContent();
-    }
 }
 
 public record JointMessageRequest(string Content);
-public record AgreementRequest(string Text, string AgreementType);

@@ -36,5 +36,10 @@ public class AppDbContext : DbContext
             .HasOne(a => a.Session)
             .WithMany()
             .HasForeignKey(a => a.SessionId);
+
+        // One closing/agreement per session — guards against a race where both
+        // participants press "finish" at once (DB rejects the duplicate insert).
+        modelBuilder.Entity<Agreement>()
+            .HasIndex(a => a.SessionId).IsUnique();
     }
 }
