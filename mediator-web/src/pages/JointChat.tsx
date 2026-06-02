@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useSignalR } from '../hooks/useSignalR'
 import { api } from '../api/client'
 import type { JointMsg } from '../api/client'
+import Markdown from '../components/Markdown'
 
 export default function JointChat({ token }: { token: string }) {
   const [messages, setMessages] = useState<JointMsg[]>([])
@@ -114,8 +115,8 @@ export default function JointChat({ token }: { token: string }) {
         {messages.map((m) => (
           <div key={m.id} className={`flex ${isAI(m) ? 'justify-center' : isMe(m) ? 'justify-end' : 'justify-start'}`}>
             {isAI(m) ? (
-              <div className="max-w-[85%] bg-amber-50 border border-amber-100 rounded-2xl px-4 py-3 text-sm text-slate-700 leading-relaxed text-center italic">
-                {m.content}
+              <div className="max-w-[85%] bg-amber-50 border border-amber-100 rounded-2xl px-4 py-3 text-sm text-slate-700 leading-relaxed">
+                <Markdown>{m.content}</Markdown>
               </div>
             ) : (
               <div className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
