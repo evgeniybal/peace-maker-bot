@@ -65,7 +65,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
                         {"role": "system", "content": PERSONAL_SYS},
                         {"role": "user", "content": user_content},
                     ]
-                ), timeout=90)
+                ), timeout=180)
             if response.choices:
                 msg = response.choices[0].message
                 text = msg.content or getattr(msg, "reasoning_content", None) or ""
@@ -73,7 +73,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
                     return text
                 log.warning("personal_report attempt %d: empty content", attempt)
         except asyncio.TimeoutError:
-            log.warning("personal_report attempt %d: timed out after 90s", attempt)
+            log.warning("personal_report attempt %d: timed out after 180s", attempt)
             continue
         except Exception as e:
             log.warning("personal_report attempt %d: %s: %s", attempt, type(e).__name__, e)
@@ -93,7 +93,7 @@ async def generate_shared_report(common_ground: dict) -> str:
                         {"role": "system", "content": SHARED_SYS},
                         {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)},
                     ]
-                ), timeout=90)
+                ), timeout=180)
             if response.choices:
                 msg = response.choices[0].message
                 text = msg.content or getattr(msg, "reasoning_content", None) or ""
@@ -101,7 +101,7 @@ async def generate_shared_report(common_ground: dict) -> str:
                     return text
                 log.warning("shared_report attempt %d: empty content", attempt)
         except asyncio.TimeoutError:
-            log.warning("shared_report attempt %d: timed out after 90s", attempt)
+            log.warning("shared_report attempt %d: timed out after 180s", attempt)
             continue
         except Exception as e:
             log.warning("shared_report attempt %d: %s: %s", attempt, type(e).__name__, e)
