@@ -31,10 +31,13 @@ def _format_dialog(dialog: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _has_data(nvc: NvcData) -> bool:
+    return any([nvc.facts, nvc.feelings, nvc.needs])
+
+
 def _parse(text: str) -> NvcData:
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
-        log.warning("nvc_extractor: no JSON object in response: %r", text[:300])
         return _EMPTY
     try:
         return NvcData(**json.loads(match.group(0)))
@@ -49,20 +52,46 @@ async def extract_nvc_from_dialog(dialog: list[dict]) -> NvcData:
     The coach emits a COACHING_COMPLETE {json} sentinel, but it is stripped
     before the dialog is persisted, so synthesis can't rely on finding it.
     This re-extracts the structured NVC data directly from the conversation.
+
+    Retries on empty/unparseable output: thinking models (deepseek-v4-*) can
+    spend the whole token budget on reasoning and return empty content, which
+    must not silently sink the entire synthesis.
     """
     transcript = _format_dialog(dialog)
     if not transcript:
         log.warning("nvc_extractor: empty transcript (dialog=%d msgs)", len(dialog))
         return _EMPTY
     client = get_client()
-    response = await client.chat.completions.create(
-        model=MODEL, max_tokens=800, temperature=TEMPERATURE,
-        messages=[
-            {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": transcript},
-        ],
-    )
-    if not response.choices:
-        log.warning("nvc_extractor: no choices in response")
-        return _EMPTY
-    return _parse(response.choices[0].message.content or "")
+    for attempt in range(1, 4):
+        # First try is deterministic; on retry, nudge temperature so a repeated
+        # call can produce a different (non-empty) result instead of the same one.
+        temperature = TEMPERATURE if attempt == 1 else 0.4
+        try:
+            response = await client.chat.completions.create(
+                model=MODEL, max_tokens=2000, temperature=temperature,
+                messages=[
+                    {"role": "system", "content": SYSTEM},
+                    {"role": "user", "content": transcript},
+                ],
+            )
+        except Exception as e:
+            log.warning("nvc_extractor attempt %d: request failed (%s): %s",
+                        attempt, type(e).__name__, e)
+            continue
+        if not response.choices:
+            log.warning("nvc_extractor attempt %d: no choices", attempt)
+            continue
+        msg = response.choices[0].message
+        finish = response.choices[0].finish_reason
+        # Prefer content; fall back to reasoning_content (thinking models sometimes
+        # only populate the latter, but it can still contain the JSON object).
+        text = msg.content or getattr(msg, "reasoning_content", None) or ""
+        nvc = _parse(text)
+        if _has_data(nvc):
+            return nvc
+        log.warning("nvc_extractor attempt %d: empty/unparseable "
+                    "(finish=%s, content_len=%d, reasoning_len=%d)",
+                    attempt, finish, len(msg.content or ""),
+                    len(getattr(msg, "reasoning_content", None) or ""))
+    log.error("nvc_extractor: all 3 attempts failed — returning empty")
+    return _EMPTY
