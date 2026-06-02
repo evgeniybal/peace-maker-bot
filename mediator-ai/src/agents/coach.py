@@ -1,6 +1,9 @@
 import json
 import re
 from llm import get_client, MODEL, TEMPERATURE
+from log import get_logger
+
+log = get_logger("coach")
 
 SYSTEM = """Ты — эмпатичный AI-коуч, помогающий {name} осмыслить конфликт с партнёром.
 Используй Ненасильственное Общение (НО) Маршалла Розенберга. Проведи человека через:
@@ -44,10 +47,14 @@ async def get_coach_response(display_name: str, dialog: list[dict]) -> dict:
         messages=[system_msg] + clean_messages
     )
     if not response.choices:
+        log.warning("coach: no choices in response")
         return {"message": "", "is_complete": False, "reasoning_content": None}
-    text = response.choices[0].message.content
+    text = response.choices[0].message.content or ""
     reasoning = getattr(response.choices[0].message, "reasoning_content", None)
+    if not text:
+        log.warning("coach: empty content (reasoning_content present=%s)", bool(reasoning))
     if "COACHING_COMPLETE" in text:
+        log.info("coach: COACHING_COMPLETE detected")
         match = re.search(r'\{.*\}', text, re.DOTALL)
         raw = match.group(0) if match else None
         try:

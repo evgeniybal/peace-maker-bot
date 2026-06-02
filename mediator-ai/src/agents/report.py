@@ -1,6 +1,9 @@
 import asyncio
 import json
 from llm import get_client, MODEL, TEMPERATURE
+from log import get_logger
+
+log = get_logger("report")
 
 PERSONAL_SYS = """Ты — AI-медиатор. Напиши персональный инсайт для человека, опираясь на его реальный разговор с коучем (ниже) и извлечённые NVC-данные.
 
@@ -53,7 +56,7 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
         f"NVC: {nvc_json}\n"
         f"Общее: {json.dumps(common_ground, ensure_ascii=False)}"
     )
-    for _ in range(3):
+    for attempt in range(1, 4):
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
@@ -68,14 +71,20 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
                 text = msg.content or getattr(msg, "reasoning_content", None) or ""
                 if text:
                     return text
+                log.warning("personal_report attempt %d: empty content", attempt)
         except asyncio.TimeoutError:
+            log.warning("personal_report attempt %d: timed out after 90s", attempt)
             continue
+        except Exception as e:
+            log.warning("personal_report attempt %d: %s: %s", attempt, type(e).__name__, e)
+            continue
+    log.error("personal_report: all 3 attempts failed — returning empty")
     return ""
 
 
 async def generate_shared_report(common_ground: dict) -> str:
     client = get_client()
-    for _ in range(3):
+    for attempt in range(1, 4):
         try:
             response = await asyncio.wait_for(
                 client.chat.completions.create(
@@ -90,6 +99,12 @@ async def generate_shared_report(common_ground: dict) -> str:
                 text = msg.content or getattr(msg, "reasoning_content", None) or ""
                 if text:
                     return text
+                log.warning("shared_report attempt %d: empty content", attempt)
         except asyncio.TimeoutError:
+            log.warning("shared_report attempt %d: timed out after 90s", attempt)
             continue
+        except Exception as e:
+            log.warning("shared_report attempt %d: %s: %s", attempt, type(e).__name__, e)
+            continue
+    log.error("shared_report: all 3 attempts failed — returning empty")
     return ""

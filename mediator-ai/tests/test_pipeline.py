@@ -52,9 +52,31 @@ def test_validate_nvc_passes_when_has_needs():
 
 
 @pytest.mark.asyncio
-async def test_run_synthesis_raises_on_missing_signal():
-    with pytest.raises(ValueError, match="Participant A coaching data is empty"):
-        await run_synthesis(DIALOG_WITHOUT_SIGNAL, DIALOG_WITH_SIGNAL)
+async def test_run_synthesis_falls_back_to_dialog_extraction():
+    """No COACHING_COMPLETE sentinel -> re-extract NVC from the dialog via LLM."""
+    nvc = NvcData(facts=["спор"], feelings=["обида"], needs=["уважение"], wishes=["мир"])
+    common = {"shared_needs": ["уважение"], "shared_wishes": [], "bridge_topics": []}
+
+    fallback = AsyncMock(return_value=nvc)
+    with patch("pipeline.extract_nvc_from_dialog", fallback), \
+         patch("pipeline.clean_nvc", AsyncMock(return_value=nvc)), \
+         patch("pipeline.extract_hidden_needs", AsyncMock(return_value=nvc)), \
+         patch("pipeline.find_common_ground", AsyncMock(return_value=common)), \
+         patch("pipeline.generate_personal_report", AsyncMock(return_value="Отчёт")), \
+         patch("pipeline.generate_shared_report", AsyncMock(return_value="Общий")):
+        result = await run_synthesis(DIALOG_WITHOUT_SIGNAL, DIALOG_WITHOUT_SIGNAL)
+
+    fallback.assert_awaited()  # fallback was used instead of raising
+    assert result["report_a"] and result["report_b"] and result["shared_report"]
+
+
+@pytest.mark.asyncio
+async def test_run_synthesis_raises_when_extraction_also_empty():
+    """If neither the sentinel nor dialog extraction yields data, fail loudly."""
+    empty = NvcData(facts=[], feelings=[], needs=[], wishes=[])
+    with patch("pipeline.extract_nvc_from_dialog", AsyncMock(return_value=empty)):
+        with pytest.raises(ValueError, match="Participant A coaching data is empty"):
+            await run_synthesis(DIALOG_WITHOUT_SIGNAL, DIALOG_WITH_SIGNAL)
 
 
 @pytest.mark.asyncio

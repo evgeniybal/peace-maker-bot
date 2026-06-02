@@ -2,6 +2,9 @@ import json
 import re
 from llm import get_client, MODEL, TEMPERATURE
 from state import NvcData
+from log import get_logger
+
+log = get_logger("nvc_extractor")
 
 SYSTEM = """Ты анализируешь диалог между AI-коучем и человеком, разбирающим конфликт с партнёром.
 По ответам человека извлеки данные Ненасильственного Общения (НО):
@@ -31,10 +34,12 @@ def _format_dialog(dialog: list[dict]) -> str:
 def _parse(text: str) -> NvcData:
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
+        log.warning("nvc_extractor: no JSON object in response: %r", text[:300])
         return _EMPTY
     try:
         return NvcData(**json.loads(match.group(0)))
-    except Exception:
+    except Exception as e:
+        log.warning("nvc_extractor: parse failed (%s): %r", type(e).__name__, text[:300])
         return _EMPTY
 
 
@@ -47,6 +52,7 @@ async def extract_nvc_from_dialog(dialog: list[dict]) -> NvcData:
     """
     transcript = _format_dialog(dialog)
     if not transcript:
+        log.warning("nvc_extractor: empty transcript (dialog=%d msgs)", len(dialog))
         return _EMPTY
     client = get_client()
     response = await client.chat.completions.create(
@@ -57,5 +63,6 @@ async def extract_nvc_from_dialog(dialog: list[dict]) -> NvcData:
         ],
     )
     if not response.choices:
+        log.warning("nvc_extractor: no choices in response")
         return _EMPTY
     return _parse(response.choices[0].message.content or "")

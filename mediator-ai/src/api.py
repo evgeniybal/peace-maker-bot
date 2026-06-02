@@ -1,16 +1,31 @@
 import openai
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from agents.coach import get_coach_response
 from agents.joint_mediator import get_joint_mediator_response
 from pipeline import run_synthesis
+from log import get_logger
 
+log = get_logger("api")
 app = FastAPI(title="Mediator AI")
 
 
 @app.exception_handler(openai.APIError)
-async def anthropic_error_handler(request, exc):
-    raise HTTPException(status_code=502, detail="AI service unavailable")
+async def openai_error_handler(request: Request, exc: openai.APIError):
+    log.error("OpenAI/LLM error on %s: %s: %s",
+              request.url.path, type(exc).__name__, exc)
+    return JSONResponse(status_code=502,
+                        content={"detail": f"LLM error: {type(exc).__name__}: {exc}"})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    # Full traceback to stdout so the failing line is visible in the logs.
+    log.exception("Unhandled error on %s: %s: %s",
+                  request.url.path, type(exc).__name__, exc)
+    return JSONResponse(status_code=500,
+                        content={"detail": f"{type(exc).__name__}: {exc}"})
 
 
 class CoachRequest(BaseModel):
@@ -25,12 +40,19 @@ class SynthesisRequest(BaseModel):
 
 @app.post("/coach/message")
 async def coach_message(req: CoachRequest):
-    return await get_coach_response(req.display_name, req.dialog)
+    log.info("coach/message: name=%s, dialog=%d msgs", req.display_name, len(req.dialog))
+    result = await get_coach_response(req.display_name, req.dialog)
+    log.info("coach/message done: is_complete=%s", result.get("is_complete"))
+    return result
 
 
 @app.post("/synthesize")
 async def synthesize(req: SynthesisRequest):
-    return await run_synthesis(req.dialog_a, req.dialog_b)
+    log.info("synthesize: dialog_a=%d msgs, dialog_b=%d msgs",
+             len(req.dialog_a), len(req.dialog_b))
+    result = await run_synthesis(req.dialog_a, req.dialog_b)
+    log.info("synthesize done")
+    return result
 
 
 class JointMessageRequest(BaseModel):
@@ -42,9 +64,11 @@ class JointMessageRequest(BaseModel):
 
 @app.post("/joint/message")
 async def joint_message(req: JointMessageRequest):
+    log.info("joint/message: history=%d msgs", len(req.joint_history))
     response = await get_joint_mediator_response(
         req.dialog_a, req.dialog_b, req.shared_report, req.joint_history
     )
+    log.info("joint/message done: %d chars", len(response or ""))
     return {"response": response}
 
 
