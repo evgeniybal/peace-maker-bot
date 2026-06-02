@@ -38,6 +38,8 @@ export const api = {
       { method: 'POST' }),
   sendJointMessage: (token: string, content: string) =>
     req(`/api/joint/${token}/message`, { method: 'POST', body: JSON.stringify({ content }) }),
+  finishSession: (token: string) =>
+    req<{ text: string }>(`/api/joint/${token}/finish`, { method: 'POST' }),
   saveAgreement: (token: string, text: string, agreementType: string) =>
     req(`/api/joint/${token}/agreement`, { method: 'POST', body: JSON.stringify({ text, agreementType }) }),
   getAgreement: (token: string) =>

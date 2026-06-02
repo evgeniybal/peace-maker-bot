@@ -10,9 +10,9 @@ export default function JointChat({ token }: { token: string }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [partnerOnline, setPartnerOnline] = useState(true)
-  const [agreementMode, setAgreementMode] = useState(false)
   const [agreementText, setAgreementText] = useState('')
   const [agreed, setAgreed] = useState(false)
+  const [finishing, setFinishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -35,6 +35,10 @@ export default function JointChat({ token }: { token: string }) {
       setSessionId(result.sessionId)
       setMessages(result.messages)
     }).catch(() => setError('Не удалось войти в совместную сессию.'))
+    // If the session was already wrapped up, show the saved outcome on reload.
+    api.getAgreement(token).then(a => {
+      if (a?.text) { setAgreed(true); setAgreementText(a.text) }
+    }).catch(() => {})
   }, [token])
 
   useEffect(() => {
@@ -65,12 +69,17 @@ export default function JointChat({ token }: { token: string }) {
     }
   }
 
-  const submitAgreement = async () => {
-    if (!agreementText.trim()) return
+  const finish = async () => {
+    if (finishing) return
+    setFinishing(true)
+    setError(null)
     try {
-      await api.saveAgreement(token, agreementText, 'agreed')
+      const r = await api.finishSession(token)
+      setAgreementText(r.text)
+      setAgreed(true)
     } catch {
-      setError('Не удалось сохранить договорённость.')
+      setError('Не удалось подвести итог. Попробуйте ещё раз.')
+      setFinishing(false)
     }
   }
 
@@ -88,17 +97,22 @@ export default function JointChat({ token }: { token: string }) {
   )
 
   if (agreed) return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-green-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-10 text-center space-y-6">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-          <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-green-50 py-8 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-xl p-8 space-y-5">
+        <div className="text-center space-y-3">
+          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-slate-800">Итог сессии</h2>
         </div>
-        <div>
-          <h2 className="text-xl font-bold text-slate-800">Договорённость сохранена</h2>
-          <p className="text-slate-500 text-sm mt-2 leading-relaxed">{agreementText}</p>
+        <div className="text-slate-700 text-sm leading-relaxed border-t border-slate-100 pt-5">
+          <Markdown>{agreementText}</Markdown>
         </div>
+        <p className="text-slate-400 text-xs text-center border-t border-slate-100 pt-4">
+          Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.
+        </p>
       </div>
     </div>
   )
@@ -144,26 +158,11 @@ export default function JointChat({ token }: { token: string }) {
         <div ref={bottom} />
       </div>
 
-      {agreementMode ? (
-        <div className="p-4 bg-green-50 border-t border-green-100 space-y-3">
-          <p className="text-green-700 text-sm font-medium">Ваша договорённость</p>
-          <textarea
-            value={agreementText}
-            onChange={e => setAgreementText(e.target.value)}
-            rows={3}
-            className="w-full border border-green-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-300 resize-none"
-            placeholder="Опишите конкретную договорённость..."
-          />
-          <div className="flex gap-2">
-            <button onClick={() => setAgreementMode(false)}
-              className="flex-1 border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm">
-              Назад
-            </button>
-            <button onClick={submitAgreement} disabled={!agreementText.trim()}
-              className="flex-1 bg-green-600 text-white py-2.5 rounded-xl text-sm font-medium disabled:opacity-50">
-              Сохранить
-            </button>
-          </div>
+      {finishing ? (
+        <div className="p-4 border-t border-green-100 bg-green-50 text-center space-y-2">
+          <div className="w-6 h-6 mx-auto rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
+          <p className="text-green-700 text-sm font-medium">AI подводит итог разговора...</p>
+          <p className="text-green-600 text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
         </div>
       ) : (
         <div className="p-3 border-t border-slate-100 bg-white space-y-2">
@@ -184,9 +183,9 @@ export default function JointChat({ token }: { token: string }) {
               →
             </button>
           </div>
-          <button onClick={() => setAgreementMode(true)}
-            className="w-full text-xs text-slate-400 hover:text-slate-600 py-1">
-            Записать договорённость
+          <button onClick={finish}
+            className="w-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            Завершить и подвести итог
           </button>
         </div>
       )}
