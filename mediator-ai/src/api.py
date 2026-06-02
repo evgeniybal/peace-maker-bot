@@ -37,6 +37,8 @@ class CoachRequest(BaseModel):
 class SynthesisRequest(BaseModel):
     dialog_a: list[dict]
     dialog_b: list[dict]
+    name_a: str = ""
+    name_b: str = ""
 
 
 @app.post("/coach/message")
@@ -49,9 +51,9 @@ async def coach_message(req: CoachRequest):
 
 @app.post("/synthesize")
 async def synthesize(req: SynthesisRequest):
-    log.info("synthesize: dialog_a=%d msgs, dialog_b=%d msgs",
-             len(req.dialog_a), len(req.dialog_b))
-    result = await run_synthesis(req.dialog_a, req.dialog_b)
+    log.info("synthesize: dialog_a=%d msgs, dialog_b=%d msgs, names=%r/%r",
+             len(req.dialog_a), len(req.dialog_b), req.name_a, req.name_b)
+    result = await run_synthesis(req.dialog_a, req.dialog_b, req.name_a, req.name_b)
     log.info("synthesize done")
     return result
 

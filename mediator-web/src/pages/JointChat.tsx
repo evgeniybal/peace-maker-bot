@@ -13,6 +13,7 @@ export default function JointChat({ token }: { token: string }) {
   const [agreementText, setAgreementText] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [confirmFinish, setConfirmFinish] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -71,6 +72,7 @@ export default function JointChat({ token }: { token: string }) {
 
   const finish = async () => {
     if (finishing) return
+    setConfirmFinish(false)
     setFinishing(true)
     setError(null)
     try {
@@ -170,9 +172,29 @@ export default function JointChat({ token }: { token: string }) {
           <p className="text-green-700 text-sm font-medium">AI подводит итог разговора...</p>
           <p className="text-green-600 text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
         </div>
+      ) : confirmFinish ? (
+        <div className="p-4 border-t border-green-100 bg-green-50 space-y-3">
+          <div className="text-center space-y-1">
+            <p className="text-slate-800 text-sm font-semibold">Завершить разговор и подвести итог?</p>
+            <p className="text-slate-500 text-xs leading-relaxed">
+              AI сделает финальный разбор: выводы, рекомендации и договорённости для вас обоих.
+              После этого продолжить переписку будет нельзя.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => setConfirmFinish(false)}
+              className="flex-1 border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-medium hover:bg-white">
+              Отмена
+            </button>
+            <button onClick={finish}
+              className="flex-1 bg-green-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-green-700">
+              Да, подвести итог
+            </button>
+          </div>
+        </div>
       ) : (
-        <div className="p-3 border-t border-slate-100 bg-white space-y-2">
-          {error && <p className="text-red-500 text-xs px-1">{error}</p>}
+        <div className="p-3 border-t border-slate-100 bg-white">
+          {error && <p className="text-red-500 text-xs px-1 mb-2">{error}</p>}
           <div className="flex gap-2 items-end">
             <textarea
               ref={textareaRef}
@@ -189,10 +211,13 @@ export default function JointChat({ token }: { token: string }) {
               →
             </button>
           </div>
-          <button onClick={finish}
-            className="w-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 py-2.5 rounded-xl text-sm font-medium transition-colors">
-            Завершить и подвести итог
-          </button>
+          {/* Separated + understated so it isn't pressed by accident; confirmation follows. */}
+          <div className="mt-3 pt-3 border-t border-slate-100 text-center">
+            <button onClick={() => setConfirmFinish(true)}
+              className="text-slate-400 hover:text-green-700 text-xs font-medium transition-colors">
+              Завершить разговор и подвести итог →
+            </button>
+          </div>
         </div>
       )}
     </div>

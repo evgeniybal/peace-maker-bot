@@ -143,6 +143,8 @@ public class CoachingController : ControllerBase
 
             var tokenA = parts[0].Token;
             var tokenB = parts[1].Token;
+            var nameA = parts[0].DisplayName;
+            var nameB = parts[1].DisplayName;
             var dialogA = JsonSerializer.Deserialize<List<object>>(
                 enc.Decrypt(parts[0].CoachingDialogEncrypted!))!;
             var dialogB = JsonSerializer.Deserialize<List<object>>(
@@ -150,7 +152,7 @@ public class CoachingController : ControllerBase
 
             log.LogInformation("synthesis calling AI for session {SessionId} (A={A} msgs, B={B} msgs)",
                 sessionId, dialogA.Count, dialogB.Count);
-            var result = await ai.SynthesizeAsync(dialogA, dialogB);
+            var result = await ai.SynthesizeAsync(dialogA, dialogB, nameA, nameB);
 
             if (string.IsNullOrEmpty(result.ReportA) || string.IsNullOrEmpty(result.ReportB) || string.IsNullOrEmpty(result.SharedReport))
                 throw new InvalidOperationException("Synthesis returned empty reports");

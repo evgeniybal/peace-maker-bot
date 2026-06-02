@@ -21,7 +21,8 @@ public record SessionClosingResult(
 public interface IAiGatewayService
 {
     Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog);
-    Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB);
+    Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB,
+        string nameA, string nameB);
     Task<string> GetJointMediatorResponseAsync(
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,

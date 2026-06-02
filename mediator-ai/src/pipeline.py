@@ -39,8 +39,10 @@ def _validate_nvc(nvc: NvcData, label: str) -> None:
         raise ValueError(f"{label} coaching data is empty — dialog has no extractable NVC content")
 
 
-async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
-    log.info("=== synthesis START: A=%d msgs, B=%d msgs ===", len(dialog_a), len(dialog_b))
+async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict],
+                        name_a: str = "", name_b: str = "") -> dict:
+    log.info("=== synthesis START: A=%d msgs, B=%d msgs, names=%r/%r ===",
+             len(dialog_a), len(dialog_b), name_a, name_b)
 
     # Step 1 — recover NVC data for both participants.
     nvc_a_raw = _extract_nvc(dialog_a)
@@ -84,9 +86,11 @@ async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
     # 3 long generations that are independent, so run them in parallel).
     log.info("step5 generating reports A/B/shared in parallel...")
     report_a, report_b, shared = await asyncio.gather(
-        generate_personal_report(enriched_a.model_dump_json(), common, dialog_a),
-        generate_personal_report(enriched_b.model_dump_json(), common, dialog_b),
-        generate_shared_report(common))
+        generate_personal_report(enriched_a.model_dump_json(), common, dialog_a,
+                                 self_name=name_a, partner_name=name_b),
+        generate_personal_report(enriched_b.model_dump_json(), common, dialog_b,
+                                 self_name=name_b, partner_name=name_a),
+        generate_shared_report(common, name_a, name_b))
     log.info("step5 reports: A=%d chars, B=%d chars, shared=%d chars",
              len(report_a or ""), len(report_b or ""), len(shared or ""))
 

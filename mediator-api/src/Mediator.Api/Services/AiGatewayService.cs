@@ -27,9 +27,16 @@ public class AiGatewayService : IAiGatewayService
         return JsonSerializer.Deserialize<CoachResponse>(await res.Content.ReadAsStringAsync(), _opts)!;
     }
 
-    public async Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB)
+    public async Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB,
+        string nameA, string nameB)
     {
-        var body = JsonSerializer.Serialize(new { dialog_a = dialogA, dialog_b = dialogB });
+        var body = JsonSerializer.Serialize(new
+        {
+            dialog_a = dialogA,
+            dialog_b = dialogB,
+            name_a = nameA,
+            name_b = nameB
+        });
         var res = await _http.PostAsync($"{_baseUrl}/synthesize",
             new StringContent(body, Encoding.UTF8, "application/json"));
         res.EnsureSuccessStatusCode();
