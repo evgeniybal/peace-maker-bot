@@ -47,11 +47,20 @@ def _format_dialog(dialog: list[dict]) -> str:
     return "\n".join(lines)
 
 
-async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: list[dict] | None = None) -> str:
+async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: list[dict] | None = None,
+                                   self_name: str = "", partner_name: str = "") -> str:
     dialog = dialog or []
     client = get_client()
     dialog_text = _format_dialog(dialog)
+    names_note = ""
+    if self_name or partner_name:
+        names_note = (
+            f"Этого человека зовут {self_name or 'участник'}; обращайся к нему на «ты». "
+            f"Партнёра зовут {partner_name or 'партнёр'} — если упоминаешь партнёра, "
+            f"называй его «{partner_name or 'партнёр'}» и НИКОГДА не выдумывай других имён.\n\n"
+        )
     user_content = (
+        f"{names_note}"
         f"Разговор с коучем:\n{dialog_text}\n\n"
         f"NVC: {nvc_json}\n"
         f"Общее: {json.dumps(common_ground, ensure_ascii=False)}"
@@ -82,8 +91,14 @@ async def generate_personal_report(nvc_json: str, common_ground: dict, dialog: l
     return ""
 
 
-async def generate_shared_report(common_ground: dict) -> str:
+async def generate_shared_report(common_ground: dict, name_a: str = "", name_b: str = "") -> str:
     client = get_client()
+    names_note = ""
+    if name_a or name_b:
+        names_note = (
+            f"Участников зовут {name_a or 'один'} и {name_b or 'другой'}. Предпочитай «вы оба». "
+            f"Если называешь кого-то лично — только этими именами; НИКОГДА не выдумывай других имён.\n\n"
+        )
     for attempt in range(1, 4):
         try:
             response = await asyncio.wait_for(
@@ -91,7 +106,7 @@ async def generate_shared_report(common_ground: dict) -> str:
                     model=MODEL, max_tokens=6000, temperature=TEMPERATURE,
                     messages=[
                         {"role": "system", "content": SHARED_SYS},
-                        {"role": "user", "content": json.dumps(common_ground, ensure_ascii=False)},
+                        {"role": "user", "content": names_note + json.dumps(common_ground, ensure_ascii=False)},
                     ]
                 ), timeout=180)
             if response.choices:
