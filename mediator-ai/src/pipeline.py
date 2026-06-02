@@ -49,14 +49,17 @@ async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
     # The COACHING_COMPLETE sentinel is stripped before the dialog is persisted,
     # so it's normally absent here. Fall back to re-extracting NVC from the full
     # transcript (which still contains everything the person actually said).
-    if not _has_data(nvc_a_raw):
-        log.info("step1 A: no sentinel — extracting NVC from dialog via LLM")
-        nvc_a_raw = await extract_nvc_from_dialog(dialog_a)
-        log.info("step1 A extracted: %s", _nvc_summary(nvc_a_raw))
-    if not _has_data(nvc_b_raw):
-        log.info("step1 B: no sentinel — extracting NVC from dialog via LLM")
-        nvc_b_raw = await extract_nvc_from_dialog(dialog_b)
-        log.info("step1 B extracted: %s", _nvc_summary(nvc_b_raw))
+    # Run both fallbacks concurrently so two slow LLM calls overlap.
+    async def _ensure(nvc: NvcData, dialog: list[dict], label: str) -> NvcData:
+        if _has_data(nvc):
+            return nvc
+        log.info("step1 %s: no sentinel — extracting NVC from dialog via LLM", label)
+        out = await extract_nvc_from_dialog(dialog)
+        log.info("step1 %s extracted: %s", label, _nvc_summary(out))
+        return out
+
+    nvc_a_raw, nvc_b_raw = await asyncio.gather(
+        _ensure(nvc_a_raw, dialog_a, "A"), _ensure(nvc_b_raw, dialog_b, "B"))
     _validate_nvc(nvc_a_raw, "Participant A")
     _validate_nvc(nvc_b_raw, "Participant B")
 
@@ -77,16 +80,15 @@ async def run_synthesis(dialog_a: list[dict], dialog_b: list[dict]) -> dict:
     log.info("step4 common ground: type=%s keys=%s",
              type(common).__name__, list(common.keys()) if isinstance(common, dict) else "N/A")
 
-    # Step 5 — generate reports.
-    log.info("step5 generate_personal_report A...")
-    report_a = await generate_personal_report(enriched_a.model_dump_json(), common, dialog_a)
-    log.info("step5 report A: %d chars", len(report_a or ""))
-    log.info("step5 generate_personal_report B...")
-    report_b = await generate_personal_report(enriched_b.model_dump_json(), common, dialog_b)
-    log.info("step5 report B: %d chars", len(report_b or ""))
-    log.info("step5 generate_shared_report...")
-    shared = await generate_shared_report(common)
-    log.info("step5 shared report: %d chars", len(shared or ""))
+    # Step 5 — generate all three reports concurrently (the slowest stage:
+    # 3 long generations that are independent, so run them in parallel).
+    log.info("step5 generating reports A/B/shared in parallel...")
+    report_a, report_b, shared = await asyncio.gather(
+        generate_personal_report(enriched_a.model_dump_json(), common, dialog_a),
+        generate_personal_report(enriched_b.model_dump_json(), common, dialog_b),
+        generate_shared_report(common))
+    log.info("step5 reports: A=%d chars, B=%d chars, shared=%d chars",
+             len(report_a or ""), len(report_b or ""), len(shared or ""))
 
     if not report_a or not report_b or not shared:
         log.warning("one or more reports empty: A=%d B=%d shared=%d chars",

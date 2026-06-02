@@ -11,7 +11,9 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddHttpClient<IAiGatewayService, AiGatewayService>(c =>
-    c.Timeout = TimeSpan.FromMinutes(5));
+    // Synthesis runs many sequential reasoning-model calls; allow generous
+    // headroom so a slow-but-working analysis never gets cancelled mid-flight.
+    c.Timeout = TimeSpan.FromMinutes(20));
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
