@@ -21,5 +21,6 @@ public interface IAiGatewayService
     Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB);
     Task<string> GetJointMediatorResponseAsync(
         List<object> dialogA, List<object> dialogB,
-        string sharedReport, List<object> jointHistory);
+        string sharedReport, List<object> jointHistory,
+        string nameA, string nameB);
 }

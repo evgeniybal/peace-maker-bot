@@ -60,13 +60,17 @@ class JointMessageRequest(BaseModel):
     dialog_b: list[dict]
     shared_report: str
     joint_history: list[dict]
+    name_a: str = ""
+    name_b: str = ""
 
 
 @app.post("/joint/message")
 async def joint_message(req: JointMessageRequest):
-    log.info("joint/message: history=%d msgs", len(req.joint_history))
+    log.info("joint/message: history=%d msgs, names=%r/%r",
+             len(req.joint_history), req.name_a, req.name_b)
     response = await get_joint_mediator_response(
-        req.dialog_a, req.dialog_b, req.shared_report, req.joint_history
+        req.dialog_a, req.dialog_b, req.shared_report, req.joint_history,
+        req.name_a, req.name_b,
     )
     log.info("joint/message done: %d chars", len(response or ""))
     return {"response": response}

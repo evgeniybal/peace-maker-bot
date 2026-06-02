@@ -83,9 +83,22 @@ public class JointController : ControllerBase
 
             var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
 
+            // Names so the mediator can address each person directly, and so each
+            // history line is attributed to its author (not a generic "participant").
+            var nameA = parts.Count > 0 ? parts[0].DisplayName : "";
+            var nameB = parts.Count > 1 ? parts[1].DisplayName : "";
+            var nameByToken = parts.ToDictionary(x => x.Token, x => x.DisplayName);
+
             var aiResponse = await _ai.GetJointMediatorResponseAsync(
                 dialogA, dialogB, sharedReport,
-                jointHistory.Select(m => new { role = m.SenderToken is null ? "mediator" : "participant", content = m.Content } as object).ToList());
+                jointHistory.Select(m => new
+                {
+                    role = m.SenderToken is null ? "mediator" : "participant",
+                    name = m.SenderToken is null ? "Модератор"
+                        : (nameByToken.TryGetValue(m.SenderToken.Value, out var n) && !string.IsNullOrWhiteSpace(n) ? n : "Участник"),
+                    content = m.Content
+                } as object).ToList(),
+                nameA, nameB);
 
             if (!string.IsNullOrEmpty(aiResponse))
             {
