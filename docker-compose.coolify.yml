@@ -36,7 +36,7 @@ services:
       ASPNETCORE_URLS: http://+:5000
       # Full Npgsql connection string for the existing Coolify Postgres.
       # Format: Host=<db-internal-host>;Port=5432;Database=<db>;Username=<user>;Password=<pwd>
-      ConnectionStrings__DefaultConnection: ${DB_CONNECTION_STRING:?DB connection string is required}
+      ConnectionStrings__DefaultConnection: ${DB_DSN:?DB connection string is required}
       # base64 of a 16/24/32-byte key — generate with: openssl rand -base64 32
       Encryption__Key: ${ENCRYPTION_KEY:?Encryption key is required}
       AiService__BaseUrl: http://mediator-ai:8000
