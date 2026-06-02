@@ -19,7 +19,8 @@ export default function JointChat({ token }: { token: string }) {
 
   const { invoke, connected } = useSignalR(token, (event, data) => {
     if (event === 'JointMessage' && data) {
-      setMessages(prev => [...prev, data as JointMsg])
+      const msg = data as JointMsg
+      setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
     }
     if (event === 'ParticipantDisconnected') setPartnerOnline(false)
     if (event === 'ParticipantReconnected') setPartnerOnline(true)

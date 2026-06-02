@@ -56,13 +56,14 @@ public class JointController : ControllerBase
         var p = await _sessions.GetParticipantByTokenAsync(token);
         if (p is null) return NotFound();
 
-        await _sessions.SaveJointMessageAsync(p.SessionId, token, req.Content);
+        var savedMsg = await _sessions.SaveJointMessageAsync(p.SessionId, token, req.Content);
         await _hub.Clients.Group(p.SessionId.ToString())
             .SendAsync("JointMessage", new
             {
+                id = savedMsg.Id,
                 senderToken = token,
                 content = req.Content,
-                createdAt = DateTime.UtcNow
+                createdAt = savedMsg.CreatedAt
             });
 
         try
@@ -88,13 +89,14 @@ public class JointController : ControllerBase
 
             if (!string.IsNullOrEmpty(aiResponse))
             {
-                await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
+                var savedAi = await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
                 await _hub.Clients.Group(p.SessionId.ToString())
                     .SendAsync("JointMessage", new
                     {
+                        id = savedAi.Id,
                         senderToken = (Guid?)null,
                         content = aiResponse,
-                        createdAt = DateTime.UtcNow
+                        createdAt = savedAi.CreatedAt
                     });
             }
         }

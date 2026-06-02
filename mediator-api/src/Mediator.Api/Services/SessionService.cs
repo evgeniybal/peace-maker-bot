@@ -131,15 +131,17 @@ public class SessionService : ISessionService
         return bothIn;
     }
 
-    public async Task SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content)
+    public async Task<JointMessage> SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content)
     {
-        _db.JointMessages.Add(new JointMessage
+        var msg = new JointMessage
         {
             SessionId = sessionId,
             SenderToken = senderToken,
             Content = content
-        });
+        };
+        _db.JointMessages.Add(msg);
         await _db.SaveChangesAsync();
+        return msg;
     }
 
     public Task<List<JointMessage>> GetJointMessagesAsync(Guid sessionId) =>
