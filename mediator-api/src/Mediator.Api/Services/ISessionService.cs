@@ -18,7 +18,7 @@ public interface ISessionService
 
     // Joint session
     Task<bool> EnterJointSessionAsync(Guid token);
-    Task SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content);
+    Task<JointMessage> SaveJointMessageAsync(Guid sessionId, Guid? senderToken, string content);
     Task<List<JointMessage>> GetJointMessagesAsync(Guid sessionId);
     Task SaveAgreementAsync(Guid sessionId, string text, string type);
     Task<Agreement?> GetAgreementAsync(Guid sessionId);
