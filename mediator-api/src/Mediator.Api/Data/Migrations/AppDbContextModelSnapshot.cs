@@ -81,6 +81,9 @@ namespace Mediator.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CoachingComplete")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CoachingDialogEncrypted")
                         .HasColumnType("text");
 

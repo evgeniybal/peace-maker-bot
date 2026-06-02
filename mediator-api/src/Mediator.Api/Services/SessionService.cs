@@ -32,10 +32,12 @@ public class SessionService : ISessionService
         return true;
     }
 
-    public async Task SaveCoachingDialogAsync(Guid token, string encryptedDialog)
+    public async Task SaveCoachingDialogAsync(Guid token, string encryptedDialog, bool coachingComplete = false)
     {
         var p = await _db.Participants.FirstAsync(p => p.Token == token);
         p.CoachingDialogEncrypted = encryptedDialog;
+        // Latch: once the coach signals completion it stays complete.
+        if (coachingComplete) p.CoachingComplete = true;
         await _db.SaveChangesAsync();
     }
 
