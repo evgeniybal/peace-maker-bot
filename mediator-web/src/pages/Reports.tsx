@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../api/client'
+import Markdown from '../components/Markdown'
 
 export default function Reports({ token }: { token: string }) {
   const [personal, setPersonal] = useState<string | null>(null)
@@ -55,7 +56,7 @@ export default function Reports({ token }: { token: string }) {
             {personalError ? (
               <p className="text-red-500 text-sm">Не удалось загрузить отчёт. Попробуйте обновить страницу.</p>
             ) : personal ? (
-              <div className="text-slate-700 text-sm leading-relaxed whitespace-pre-wrap">{personal}</div>
+              <div className="text-slate-700 text-sm leading-relaxed"><Markdown>{personal}</Markdown></div>
             ) : (
               <div className="space-y-3 animate-pulse">
                 {[1, 2, 3, 4].map(i => (
