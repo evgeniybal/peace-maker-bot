@@ -38,14 +38,17 @@ public class AiGatewayService : IAiGatewayService
 
     public async Task<string> GetJointMediatorResponseAsync(
         List<object> dialogA, List<object> dialogB,
-        string sharedReport, List<object> jointHistory)
+        string sharedReport, List<object> jointHistory,
+        string nameA, string nameB)
     {
         var body = JsonSerializer.Serialize(new
         {
             dialog_a = dialogA,
             dialog_b = dialogB,
             shared_report = sharedReport,
-            joint_history = jointHistory
+            joint_history = jointHistory,
+            name_a = nameA,
+            name_b = nameB
         });
         var res = await _http.PostAsync($"{_baseUrl}/joint/message",
             new StringContent(body, Encoding.UTF8, "application/json"));
