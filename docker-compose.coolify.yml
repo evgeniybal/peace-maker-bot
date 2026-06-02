@@ -1,0 +1,63 @@
+# Coolify production stack — three services on one isolated Docker network.
+#
+# Differences from the local docker-compose.yml:
+#   * No `postgres` service — uses your existing Coolify-managed Postgres
+#     (reach it via the predefined network; see COOLIFY_DEPLOYMENT.md).
+#   * No host `ports:` — Coolify's Traefik proxy routes the public domain to
+#     `mediator-web`. API and AI stay private on the internal network.
+#   * Secrets come from Coolify-managed env vars (the `${VAR:?}` fields below
+#     appear as required inputs in the Coolify UI).
+#
+# Service names MUST stay as-is: mediator-web/nginx.conf proxies to
+# `mediator-api:5000`, and the API reaches the model service at
+# `mediator-ai:8000`. Renaming a service breaks that internal DNS.
+
+services:
+  mediator-ai:
+    build: ./mediator-ai
+    restart: unless-stopped
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:?LLM_API_KEY is required}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-pro}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
+    healthcheck:
+      # python image has no curl/wget; use stdlib urllib instead.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mediator-api:
+    build: ./mediator-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5000
+      # Full Npgsql connection string for the existing Coolify Postgres.
+      # Format: Host=<db-internal-host>;Port=5432;Database=<db>;Username=<user>;Password=<pwd>
+      ConnectionStrings__DefaultConnection: ${DB_CONNECTION_STRING:?DB connection string is required}
+      # base64 of a 16/24/32-byte key — generate with: openssl rand -base64 32
+      Encryption__Key: ${ENCRYPTION_KEY:?Encryption key is required}
+      AiService__BaseUrl: http://mediator-ai:8000
+      # Same-origin via nginx means CORS is not exercised in the normal flow,
+      # but set this to the public URL for safety / direct API access.
+      AllowedOrigins: ${WEB_ORIGIN:-}
+    depends_on:
+      mediator-ai:
+        condition: service_started
+
+  mediator-web:
+    build: ./mediator-web
+    restart: unless-stopped
+    # Assign your domain to THIS service in the Coolify UI -> it routes to :80.
+    # nginx (see mediator-web/nginx.conf) serves the SPA and reverse-proxies
+    # /api/ and /hubs/ (WebSocket) to mediator-api:5000, so the browser only
+    # ever talks to one origin and no public API domain or CORS is needed.
+    expose:
+      - "80"
+    depends_on:
+      mediator-api:
+        condition: service_started
+      mediator-ai:
+        condition: service_started

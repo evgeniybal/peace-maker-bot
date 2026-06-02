@@ -33,6 +33,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 app.MapHub<SessionHub>("/hubs/session");
 app.Run();
