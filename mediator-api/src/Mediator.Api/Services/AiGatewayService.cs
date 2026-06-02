@@ -58,4 +58,26 @@ public class AiGatewayService : IAiGatewayService
         var response = result?.Response ?? "";
         return response == "SILENT" ? "" : response;
     }
+
+    public async Task<string> GenerateSessionClosingAsync(
+        List<object> dialogA, List<object> dialogB,
+        string sharedReport, List<object> jointHistory,
+        string nameA, string nameB)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            dialog_a = dialogA,
+            dialog_b = dialogB,
+            shared_report = sharedReport,
+            joint_history = jointHistory,
+            name_a = nameA,
+            name_b = nameB
+        });
+        var res = await _http.PostAsync($"{_baseUrl}/joint/closing",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        res.EnsureSuccessStatusCode();
+        var result = JsonSerializer.Deserialize<SessionClosingResult>(
+            await res.Content.ReadAsStringAsync(), _opts);
+        return result?.Closing ?? "";
+    }
 }

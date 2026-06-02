@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from agents.coach import get_coach_response
 from agents.joint_mediator import get_joint_mediator_response
+from agents.session_closer import generate_session_closing
 from pipeline import run_synthesis
 from log import get_logger
 
@@ -74,6 +75,18 @@ async def joint_message(req: JointMessageRequest):
     )
     log.info("joint/message done: %d chars", len(response or ""))
     return {"response": response}
+
+
+@app.post("/joint/closing")
+async def joint_closing(req: JointMessageRequest):
+    log.info("joint/closing: history=%d msgs, names=%r/%r",
+             len(req.joint_history), req.name_a, req.name_b)
+    closing = await generate_session_closing(
+        req.dialog_a, req.dialog_b, req.shared_report, req.joint_history,
+        req.name_a, req.name_b,
+    )
+    log.info("joint/closing done: %d chars", len(closing or ""))
+    return {"closing": closing}
 
 
 @app.get("/health")

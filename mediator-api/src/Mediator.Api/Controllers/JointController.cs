@@ -12,11 +12,12 @@ public class JointController : ControllerBase
     private readonly IAiGatewayService _ai;
     private readonly IEncryptionService _enc;
     private readonly IHubContext<SessionHub> _hub;
+    private readonly ILogger<JointController> _log;
 
     public JointController(ISessionService sessions, IAiGatewayService ai,
-        IEncryptionService enc, IHubContext<SessionHub> hub)
+        IEncryptionService enc, IHubContext<SessionHub> hub, ILogger<JointController> log)
     {
-        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub;
+        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub; _log = log;
     }
 
     // POST /api/joint/{token}/enter
@@ -119,6 +120,69 @@ public class JointController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    // POST /api/joint/{token}/finish
+    // Wraps up the session: AI distills the conversation into a practical closing
+    // (what they understood + concrete agreements + next step), saved and pushed
+    // to both participants as the session outcome.
+    [HttpPost("{token}/finish")]
+    public async Task<IActionResult> Finish(Guid token)
+    {
+        var p = await _sessions.GetParticipantByTokenAsync(token);
+        if (p is null) return NotFound();
+
+        // Idempotent: if a closing already exists, just return it.
+        var existing = await _sessions.GetAgreementAsync(p.SessionId);
+        if (existing is not null)
+            return Ok(new { text = existing.Text });
+
+        var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
+        var parts = session.Participants.OrderBy(x => x.Token).ToList();
+        var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
+            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
+            : new List<object>();
+        var dialogB = parts.Count > 1 && parts[1].CoachingDialogEncrypted is not null
+            ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
+            : new List<object>();
+        var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
+        var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
+        var nameA = parts.Count > 0 ? parts[0].DisplayName : "";
+        var nameB = parts.Count > 1 ? parts[1].DisplayName : "";
+        var nameByToken = parts.ToDictionary(x => x.Token, x => x.DisplayName);
+        var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
+
+        _log.LogInformation("joint/finish: generating closing for session {SessionId}", p.SessionId);
+        string closing;
+        try
+        {
+            closing = await _ai.GenerateSessionClosingAsync(
+                dialogA, dialogB, sharedReport,
+                jointHistory.Select(m => new
+                {
+                    role = m.SenderToken is null ? "mediator" : "participant",
+                    name = m.SenderToken is null ? "Модератор"
+                        : (nameByToken.TryGetValue(m.SenderToken.Value, out var n) && !string.IsNullOrWhiteSpace(n) ? n : "Участник"),
+                    content = m.Content
+                } as object).ToList(),
+                nameA, nameB);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "joint/finish: AI closing failed for session {SessionId}", p.SessionId);
+            return StatusCode(502, new { error = "Не удалось подвести итог. Попробуйте ещё раз." });
+        }
+
+        if (string.IsNullOrWhiteSpace(closing))
+            return StatusCode(502, new { error = "Не удалось подвести итог. Попробуйте ещё раз." });
+
+        await _sessions.SaveAgreementAsync(p.SessionId, closing, "closing");
+        _log.LogInformation("joint/finish: closing saved for session {SessionId} ({Len} chars)",
+            p.SessionId, closing.Length);
+        await _hub.Clients.Group(p.SessionId.ToString())
+            .SendAsync("AgreementReached", new { text = closing, agreementType = "closing" });
+
+        return Ok(new { text = closing });
     }
 
     // POST /api/joint/{token}/agreement
