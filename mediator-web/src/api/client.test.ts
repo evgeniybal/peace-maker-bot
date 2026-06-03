@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { setAccessToken, getAccessToken } from './client'
 
 describe('auth token management', () => {
