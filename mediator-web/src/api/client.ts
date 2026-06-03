@@ -64,7 +64,13 @@ export const api = {
 
   // Relationships
   getActiveRelationship: () =>
-    req<{ relationshipId: string; status: string; roundCount: number; inviteToken: string | null } | null>('/api/relationships/active').catch(() => null),
+    req<{
+      relationshipId: string
+      status: string
+      roundCount: number
+      inviteToken: string | null
+      activeSession: { sessionStatus: string; myToken: string; roundNumber: number } | null
+    } | null>('/api/relationships/active').catch(() => null),
   createRelationship: () =>
     req<{ inviteToken: string; inviteExpiresAt: string }>('/api/relationships', { method: 'POST' }),
   acceptInvite: (inviteToken: string) =>

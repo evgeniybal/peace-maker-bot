@@ -69,6 +69,11 @@ public class RelationshipsController : ControllerBase
     {
         var rel = await _relationships.GetActiveAsync(UserId);
         if (rel is null) return NotFound();
+        var inProgress = rel.Sessions.FirstOrDefault(s =>
+            s.Status == Waiting || s.Status == Synthesizing ||
+            s.Status == ReportsReady || s.Status == JointSession);
+        var myToken = inProgress?.Participants.FirstOrDefault(p => p.UserId == UserId)?.Token;
+
         return Ok(new
         {
             relationshipId = rel.Id,
@@ -76,6 +81,12 @@ public class RelationshipsController : ControllerBase
             roundCount = rel.Sessions.Count(s =>
                 s.Status == ReportsReady || s.Status == JointSession || s.Status == Agreed),
             inviteToken = rel.Status == RelationshipStatus.Pending ? rel.InviteToken : (Guid?)null,
+            activeSession = inProgress == null ? null : new
+            {
+                sessionStatus = inProgress.Status.ToString(),
+                myToken = myToken,
+                roundNumber = inProgress.RoundNumber,
+            },
         });
     }
 }

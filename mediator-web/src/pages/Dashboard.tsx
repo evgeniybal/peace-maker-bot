@@ -3,11 +3,18 @@ import { useNavigate, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
+interface ActiveSession {
+  sessionStatus: string
+  myToken: string
+  roundNumber: number
+}
+
 interface Relationship {
   relationshipId: string
   status: string
   roundCount: number
   inviteToken: string | null
+  activeSession: ActiveSession | null
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -142,17 +149,50 @@ export function Dashboard() {
                 <div>
                   <h2 className="font-semibold text-slate-800">Партнёр подключён</h2>
                   <p className="text-slate-500 text-sm">
-                    {rel.roundCount === 0 ? 'Ещё не было сессий' : `Завершено раундов: ${rel.roundCount}`}
+                    {rel.roundCount === 0 ? 'Завершённых раундов нет' : `Завершено раундов: ${rel.roundCount}`}
                   </p>
                 </div>
               </div>
-              <button
-                onClick={handleStartSession}
-                disabled={loading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200"
-              >
-                {loading ? 'Запускаем…' : rel.roundCount === 0 ? 'Начать первый раунд' : 'Начать новый раунд'}
-              </button>
+
+              {/* In-progress session */}
+              {rel.activeSession ? (
+                <div className="bg-blue-50 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-blue-800">
+                        Раунд {rel.activeSession.roundNumber} — в процессе
+                      </p>
+                      <p className="text-xs text-blue-500 mt-0.5">
+                        {rel.activeSession.sessionStatus === 'Waiting' ? 'Коучинг' :
+                         rel.activeSession.sessionStatus === 'Synthesizing' ? 'Синтез...' :
+                         rel.activeSession.sessionStatus === 'ReportsReady' ? 'Готов к совместной сессии' :
+                         rel.activeSession.sessionStatus === 'JointSession' ? 'Совместная сессия' : ''}
+                      </p>
+                    </div>
+                    <Link
+                      to={
+                        rel.activeSession.sessionStatus === 'JointSession'
+                          ? `/session/${rel.activeSession.myToken}/joint`
+                          : rel.activeSession.sessionStatus === 'ReportsReady'
+                          ? `/session/${rel.activeSession.myToken}/reports`
+                          : `/session/${rel.activeSession.myToken}`
+                      }
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all"
+                    >
+                      Продолжить →
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={handleStartSession}
+                  disabled={loading}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200"
+                >
+                  {loading ? 'Запускаем…' : rel.roundCount === 0 ? 'Начать первый раунд' : 'Начать новый раунд'}
+                </button>
+              )}
+
               <button
                 onClick={handleCancel}
                 className="w-full border border-slate-200 hover:bg-slate-50 text-slate-400 py-2 rounded-2xl font-medium text-xs transition-all"

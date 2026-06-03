@@ -59,7 +59,7 @@ public class RelationshipService : IRelationshipService
         _db.Relationships
             .Include(r => r.Initiator)
             .Include(r => r.Partner)
-            .Include(r => r.Sessions)
+            .Include(r => r.Sessions).ThenInclude(s => s.Participants)
             .FirstOrDefaultAsync(r =>
                 (r.InitiatorId == userId || r.PartnerId == userId) &&
                 (r.Status == RelationshipStatus.Active || r.Status == RelationshipStatus.Pending));
