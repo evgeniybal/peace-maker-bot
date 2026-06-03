@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Mediator.Api.Data;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,10 +12,11 @@ public class SessionsController : ControllerBase
 {
     private readonly ISessionService _sessions;
     private readonly IRelationshipService _relationships;
+    private readonly AppDbContext _db;
 
-    public SessionsController(ISessionService sessions, IRelationshipService relationships)
+    public SessionsController(ISessionService sessions, IRelationshipService relationships, AppDbContext db)
     {
-        _sessions = sessions; _relationships = relationships;
+        _sessions = sessions; _relationships = relationships; _db = db;
     }
 
     [HttpPost("anonymous")]
@@ -39,6 +41,17 @@ public class SessionsController : ControllerBase
         var userBId = rel.InitiatorId == userId ? rel.PartnerId.Value : rel.InitiatorId;
         var session = await _sessions.CreateSessionForRelationshipAsync(
             rel.Id, userId, userBId, roundNumber);
+
+        // Pre-populate display names from profiles
+        var userA = await _db.Users.FindAsync(userId);
+        var userB = await _db.Users.FindAsync(userBId);
+        foreach (var p in session.Participants)
+        {
+            var name = p.UserId == userId ? userA?.Name : userB?.Name;
+            if (!string.IsNullOrWhiteSpace(name))
+                await _sessions.SetDisplayNameAsync(p.Token, name);
+        }
+
         var tokens = session.Participants.Select(p => p.Token).OrderBy(t => t).ToList();
         return Ok(new
         {
