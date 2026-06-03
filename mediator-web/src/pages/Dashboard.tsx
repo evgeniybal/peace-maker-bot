@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
@@ -145,7 +145,7 @@ export function Dashboard() {
 
         {/* Quick links */}
         <div className="grid grid-cols-2 gap-4">
-          <a href="/project" className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow group">
+          <Link to="/project" className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow group">
             <div className="w-9 h-9 bg-purple-50 rounded-xl flex items-center justify-center mb-3">
               <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
@@ -154,9 +154,9 @@ export function Dashboard() {
             </div>
             <h3 className="font-medium text-slate-800 text-sm group-hover:text-blue-600 transition-colors">История проекта</h3>
             <p className="text-slate-400 text-xs mt-0.5">Раунды и соглашения</p>
-          </a>
+          </Link>
 
-          <a href="/profile" className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow group">
+          <Link to="/profile" className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow group">
             <div className="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center mb-3">
               <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
@@ -165,7 +165,7 @@ export function Dashboard() {
             </div>
             <h3 className="font-medium text-slate-800 text-sm group-hover:text-blue-600 transition-colors">Мой профиль</h3>
             <p className="text-slate-400 text-xs mt-0.5">Личная вики</p>
-          </a>
+          </Link>
         </div>
       </div>
     </AppLayout>
