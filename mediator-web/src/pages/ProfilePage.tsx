@@ -1,17 +1,39 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
+const GENDERS = [
+  { value: 'male', label: 'Мужской' },
+  { value: 'female', label: 'Женский' },
+  { value: null, label: 'Не указывать' },
+]
+
 export function ProfilePage() {
+  const [name, setName] = useState('')
+  const [gender, setGender] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [wikiMsg, setWikiMsg] = useState('')
 
+  useEffect(() => {
+    api.getProfile().then(p => {
+      setName(p.name ?? '')
+      setGender(p.gender ?? null)
+    }).catch(() => {})
+  }, [])
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    await api.updateProfile(name.trim() || null, gender)
+    setSaving(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2500)
+  }
+
   async function handleDownload() {
-    const url = api.downloadProfileWiki()
-    const res = await fetch(url, { credentials: 'include' })
-    if (res.status === 404) {
-      setWikiMsg('Вики появится после завершения первой сессии')
-      return
-    }
+    const res = await fetch(api.downloadProfileWiki(), { credentials: 'include' })
+    if (res.status === 404) { setWikiMsg('Вики появится после завершения первой сессии'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
     const a = document.createElement('a')
@@ -19,15 +41,62 @@ export function ProfilePage() {
     a.download = 'profile-wiki.zip'
     a.click()
   }
+
   return (
     <AppLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Мой профиль</h1>
-          <p className="text-slate-500 text-sm mt-1">Личная вики растёт после каждой сессии</p>
+          <p className="text-slate-500 text-sm mt-1">Личные данные и настройки</p>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+        {/* Profile form */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+          <form onSubmit={handleSave} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Имя</label>
+              <input
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Как вас называть?"
+                maxLength={100}
+                className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Пол</label>
+              <div className="flex gap-3">
+                {GENDERS.map(g => (
+                  <button
+                    key={String(g.value)}
+                    type="button"
+                    onClick={() => setGender(g.value)}
+                    className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                      gender === g.value
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200"
+            >
+              {saving ? 'Сохраняем…' : saved ? '✓ Сохранено' : 'Сохранить'}
+            </button>
+          </form>
+        </div>
+
+        {/* Wiki */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center">
               <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -37,13 +106,9 @@ export function ProfilePage() {
             </div>
             <div>
               <h2 className="font-semibold text-slate-800">Персональная вики</h2>
-              <p className="text-slate-500 text-sm">Эмоциональные паттерны, ценности, потребности</p>
+              <p className="text-slate-500 text-sm">Обновляется после каждой сессии</p>
             </div>
           </div>
-          <p className="text-slate-600 text-sm leading-relaxed">
-            После каждой сессии AI анализирует ваш диалог и обновляет личную вики.
-            Скачайте её в формате Obsidian для самостоятельного изучения.
-          </p>
           <button
             onClick={handleDownload}
             className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all"
@@ -53,7 +118,8 @@ export function ProfilePage() {
           {wikiMsg && <p className="text-sm text-slate-400 text-center">{wikiMsg}</p>}
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-3">
+        {/* Import history */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-2">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-amber-50 rounded-2xl flex items-center justify-center">
               <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -66,17 +132,14 @@ export function ProfilePage() {
               <p className="text-slate-500 text-sm">ChatGPT, Gemini — скоро</p>
             </div>
           </div>
-          <p className="text-slate-500 text-sm">
-            Загрузка истории переписки для автоматического создания вики.{' '}
-            <a
-              href="https://github.com/evgeniybal/peace-maker-bot/issues/22"
-              target="_blank"
-              rel="noreferrer"
-              className="text-blue-500 hover:underline"
-            >
-              Следить за прогрессом →
-            </a>
-          </p>
+          <a
+            href="https://github.com/evgeniybal/peace-maker-bot/issues/22"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm text-blue-500 hover:underline"
+          >
+            Следить за прогрессом →
+          </a>
         </div>
       </div>
     </AppLayout>

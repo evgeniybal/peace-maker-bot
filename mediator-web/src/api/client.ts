@@ -108,6 +108,15 @@ export const api = {
   getAgreement: (token: string) =>
     req<{ text: string; agreementType: string; createdAt: string }>(`/api/reports/${token}/agreement`),
 
+  // Profile
+  getProfile: () =>
+    req<{ name: string | null; gender: string | null }>('/api/profile'),
+  updateProfile: (name: string | null, gender: string | null) =>
+    req<{ name: string | null; gender: string | null }>('/api/profile', {
+      method: 'PUT',
+      body: JSON.stringify({ name, gender }),
+    }),
+
   // Wiki
   downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
   downloadProjectWiki: () => `${BASE}/api/wiki/project/download`,
