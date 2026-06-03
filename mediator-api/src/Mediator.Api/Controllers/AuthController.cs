@@ -20,8 +20,15 @@ public class AuthController : ControllerBase
     [HttpPost("magic-link")]
     public async Task<IActionResult> RequestMagicLink([FromBody] MagicLinkRequest req)
     {
-        await _magicLinks.CreateAndSendAsync(req.Email);
-        return Ok(new { message = "Check your email for a sign-in link." });
+        try
+        {
+            await _magicLinks.CreateAndSendAsync(req.Email);
+            return Ok(new { message = "Check your email for a sign-in link." });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = "Failed to send email. Please try again later.", detail = ex.Message });
+        }
     }
 
     [HttpGet("magic")]
