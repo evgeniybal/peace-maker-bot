@@ -23,7 +23,7 @@ builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-// IRelationshipService registered in A10
+builder.Services.AddScoped<IRelationshipService, RelationshipService>();
 
 builder.Services.AddScoped<IMagicLinkService>(sp =>
 {
