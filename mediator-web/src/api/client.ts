@@ -42,7 +42,11 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
     }
   }
 
-  if (!res.ok) throw new Error(`${res.status} ${path}`)
+  if (!res.ok) {
+    let errCode = `${res.status}`
+    try { const body = await res.json(); errCode = body.error ?? errCode } catch { /* ignore */ }
+    throw new Error(errCode)
+  }
   if (res.status === 204) return undefined as T
   return res.json()
 }
