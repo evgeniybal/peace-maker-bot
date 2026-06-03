@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Mediator.Api.Models;
 using Mediator.Api.Services;
+using static Mediator.Api.Models.SessionStatus;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -72,7 +73,8 @@ public class RelationshipsController : ControllerBase
         {
             relationshipId = rel.Id,
             status = rel.Status.ToString(),
-            roundCount = rel.Sessions.Count(s => s.Status.ToString() != "Failed"),
+            roundCount = rel.Sessions.Count(s =>
+                s.Status == ReportsReady || s.Status == JointSession || s.Status == Agreed),
             inviteToken = rel.Status == RelationshipStatus.Pending ? rel.InviteToken : (Guid?)null,
         });
     }

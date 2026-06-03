@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Mediator.Api.Data;
+using Mediator.Api.Models;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +38,26 @@ public class SessionsController : ControllerBase
         var rel = await _relationships.GetActiveAsync(userId);
         if (rel is null) return BadRequest(new { error = "No active relationship found." });
         if (rel.PartnerId is null) return BadRequest(new { error = "Partner has not accepted the invite yet." });
-        var roundNumber = rel.Sessions.Count(s => s.Status.ToString() != "Failed") + 1;
+        // Return existing active session instead of creating a duplicate
+        var existing = rel.Sessions.FirstOrDefault(s =>
+            s.Status == SessionStatus.Waiting || s.Status == SessionStatus.Synthesizing);
+        if (existing != null)
+        {
+            var myToken = existing.Participants.FirstOrDefault(p => p.UserId == userId)?.Token;
+            if (myToken == null) return BadRequest(new { error = "Session participant not found." });
+            return Ok(new
+            {
+                sessionId = existing.Id,
+                tokenA = myToken,
+                tokenB = myToken,
+                roundNumber = existing.RoundNumber,
+            });
+        }
+
+        var roundNumber = rel.Sessions.Count(s =>
+            s.Status == SessionStatus.ReportsReady ||
+            s.Status == SessionStatus.JointSession ||
+            s.Status == SessionStatus.Agreed) + 1;
         var userBId = rel.InitiatorId == userId ? rel.PartnerId.Value : rel.InitiatorId;
         var session = await _sessions.CreateSessionForRelationshipAsync(
             rel.Id, userId, userBId, roundNumber);
