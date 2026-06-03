@@ -61,12 +61,27 @@ export default function CoachingChat({ token }: { token: string }) {
         setOnboardingDone(true)
         setMsgs(s.dialog.map(m => ({ role: m.role, content: m.content })))
         setDone(s.isComplete)
+      } else if (s.displayName) {
+        // Name pre-populated from profile — skip name form, auto-start coaching
+        setName(s.displayName)
+        setNameSet(true)
       }
       setRestoring(false)
     }).catch(() => setRestoring(false))
   }, [token])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
+
+  // Auto-start first coach message when name is pre-filled from profile
+  useEffect(() => {
+    if (nameSet && onboardingDone && msgs.length === 0 && !loading && !restoring) {
+      setLoading(true)
+      api.sendCoachMessage(token, [])
+        .then(r => setMsgs([{ role: 'assistant', content: r.message }]))
+        .catch(() => setError('Не удалось подключиться. Попробуйте ещё раз.'))
+        .finally(() => setLoading(false))
+    }
+  }, [nameSet, onboardingDone, restoring])
 
   const autoResize = () => {
     const el = textareaRef.current
