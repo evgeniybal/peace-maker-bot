@@ -5,6 +5,7 @@ namespace Mediator.Api.Services;
 public interface ISessionService
 {
     Task<Session> CreateSessionAsync();
+    Task<Session> CreateSessionForRelationshipAsync(Guid relationshipId, Guid userAId, Guid userBId, int roundNumber);
     Task<Participant?> GetParticipantByTokenAsync(Guid token);
     Task<bool> SetDisplayNameAsync(Guid token, string name);
     Task SaveCoachingDialogAsync(Guid token, string encryptedDialog, bool coachingComplete = false);

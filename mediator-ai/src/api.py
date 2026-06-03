@@ -1,3 +1,4 @@
+import os
 import openai
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -5,8 +6,14 @@ from pydantic import BaseModel
 from agents.coach import get_coach_response
 from agents.joint_mediator import get_joint_mediator_response
 from agents.session_closer import generate_session_closing
+from agents.profile_summarizer import extract_profile_nodes
+from agents.project_summarizer import extract_project_nodes
 from pipeline import run_synthesis
+from wiki_writer import WikiWriter, WikiNode
+from wiki_maintenance import archive_low_confidence
 from log import get_logger
+
+WIKI_BASE_PATH = os.environ.get("WIKI_BASE_PATH", "/data/wikis")
 
 log = get_logger("api")
 app = FastAPI(title="Mediator AI")
@@ -32,6 +39,8 @@ async def unhandled_error_handler(request: Request, exc: Exception):
 class CoachRequest(BaseModel):
     display_name: str
     dialog: list[dict]
+    wiki_context: str = ""
+    history_context: str = ""
 
 
 class SynthesisRequest(BaseModel):
@@ -43,8 +52,10 @@ class SynthesisRequest(BaseModel):
 
 @app.post("/coach/message")
 async def coach_message(req: CoachRequest):
-    log.info("coach/message: name=%s, dialog=%d msgs", req.display_name, len(req.dialog))
-    result = await get_coach_response(req.display_name, req.dialog)
+    log.info("coach/message: name=%s, dialog=%d msgs, has_wiki=%s, has_history=%s",
+             req.display_name, len(req.dialog), bool(req.wiki_context), bool(req.history_context))
+    result = await get_coach_response(
+        req.display_name, req.dialog, req.wiki_context, req.history_context)
     log.info("coach/message done: is_complete=%s", result.get("is_complete"))
     return result
 
@@ -89,6 +100,109 @@ async def joint_closing(req: JointMessageRequest):
     )
     log.info("joint/closing done: %d chars", len(closing or ""))
     return {"closing": closing}
+
+
+class WikiParticipant(BaseModel):
+    user_id: str
+    display_name: str
+    personal_summary: str
+
+
+class WikiUpdateRequest(BaseModel):
+    relationship_id: str
+    round_number: int
+    participants: list[WikiParticipant]
+    shared_report: str
+    name_a: str = ""
+    name_b: str = ""
+
+
+@app.post("/wiki/update-session")
+async def wiki_update_session(req: WikiUpdateRequest):
+    writer = WikiWriter(WIKI_BASE_PATH)
+    total_written = 0
+
+    for participant in req.participants:
+        nodes = await extract_profile_nodes(
+            display_name=participant.display_name,
+            personal_summary=participant.personal_summary,
+            round_number=req.round_number,
+        )
+        for node in nodes:
+            node.owner_id = participant.user_id
+            writer.write(node)
+        archive_low_confidence(writer, "user", participant.user_id)
+        total_written += len(nodes)
+
+    round_node = WikiNode(
+        owner_type="project",
+        owner_id=req.relationship_id,
+        folder="rounds",
+        filename=f"round-{req.round_number:02d}.md",
+        title=f"Round {req.round_number}",
+        node_type="round",
+        tags=["round", f"round-{req.round_number}"],
+        confidence=1.0,
+        body=req.shared_report[:500],
+    )
+    writer.write(round_node)
+    total_written += 1
+
+    project_nodes = await extract_project_nodes(
+        shared_report=req.shared_report,
+        name_a=req.name_a,
+        name_b=req.name_b,
+        round_number=req.round_number,
+    )
+    for node in project_nodes:
+        node.owner_id = req.relationship_id
+        writer.write(node)
+    archive_low_confidence(writer, "project", req.relationship_id)
+    total_written += len(project_nodes)
+
+    log.info("wiki_update_session: rel=%s round=%d nodes_written=%d",
+             req.relationship_id, req.round_number, total_written)
+    return {"nodes_written": total_written}
+
+
+class WikiContextRequest(BaseModel):
+    user_id: str
+    relationship_id: str = ""
+
+
+@app.post("/wiki/context")
+async def wiki_context(req: WikiContextRequest):
+    writer = WikiWriter(WIKI_BASE_PATH)
+
+    profile_nodes = writer.read_all("user", req.user_id)
+    wiki_context_str = _format_nodes_for_llm(profile_nodes)
+
+    history_parts: list[str] = []
+    if req.relationship_id:
+        all_project_nodes = writer.read_all("project", req.relationship_id)
+        round_nodes = [n for n in all_project_nodes if "/rounds/" in n["path"]]
+        history_parts = [_strip_frontmatter(n["content"]) for n in round_nodes]
+    history_context_str = "\n\n".join(history_parts)
+
+    return {
+        "wiki_context": wiki_context_str,
+        "history_context": history_context_str,
+    }
+
+
+def _format_nodes_for_llm(nodes: list[dict]) -> str:
+    return "\n\n".join(_strip_frontmatter(n["content"]) for n in nodes)
+
+
+def _strip_frontmatter(content: str) -> str:
+    lines = content.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return content
+    try:
+        end = lines.index("---", 1)
+        return "\n".join(lines[end + 1:]).strip()
+    except ValueError:
+        return content
 
 
 @app.get("/health")

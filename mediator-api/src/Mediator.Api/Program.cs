@@ -1,7 +1,10 @@
 using Mediator.Api.Data;
 using Mediator.Api.Hubs;
 using Mediator.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,46 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddScoped<IRelationshipService, RelationshipService>();
+
+builder.Services.AddScoped<IMagicLinkService>(sp =>
+{
+    var db = sp.GetRequiredService<AppDbContext>();
+    var users = sp.GetRequiredService<IUserService>();
+    var email = sp.GetRequiredService<IEmailService>();
+    var appUrl = builder.Configuration["AppBaseUrl"] ?? "http://localhost:5173";
+    return new MagicLinkService(db, users, email, appUrl);
+});
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key is required");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "mediator-api";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "mediator-web";
+var jwtExpiry = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var e) ? e : 60;
+builder.Services.AddSingleton<IJwtService>(
+    new JwtService(jwtKey, jwtIssuer, jwtAudience, jwtExpiry));
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateIssuer = true, ValidIssuer = jwtIssuer,
+            ValidateAudience = true, ValidAudience = jwtAudience,
+            ValidateLifetime = true, ClockSkew = TimeSpan.Zero,
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddHttpClient<IEmailService, ResendEmailService>((sp, c) =>
+{
+    var apiKey = builder.Configuration["Email:ResendApiKey"] ?? "";
+    c.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
+});
 
 var allowedOrigins = (builder.Configuration["AllowedOrigins"] ?? "http://localhost:5173,http://localhost:3000")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -35,6 +78,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 app.MapHub<SessionHub>("/hubs/session");

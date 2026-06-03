@@ -1,21 +1,84 @@
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
 
-async function req<T>(path: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' }, ...opts,
+let _accessToken: string | null = null
+
+export function setAccessToken(token: string | null) {
+  _accessToken = token
+}
+
+export function getAccessToken(): string | null {
+  return _accessToken
+}
+
+async function refreshAccessToken(): Promise<boolean> {
+  const res = await fetch(`${BASE}/api/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
   })
+  if (!res.ok) return false
+  const data = await res.json()
+  _accessToken = data.accessToken
+  return true
+}
+
+async function req<T>(path: string, opts?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(opts?.headers as Record<string, string>),
+  }
+  if (_accessToken) headers['Authorization'] = `Bearer ${_accessToken}`
+
+  let res = await fetch(`${BASE}${path}`, {
+    ...opts,
+    headers,
+    credentials: 'include',
+  })
+
+  if (res.status === 401) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      headers['Authorization'] = `Bearer ${_accessToken}`
+      res = await fetch(`${BASE}${path}`, { ...opts, headers, credentials: 'include' })
+    }
+  }
+
   if (!res.ok) throw new Error(`${res.status} ${path}`)
   if (res.status === 204) return undefined as T
   return res.json()
 }
 
 export const api = {
+  // Auth
+  requestMagicLink: (email: string) =>
+    req<{ message: string }>('/api/auth/magic-link', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  verifyMagicLink: (token: string) =>
+    req<{ accessToken: string }>(`/api/auth/magic?token=${token}`),
+  logout: () => req('/api/auth/logout', { method: 'POST' }),
+
+  // Relationships
+  getActiveRelationship: () =>
+    req<{ relationshipId: string; status: string; roundCount: number } | null>('/api/relationships/active').catch(() => null),
+  createRelationship: () =>
+    req<{ inviteToken: string; inviteExpiresAt: string }>('/api/relationships', { method: 'POST' }),
+  acceptInvite: (inviteToken: string) =>
+    req<{ relationshipId: string; status: string }>(`/api/relationships/accept/${inviteToken}`, { method: 'POST' }),
+  archiveRelationship: () =>
+    req('/api/relationships/archive', { method: 'POST' }),
+
+  // Sessions (authenticated)
   createSession: () =>
-    req<{ sessionId: string; tokenA: string; tokenB: string }>('/api/sessions', { method: 'POST' }),
+    req<{ sessionId: string; tokenA: string; tokenB: string; roundNumber: number }>('/api/sessions', { method: 'POST' }),
+  createAnonymousSession: () =>
+    req<{ sessionId: string; tokenA: string; tokenB: string }>('/api/sessions/anonymous', { method: 'POST' }),
   getSession: (token: string) =>
     req<{ displayName: string; sessionStatus: string; isReady: boolean }>(`/api/sessions/${token}`),
   setName: (token: string, displayName: string) =>
     req(`/api/sessions/${token}/name`, { method: 'PUT', body: JSON.stringify({ displayName }) }),
+
+  // Coaching
   sendCoachMessage: (token: string, dialog: object[]) =>
     req<{ message: string; isComplete: boolean }>(`/api/coaching/${token}/message`,
       { method: 'POST', body: JSON.stringify({ dialog }) }),
@@ -27,6 +90,8 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ finalDialog }) }),
   retrySynthesis: (token: string) =>
     req<{ retrying: boolean }>(`/api/coaching/${token}/retry-synthesis`, { method: 'POST' }),
+
+  // Reports
   getPersonalReport: (token: string) =>
     req<{ report: string }>(`/api/reports/${token}/personal`),
   getSharedReport: (token: string) =>
@@ -42,6 +107,10 @@ export const api = {
     req<{ text: string }>(`/api/joint/${token}/finish`, { method: 'POST' }),
   getAgreement: (token: string) =>
     req<{ text: string; agreementType: string; createdAt: string }>(`/api/reports/${token}/agreement`),
+
+  // Wiki
+  downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
+  downloadProjectWiki: () => `${BASE}/api/wiki/project/download`,
 }
 
 export interface JointMsg {

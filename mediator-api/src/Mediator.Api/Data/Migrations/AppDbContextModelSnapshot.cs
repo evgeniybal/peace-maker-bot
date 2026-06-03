@@ -76,6 +76,30 @@ namespace Mediator.Api.Data.Migrations
                     b.ToTable("JointMessages");
                 });
 
+            modelBuilder.Entity("Mediator.Api.Models.MagicLinkToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Token")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MagicLinkTokens");
+                });
+
             modelBuilder.Entity("Mediator.Api.Models.Participant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -107,6 +131,9 @@ namespace Mediator.Api.Data.Migrations
                     b.Property<Guid>("Token")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SessionId");
@@ -114,7 +141,72 @@ namespace Mediator.Api.Data.Migrations
                     b.HasIndex("Token")
                         .IsUnique();
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("Participants");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.Relationship", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InitiatorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("InviteExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InviteToken")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InitiatorId");
+
+                    b.HasIndex("InviteToken")
+                        .IsUnique();
+
+                    b.HasIndex("PartnerId");
+
+                    b.ToTable("Relationships");
                 });
 
             modelBuilder.Entity("Mediator.Api.Models.Session", b =>
@@ -126,6 +218,9 @@ namespace Mediator.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("RelationshipId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("RoundNumber")
                         .HasColumnType("integer");
 
@@ -134,6 +229,8 @@ namespace Mediator.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RelationshipId");
 
                     b.ToTable("Sessions");
                 });
@@ -166,6 +263,27 @@ namespace Mediator.Api.Data.Migrations
                     b.ToTable("SharedOutputs");
                 });
 
+            modelBuilder.Entity("Mediator.Api.Models.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmailHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmailHash")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("Mediator.Api.Models.Agreement", b =>
                 {
                     b.HasOne("Mediator.Api.Models.Session", "Session")
@@ -196,7 +314,51 @@ namespace Mediator.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Mediator.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
                     b.Navigation("Session");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.RefreshToken", b =>
+                {
+                    b.HasOne("Mediator.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.Relationship", b =>
+                {
+                    b.HasOne("Mediator.Api.Models.User", "Initiator")
+                        .WithMany()
+                        .HasForeignKey("InitiatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Mediator.Api.Models.User", "Partner")
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Initiator");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.Session", b =>
+                {
+                    b.HasOne("Mediator.Api.Models.Relationship", "Relationship")
+                        .WithMany("Sessions")
+                        .HasForeignKey("RelationshipId");
+
+                    b.Navigation("Relationship");
                 });
 
             modelBuilder.Entity("Mediator.Api.Models.SharedOutput", b =>
@@ -208,6 +370,11 @@ namespace Mediator.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Mediator.Api.Models.Relationship", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 
             modelBuilder.Entity("Mediator.Api.Models.Session", b =>

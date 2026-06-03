@@ -18,6 +18,24 @@ public class SessionService : ISessionService
             .FirstAsync(s => s.Id == session.Id);
     }
 
+    public async Task<Session> CreateSessionForRelationshipAsync(
+        Guid relationshipId, Guid userAId, Guid userBId, int roundNumber)
+    {
+        var session = new Session
+        {
+            RelationshipId = relationshipId,
+            RoundNumber = roundNumber,
+            Participants = [
+                new Participant { UserId = userAId },
+                new Participant { UserId = userBId },
+            ]
+        };
+        _db.Sessions.Add(session);
+        await _db.SaveChangesAsync();
+        return await _db.Sessions.Include(s => s.Participants)
+            .FirstAsync(s => s.Id == session.Id);
+    }
+
     public Task<Participant?> GetParticipantByTokenAsync(Guid token) =>
         _db.Participants.Include(p => p.Session)
             .ThenInclude(s => s.Participants)
