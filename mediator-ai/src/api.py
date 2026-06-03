@@ -39,6 +39,8 @@ async def unhandled_error_handler(request: Request, exc: Exception):
 class CoachRequest(BaseModel):
     display_name: str
     dialog: list[dict]
+    wiki_context: str = ""
+    history_context: str = ""
 
 
 class SynthesisRequest(BaseModel):
@@ -50,8 +52,10 @@ class SynthesisRequest(BaseModel):
 
 @app.post("/coach/message")
 async def coach_message(req: CoachRequest):
-    log.info("coach/message: name=%s, dialog=%d msgs", req.display_name, len(req.dialog))
-    result = await get_coach_response(req.display_name, req.dialog)
+    log.info("coach/message: name=%s, dialog=%d msgs, has_wiki=%s, has_history=%s",
+             req.display_name, len(req.dialog), bool(req.wiki_context), bool(req.history_context))
+    result = await get_coach_response(
+        req.display_name, req.dialog, req.wiki_context, req.history_context)
     log.info("coach/message done: is_complete=%s", result.get("is_complete"))
     return result
 

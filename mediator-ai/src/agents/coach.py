@@ -27,7 +27,12 @@ COACHING_COMPLETE {{"facts":[],"feelings":[],"needs":[],"wishes":[]}}
 """
 
 
-async def get_coach_response(display_name: str, dialog: list[dict]) -> dict:
+async def get_coach_response(
+    display_name: str,
+    dialog: list[dict],
+    wiki_context: str = "",
+    history_context: str = "",
+) -> dict:
     client = get_client()
     messages = dialog if dialog else [{"role": "user", "content": "Я готов(а) начать"}]
 
@@ -37,7 +42,12 @@ async def get_coach_response(display_name: str, dialog: list[dict]) -> dict:
             return {**msg}
         return {k: v for k, v in msg.items() if k in ("role", "content")}
 
-    system_msg = {"role": "system", "content": SYSTEM.replace("{name}", display_name)}
+    system_content = SYSTEM.replace("{name}", display_name)
+    if history_context:
+        system_content += f"\n\n---\nПредыдущие раунды:\n{history_context}"
+    if wiki_context:
+        system_content += f"\n\n---\nЛичный профиль {display_name}:\n{wiki_context}"
+    system_msg = {"role": "system", "content": system_content}
     clean_messages = [_keep_reasoning(m) for m in messages]
 
     response = await client.chat.completions.create(
