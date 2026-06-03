@@ -47,7 +47,7 @@ services:
       # but set this to the public URL for safety / direct API access.
       AllowedOrigins: ${WEB_ORIGIN:-}
       Jwt__Key: ${JWT_KEY:?JWT signing key is required}
-      AppBaseUrl: ${WEB_ORIGIN:-}
+      AppBaseUrl: ${AppBaseUrl:-}
       WikiBasePath: /data/wikis
     volumes:
       - wiki_data:/data/wikis
