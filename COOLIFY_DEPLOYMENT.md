@@ -121,6 +121,10 @@ Open the Compose resource → **Environment Variables**. The `${VAR:?}` placehol
 | `LLM_MODEL` | `deepseek-v4-pro` | Default; set to your provider's model. |
 | `LLM_TEMPERATURE` | `0` | Default. |
 | `WEB_ORIGIN` | `https://mediator.yourdomain.com` | Optional. Same-origin via nginx means CORS isn't exercised normally; set it for safety/direct API access. |
+| `JWT_KEY` | random 64-char string | Secret. Generate: `openssl rand -hex 32`. Required for user auth. |
+| `Email__ResendApiKey` | your Resend API key | Secret. From [resend.com](https://resend.com). Required for magic link emails. |
+| `Email__From` | `noreply@yourdomain.com` | Sender address for magic link emails. Must be a verified domain in Resend. |
+| `AppBaseUrl` | `https://mediator.yourdomain.com` | Base URL used in magic link emails — must match your public domain. |
 
 ---
 
@@ -160,10 +164,24 @@ curl -I https://mediator.yourdomain.com      # -> 200, valid TLS
 ```
 
 Then run the full product flow in the browser:
+
+**Anonymous session (backward compat):**
 1. Open `https://mediator.yourdomain.com`, create a session (you get two tokens).
 2. Open each token in a separate window; complete personal coaching for both.
 3. Wait for synthesis → reports ready (SignalR pushes the event over `/hubs/session`).
 4. Enter the joint session and walk through the 3-phase dialogue to an agreement.
+
+**Authenticated flow (new):**
+1. Open `/login`, enter your email → check inbox for magic link.
+2. Click the link → land on `/dashboard`.
+3. Create an invite link → share with partner → partner accepts at `/invite/<token>`.
+4. Click "Start new round" — existing coaching/joint flow runs as before.
+5. After the session completes, check the wiki volume is populated:
+   ```bash
+   # From Coolify exec into mediator-api or mediator-ai
+   ls /data/wikis/users/
+   ls /data/wikis/projects/
+   ```
 
 If SignalR events arrive (reports flip to ready without a manual refresh), the WebSocket
 proxy through nginx → Traefik is working.
