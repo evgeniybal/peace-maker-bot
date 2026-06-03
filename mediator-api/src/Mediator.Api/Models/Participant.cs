@@ -11,5 +11,7 @@ public class Participant
     public bool IsReady { get; set; } = false;
     public bool CoachingComplete { get; set; } = false;
     public bool IsInJointSession { get; set; } = false;
+    public Guid? UserId { get; set; }
+    public User? User { get; set; }
     public Session Session { get; set; } = null!;
 }
