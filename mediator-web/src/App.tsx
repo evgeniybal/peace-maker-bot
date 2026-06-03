@@ -1,7 +1,6 @@
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { RequireAuth } from './components/RequireAuth'
-import CreateSession from './pages/CreateSession'
 import CoachingChat from './pages/CoachingChat'
 import WaitingRoom from './pages/WaitingRoom'
 import Reports from './pages/Reports'
@@ -12,6 +11,7 @@ import { Dashboard } from './pages/Dashboard'
 import { InvitePage } from './pages/InvitePage'
 import { ProjectPage } from './pages/ProjectPage'
 import { ProfilePage } from './pages/ProfilePage'
+
 
 function SessionPage() {
   const { token } = useParams<{ token: string }>()
@@ -40,7 +40,7 @@ export default function App() {
         <div className="min-h-screen bg-slate-50">
           <Routes>
             {/* Public */}
-            <Route path="/" element={<CreateSession />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/auth/magic" element={<AuthMagic />} />
 
