@@ -24,6 +24,10 @@ services:
       # WARNING: replace with a random 32-byte base64 key before any shared/production deployment
       Encryption__Key: "${ENCRYPTION_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM=}"
       AiService__BaseUrl: "http://mediator-ai:8000"
+      Jwt__Key: "${JWT_KEY:-change-this-to-a-random-64-char-secret-before-prod!!}"
+      WikiBasePath: /data/wikis
+    volumes:
+      - wiki_data:/data/wikis
     depends_on:
       postgres:
         condition: service_healthy
@@ -34,6 +38,10 @@ services:
     build: ./mediator-ai
     ports:
       - "8000:8000"
+    environment:
+      WIKI_BASE_PATH: /data/wikis
+    volumes:
+      - wiki_data:/data/wikis
     env_file:
       - ./mediator-ai/.env
 
@@ -47,3 +55,4 @@ services:
 
 volumes:
   postgres_data:
+  wiki_data:
