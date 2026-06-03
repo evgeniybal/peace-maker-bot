@@ -18,9 +18,16 @@ public class AiGatewayService : IAiGatewayService
             throw new InvalidOperationException("AiService:BaseUrl is not configured.");
     }
 
-    public async Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog)
+    public async Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog,
+        string wikiContext = "", string historyContext = "")
     {
-        var body = JsonSerializer.Serialize(new { display_name = displayName, dialog });
+        var body = JsonSerializer.Serialize(new
+        {
+            display_name = displayName,
+            dialog,
+            wiki_context = wikiContext,
+            history_context = historyContext,
+        });
         var res = await _http.PostAsync($"{_baseUrl}/coach/message",
             new StringContent(body, Encoding.UTF8, "application/json"));
         res.EnsureSuccessStatusCode();
@@ -86,5 +93,44 @@ public class AiGatewayService : IAiGatewayService
         var result = JsonSerializer.Deserialize<SessionClosingResult>(
             await res.Content.ReadAsStringAsync(), _opts);
         return result?.Closing ?? "";
+    }
+
+    public async Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? relationshipId)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            user_id = userId.ToString(),
+            relationship_id = relationshipId?.ToString() ?? "",
+        });
+        var res = await _http.PostAsync($"{_baseUrl}/wiki/context",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        if (!res.IsSuccessStatusCode)
+            return new WikiContextResult(string.Empty, string.Empty);
+        return JsonSerializer.Deserialize<WikiContextResult>(
+            await res.Content.ReadAsStringAsync(), _opts)
+            ?? new WikiContextResult(string.Empty, string.Empty);
+    }
+
+    public async Task UpdateSessionWikiAsync(Guid relationshipId, int roundNumber,
+        IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,
+        string sharedReport, string nameA, string nameB)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            relationship_id = relationshipId.ToString(),
+            round_number = roundNumber,
+            participants = participants.Select(p => new
+            {
+                user_id = p.UserId.ToString(),
+                display_name = p.DisplayName,
+                personal_summary = p.PersonalSummary,
+            }),
+            shared_report = sharedReport,
+            name_a = nameA,
+            name_b = nameB,
+        });
+        var res = await _http.PostAsync($"{_baseUrl}/wiki/update-session",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        res.EnsureSuccessStatusCode();
     }
 }

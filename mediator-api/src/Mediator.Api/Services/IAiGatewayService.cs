@@ -4,7 +4,9 @@ namespace Mediator.Api.Services;
 
 public record CoachResponse(
     [property: JsonPropertyName("message")] string Message,
-    [property: JsonPropertyName("is_complete")] bool IsComplete);
+    [property: JsonPropertyName("is_complete")] bool IsComplete,
+    [property: JsonPropertyName("nvc_json")] string? NvcJson = null,
+    [property: JsonPropertyName("reasoning_content")] string? ReasoningContent = null);
 
 public record SynthesisResult(
     [property: JsonPropertyName("report_a")] string ReportA,
@@ -18,9 +20,14 @@ public record JointMediatorResult(
 public record SessionClosingResult(
     [property: JsonPropertyName("closing")] string? Closing);
 
+public record WikiContextResult(
+    [property: JsonPropertyName("wiki_context")] string WikiContext,
+    [property: JsonPropertyName("history_context")] string HistoryContext);
+
 public interface IAiGatewayService
 {
-    Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog);
+    Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog,
+        string wikiContext = "", string historyContext = "");
     Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB,
         string nameA, string nameB);
     Task<string> GetJointMediatorResponseAsync(
@@ -31,4 +38,8 @@ public interface IAiGatewayService
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,
         string nameA, string nameB);
+    Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? relationshipId);
+    Task UpdateSessionWikiAsync(Guid relationshipId, int roundNumber,
+        IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,
+        string sharedReport, string nameA, string nameB);
 }

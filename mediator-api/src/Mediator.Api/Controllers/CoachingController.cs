@@ -28,9 +28,18 @@ public class CoachingController : ControllerBase
     {
         var p = await _sessions.GetParticipantByTokenAsync(token);
         if (p is null) { _log.LogWarning("coach/message: unknown token {Token}", token); return NotFound(); }
-        _log.LogInformation("coach/message: session {SessionId} name={Name} dialog={Count} msgs",
-            p.SessionId, p.DisplayName, req.Dialog.Count);
-        var response = await _ai.GetCoachResponseAsync(p.DisplayName, req.Dialog);
+
+        string wikiContext = string.Empty, historyContext = string.Empty;
+        if (p.UserId.HasValue)
+        {
+            var ctx = await _ai.GetWikiContextAsync(p.UserId.Value, p.Session.RelationshipId);
+            wikiContext = ctx.WikiContext;
+            historyContext = ctx.HistoryContext;
+        }
+
+        _log.LogInformation("coach/message: session {SessionId} name={Name} dialog={Count} msgs has_wiki={Wiki}",
+            p.SessionId, p.DisplayName, req.Dialog.Count, !string.IsNullOrEmpty(wikiContext));
+        var response = await _ai.GetCoachResponseAsync(p.DisplayName, req.Dialog, wikiContext, historyContext);
         await _sessions.SaveCoachingDialogAsync(token,
             _enc.Encrypt(JsonSerializer.Serialize(req.Dialog)), response.IsComplete);
         _log.LogInformation("coach/message: session {SessionId} saved, isComplete={Complete}",
@@ -162,6 +171,24 @@ public class CoachingController : ControllerBase
                 tokenB, enc.Encrypt(result.ReportB),
                 enc.Encrypt(result.SharedReport),
                 result.CommonThemesJson);
+
+            // Fire-and-forget wiki update — best-effort, does not block synthesis flow
+            if (session.RelationshipId.HasValue &&
+                parts[0].UserId.HasValue && parts[1].UserId.HasValue)
+            {
+                _ = ai.UpdateSessionWikiAsync(
+                    session.RelationshipId.Value,
+                    session.RoundNumber,
+                    new[]
+                    {
+                        (parts[0].UserId.Value, parts[0].DisplayName, result.ReportA),
+                        (parts[1].UserId.Value, parts[1].DisplayName, result.ReportB),
+                    },
+                    result.SharedReport,
+                    nameA,
+                    nameB
+                );
+            }
 
             log.LogInformation("synthesis DONE for session {SessionId} in {Sec:0.0}s — reports saved",
                 sessionId, sw.Elapsed.TotalSeconds);
