@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Mediator.Api.Models;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
