@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -22,12 +24,18 @@ export default function CreateSession() {
   const [tokens, setTokens] = useState<{ tokenA: string; tokenB: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
 
   const create = async () => {
+    if (isAuthenticated) {
+      navigate('/dashboard')
+      return
+    }
     setLoading(true)
     setError(null)
     try {
-      const r = await api.createSession()
+      const r = await api.createAnonymousSession()
       sessionStorage.setItem(`partnerToken_${r.tokenA}`, r.tokenB)
       setTokens({ tokenA: r.tokenA, tokenB: r.tokenB })
     } catch {
@@ -99,8 +107,19 @@ export default function CreateSession() {
           <div className="bg-red-50 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>
         )}
 
+        <Link to="/login"
+          className="block w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-semibold text-base text-center transition-all shadow-md shadow-blue-200">
+          Войти / Зарегистрироваться
+        </Link>
+
+        <div className="relative flex items-center gap-3">
+          <div className="flex-1 h-px bg-slate-200" />
+          <span className="text-xs text-slate-400">или</span>
+          <div className="flex-1 h-px bg-slate-200" />
+        </div>
+
         <button onClick={create} disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-semibold text-base transition-all disabled:opacity-50 shadow-md shadow-blue-200">
+          className="w-full border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50">
           {loading ? (
             <span className="flex items-center justify-center gap-2">
               <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -109,10 +128,10 @@ export default function CreateSession() {
               </svg>
               Создаём...
             </span>
-          ) : 'Создать сессию'}
+          ) : 'Разовая сессия без аккаунта'}
         </button>
 
-        <p className="text-xs text-slate-400">Анонимно · Приватно · Без регистрации</p>
+        <p className="text-xs text-slate-400">Анонимно · Приватно · История не сохраняется</p>
       </div>
     </div>
   )
