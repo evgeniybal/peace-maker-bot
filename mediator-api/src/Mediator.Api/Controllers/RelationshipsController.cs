@@ -60,6 +60,7 @@ public class RelationshipsController : ControllerBase
             relationshipId = rel.Id,
             status = rel.Status.ToString(),
             roundCount = rel.Sessions.Count(s => s.Status.ToString() != "Failed"),
+            inviteToken = rel.Status == RelationshipStatus.Pending ? rel.InviteToken : (Guid?)null,
         });
     }
 }

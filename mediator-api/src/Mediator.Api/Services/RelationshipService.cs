@@ -48,7 +48,7 @@ public class RelationshipService : IRelationshipService
     {
         await _db.Relationships
             .Where(r => (r.InitiatorId == userId || r.PartnerId == userId) &&
-                        r.Status == RelationshipStatus.Active)
+                        (r.Status == RelationshipStatus.Active || r.Status == RelationshipStatus.Pending))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RelationshipStatus.Archived));
     }
 
@@ -59,5 +59,5 @@ public class RelationshipService : IRelationshipService
             .Include(r => r.Sessions)
             .FirstOrDefaultAsync(r =>
                 (r.InitiatorId == userId || r.PartnerId == userId) &&
-                r.Status == RelationshipStatus.Active);
+                (r.Status == RelationshipStatus.Active || r.Status == RelationshipStatus.Pending));
 }

@@ -7,6 +7,7 @@ interface Relationship {
   relationshipId: string
   status: string
   roundCount: number
+  inviteToken: string | null
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -23,16 +24,20 @@ function CopyButton({ text }: { text: string }) {
 
 export function Dashboard() {
   const [rel, setRel] = useState<Relationship | null | undefined>(undefined)
-  const [inviteToken, setInviteToken] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
-  useEffect(() => { api.getActiveRelationship().then(setRel) }, [])
+  function refresh() { api.getActiveRelationship().then(setRel) }
+  useEffect(refresh, [])
 
   async function handleCreateInvite() {
-    const data = await api.createRelationship()
-    setInviteToken(data.inviteToken)
-    api.getActiveRelationship().then(setRel)
+    await api.createRelationship()
+    refresh()
+  }
+
+  async function handleCancel() {
+    await api.archiveRelationship()
+    refresh()
   }
 
   async function handleStartSession() {
@@ -55,7 +60,9 @@ export function Dashboard() {
     )
   }
 
-  const inviteUrl = inviteToken ? `${window.location.origin}/invite/${inviteToken}` : null
+  const inviteUrl = rel?.inviteToken
+    ? `${window.location.origin}/invite/${rel.inviteToken}`
+    : null
 
   return (
     <AppLayout>
@@ -67,7 +74,9 @@ export function Dashboard() {
 
         {/* Relationship card */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 space-y-4">
-          {!rel ? (
+
+          {/* No relationship */}
+          {!rel && (
             <>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center">
@@ -81,29 +90,17 @@ export function Dashboard() {
                   <p className="text-slate-500 text-sm">Для начала медиации нужны двое</p>
                 </div>
               </div>
-
-              {inviteUrl ? (
-                <div className="space-y-3">
-                  <p className="text-sm text-slate-600">Отправьте эту ссылку партнёру:</p>
-                  <div className="bg-slate-50 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-                    <span className="font-mono text-xs text-slate-500 break-all">{inviteUrl}</span>
-                    <CopyButton text={inviteUrl} />
-                  </div>
-                  <p className="text-sm text-slate-400 flex items-center gap-2">
-                    <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse inline-block" />
-                    Ожидаем принятия приглашения…
-                  </p>
-                </div>
-              ) : (
-                <button
-                  onClick={handleCreateInvite}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all shadow-sm shadow-blue-200"
-                >
-                  Создать ссылку-приглашение
-                </button>
-              )}
+              <button
+                onClick={handleCreateInvite}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all shadow-sm shadow-blue-200"
+              >
+                Создать ссылку-приглашение
+              </button>
             </>
-          ) : rel.status === 'Pending' ? (
+          )}
+
+          {/* Pending invite */}
+          {rel?.status === 'Pending' && (
             <>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-amber-50 rounded-2xl flex items-center justify-center">
@@ -114,11 +111,26 @@ export function Dashboard() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-slate-800">Ожидаем партнёра</h2>
-                  <p className="text-slate-500 text-sm">Партнёр ещё не принял приглашение</p>
+                  <p className="text-slate-500 text-sm">Ссылка действует 72 часа</p>
                 </div>
               </div>
+              {inviteUrl && (
+                <div className="bg-slate-50 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="font-mono text-xs text-slate-500 break-all">{inviteUrl}</span>
+                  <CopyButton text={inviteUrl} />
+                </div>
+              )}
+              <button
+                onClick={handleCancel}
+                className="w-full border border-red-100 hover:bg-red-50 text-red-500 py-2.5 rounded-2xl font-medium text-sm transition-all"
+              >
+                Отменить приглашение
+              </button>
             </>
-          ) : (
+          )}
+
+          {/* Active relationship */}
+          {rel?.status === 'Active' && (
             <>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-green-50 rounded-2xl flex items-center justify-center">
@@ -129,7 +141,9 @@ export function Dashboard() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-slate-800">Партнёр подключён</h2>
-                  <p className="text-slate-500 text-sm">Завершено раундов: {rel.roundCount}</p>
+                  <p className="text-slate-500 text-sm">
+                    {rel.roundCount === 0 ? 'Ещё не было сессий' : `Завершено раундов: ${rel.roundCount}`}
+                  </p>
                 </div>
               </div>
               <button
@@ -138,6 +152,12 @@ export function Dashboard() {
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200"
               >
                 {loading ? 'Запускаем…' : rel.roundCount === 0 ? 'Начать первый раунд' : 'Начать новый раунд'}
+              </button>
+              <button
+                onClick={handleCancel}
+                className="w-full border border-slate-200 hover:bg-slate-50 text-slate-400 py-2 rounded-2xl font-medium text-xs transition-all"
+              >
+                Завершить проект
               </button>
             </>
           )}
@@ -153,7 +173,9 @@ export function Dashboard() {
               </svg>
             </div>
             <h3 className="font-medium text-slate-800 text-sm group-hover:text-blue-600 transition-colors">История проекта</h3>
-            <p className="text-slate-400 text-xs mt-0.5">Раунды и соглашения</p>
+            <p className="text-slate-400 text-xs mt-0.5">
+              {rel?.status === 'Active' && rel.roundCount > 0 ? `${rel.roundCount} раундов` : 'Раунды и соглашения'}
+            </p>
           </Link>
 
           <Link to="/profile" className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow group">
@@ -164,7 +186,7 @@ export function Dashboard() {
               </svg>
             </div>
             <h3 className="font-medium text-slate-800 text-sm group-hover:text-blue-600 transition-colors">Мой профиль</h3>
-            <p className="text-slate-400 text-xs mt-0.5">Личная вики</p>
+            <p className="text-slate-400 text-xs mt-0.5">Имя, пол, вики</p>
           </Link>
         </div>
       </div>
