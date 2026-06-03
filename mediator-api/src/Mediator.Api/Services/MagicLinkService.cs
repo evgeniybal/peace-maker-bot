@@ -17,7 +17,7 @@ public class MagicLinkService : IMagicLinkService
         _db = db; _users = users; _email = email; _appBaseUrl = appBaseUrl;
     }
 
-    public async Task CreateAndSendAsync(string email)
+    public async Task CreateAndSendAsync(string email, string? redirect = null)
     {
         await _users.FindOrCreateAsync(email);
         var magicToken = new MagicLinkToken
@@ -28,6 +28,8 @@ public class MagicLinkService : IMagicLinkService
         _db.MagicLinkTokens.Add(magicToken);
         await _db.SaveChangesAsync();
         var url = $"{_appBaseUrl}/auth/magic?token={magicToken.Token}";
+        if (!string.IsNullOrEmpty(redirect))
+            url += $"&redirect={Uri.EscapeDataString(redirect)}";
         await _email.SendMagicLinkAsync(email.Trim(), url);
     }
 

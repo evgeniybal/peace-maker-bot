@@ -1,23 +1,25 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
 export function Login() {
   const { isAuthenticated } = useAuth()
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect') ?? undefined
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />
+  if (isAuthenticated) return <Navigate to={redirect ?? '/dashboard'} replace />
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      await api.requestMagicLink(email)
+      await api.requestMagicLink(email, redirect)
       setSent(true)
     } catch {
       setError('Не удалось отправить письмо. Попробуйте ещё раз.')

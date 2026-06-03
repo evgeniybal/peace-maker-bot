@@ -22,7 +22,7 @@ public class AuthController : ControllerBase
     {
         try
         {
-            await _magicLinks.CreateAndSendAsync(req.Email);
+            await _magicLinks.CreateAndSendAsync(req.Email, req.Redirect);
             return Ok(new { message = "Check your email for a sign-in link." });
         }
         catch (Exception ex)
@@ -73,4 +73,4 @@ public class AuthController : ControllerBase
         });
 }
 
-public record MagicLinkRequest([Required, EmailAddress] string Email);
+public record MagicLinkRequest([Required, EmailAddress] string Email, string? Redirect = null);

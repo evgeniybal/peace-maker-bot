@@ -52,7 +52,7 @@ export default function App() {
 
             {/* Authenticated */}
             <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
-            <Route path="/invite/:token" element={<RequireAuth><InvitePage /></RequireAuth>} />
+            <Route path="/invite/:token" element={<InvitePage />} />
             <Route path="/project" element={<RequireAuth><ProjectPage /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
           </Routes>

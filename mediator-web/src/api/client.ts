@@ -53,10 +53,10 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
 
 export const api = {
   // Auth
-  requestMagicLink: (email: string) =>
+  requestMagicLink: (email: string, redirect?: string) =>
     req<{ message: string }>('/api/auth/magic-link', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, redirect }),
     }),
   verifyMagicLink: (token: string) =>
     req<{ accessToken: string }>(`/api/auth/magic?token=${token}`),

@@ -1,12 +1,23 @@
 import { useState } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useNavigate, useParams, useLocation, Link, Navigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 
 export function InvitePage() {
   const { token } = useParams<{ token: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { isAuthenticated, isLoading } = useAuth()
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [errorCode, setErrorCode] = useState('')
+
+  if (isLoading) return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
+      <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+  if (!isAuthenticated)
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
 
   async function handleAccept() {
     setStatus('loading')
