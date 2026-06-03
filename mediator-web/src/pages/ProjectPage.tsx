@@ -38,10 +38,26 @@ const statusLabel: Record<string, string> = {
 export function ProjectPage() {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [loading, setLoading] = useState(true)
+  const [wikiMsg, setWikiMsg] = useState('')
 
   useEffect(() => {
     loadSessions().then(s => { setSessions(s); setLoading(false) })
   }, [])
+
+  async function handleDownload() {
+    const url = api.downloadProjectWiki()
+    const res = await fetch(url, { credentials: 'include' })
+    if (res.status === 404) {
+      setWikiMsg('Вики появится после завершения первой сессии')
+      return
+    }
+    if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
+    const blob = await res.blob()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'project-wiki.zip'
+    a.click()
+  }
 
   return (
     <AppLayout>
@@ -51,12 +67,15 @@ export function ProjectPage() {
             <h1 className="text-2xl font-bold text-slate-800">История проекта</h1>
             <p className="text-slate-500 text-sm mt-1">Все раунды медиации</p>
           </div>
+          <div className="text-right">
           <button
-            onClick={() => window.open(api.downloadProjectWiki(), '_blank')}
+            onClick={handleDownload}
             className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-xl transition-all"
           >
             Скачать вики
           </button>
+          {wikiMsg && <p className="text-xs text-slate-400 mt-1">{wikiMsg}</p>}
+          </div>
         </div>
 
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm divide-y divide-slate-50">

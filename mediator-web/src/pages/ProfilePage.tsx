@@ -1,7 +1,24 @@
+import { useState } from 'react'
 import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
 export function ProfilePage() {
+  const [wikiMsg, setWikiMsg] = useState('')
+
+  async function handleDownload() {
+    const url = api.downloadProfileWiki()
+    const res = await fetch(url, { credentials: 'include' })
+    if (res.status === 404) {
+      setWikiMsg('Вики появится после завершения первой сессии')
+      return
+    }
+    if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
+    const blob = await res.blob()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'profile-wiki.zip'
+    a.click()
+  }
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -28,11 +45,12 @@ export function ProfilePage() {
             Скачайте её в формате Obsidian для самостоятельного изучения.
           </p>
           <button
-            onClick={() => window.open(api.downloadProfileWiki(), '_blank')}
+            onClick={handleDownload}
             className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all"
           >
             Скачать вики (Obsidian)
           </button>
+          {wikiMsg && <p className="text-sm text-slate-400 text-center">{wikiMsg}</p>}
         </div>
 
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-3">
