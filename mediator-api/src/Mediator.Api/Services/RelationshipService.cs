@@ -29,15 +29,18 @@ public class RelationshipService : IRelationshipService
     public async Task<Relationship?> AcceptInviteAsync(Guid inviteToken, Guid partnerId)
     {
         var rel = await _db.Relationships.FirstOrDefaultAsync(r =>
-            r.InviteToken == inviteToken &&
-            r.Status == RelationshipStatus.Pending &&
-            r.InviteExpiresAt > DateTime.UtcNow);
-        if (rel is null) return null;
-        if (rel.InitiatorId == partnerId) return null;
+            r.InviteToken == inviteToken && r.Status == RelationshipStatus.Pending);
+        if (rel is null)
+            throw new InvalidOperationException("invite_not_found");
+        if (rel.InviteExpiresAt < DateTime.UtcNow)
+            throw new InvalidOperationException("invite_expired");
+        if (rel.InitiatorId == partnerId)
+            throw new InvalidOperationException("invite_self");
         var hasActive = await _db.Relationships.AnyAsync(r =>
             (r.InitiatorId == partnerId || r.PartnerId == partnerId) &&
             (r.Status == RelationshipStatus.Active || r.Status == RelationshipStatus.Pending));
-        if (hasActive) return null;
+        if (hasActive)
+            throw new InvalidOperationException("partner_has_relationship");
         rel.PartnerId = partnerId;
         rel.Status = RelationshipStatus.Active;
         await _db.SaveChangesAsync();

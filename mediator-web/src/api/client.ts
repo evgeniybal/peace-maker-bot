@@ -64,7 +64,7 @@ export const api = {
   createRelationship: () =>
     req<{ inviteToken: string; inviteExpiresAt: string }>('/api/relationships', { method: 'POST' }),
   acceptInvite: (inviteToken: string) =>
-    req<{ relationshipId: string; status: string }>(`/api/relationships/accept/${inviteToken}`, { method: 'POST' }),
+    req<{ relationshipId: string; status: string; error?: string }>(`/api/relationships/accept/${inviteToken}`, { method: 'POST' }),
   archiveRelationship: () =>
     req('/api/relationships/archive', { method: 'POST' }),
 

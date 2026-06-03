@@ -6,13 +6,18 @@ export function InvitePage() {
   const { token } = useParams<{ token: string }>()
   const navigate = useNavigate()
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [errorCode, setErrorCode] = useState('')
 
   async function handleAccept() {
     setStatus('loading')
     try {
       await api.acceptInvite(token!)
       navigate('/dashboard', { replace: true })
-    } catch {
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : ''
+      setErrorCode(msg.includes('partner_has_relationship') ? 'partner_has_relationship'
+        : msg.includes('invite_self') ? 'invite_self'
+        : 'expired')
       setStatus('error')
     }
   }
@@ -27,10 +32,13 @@ export function InvitePage() {
                 d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">Ссылка недействительна</h1>
+          <h1 className="text-xl font-bold text-slate-800">Не удалось принять</h1>
           <p className="text-slate-500 text-sm leading-relaxed">
-            Приглашение истекло или уже было использовано.<br />
-            Попросите партнёра создать новую ссылку.
+            {errorCode === 'partner_has_relationship'
+              ? 'У вас уже есть активный проект медиации. Завершите его перед принятием нового приглашения.'
+              : errorCode === 'invite_self'
+              ? 'Нельзя принять собственное приглашение.'
+              : 'Ссылка истекла или уже была использована. Попросите партнёра создать новую.'}
           </p>
           <Link to="/dashboard"
             className="inline-block w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all">

@@ -39,9 +39,21 @@ public class RelationshipsController : ControllerBase
     [HttpPost("accept/{inviteToken}")]
     public async Task<IActionResult> Accept(Guid inviteToken)
     {
-        var rel = await _relationships.AcceptInviteAsync(inviteToken, UserId);
-        if (rel is null) return BadRequest(new { error = "Invite not found, expired, or invalid." });
-        return Ok(new { relationshipId = rel.Id, status = rel.Status.ToString() });
+        try
+        {
+            var rel = await _relationships.AcceptInviteAsync(inviteToken, UserId);
+            return Ok(new { relationshipId = rel!.Id, status = rel.Status.ToString() });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message switch
+            {
+                "invite_expired"           => BadRequest(new { error = "invite_expired" }),
+                "invite_self"              => BadRequest(new { error = "invite_self" }),
+                "partner_has_relationship" => BadRequest(new { error = "partner_has_relationship" }),
+                _                          => NotFound(new { error = "invite_not_found" }),
+            };
+        }
     }
 
     [HttpPost("archive")]
