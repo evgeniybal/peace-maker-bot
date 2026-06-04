@@ -65,13 +65,15 @@ public class RelationshipServiceTests
     }
 
     [Fact]
-    public async Task AcceptInvite_OwnInvite_ReturnsNull()
+    public async Task AcceptInvite_OwnInvite_ThrowsInviteSelf()
     {
         using var db = MakeDb();
         var sut = new RelationshipService(db);
         var (a, _) = await SeedUsersAsync(db);
         var rel = await sut.CreateInviteAsync(a.Id);
-        Assert.Null(await sut.AcceptInviteAsync(rel.InviteToken, a.Id));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.AcceptInviteAsync(rel.InviteToken, a.Id));
+        Assert.Equal("invite_self", ex.Message);
     }
 
     [Fact]
