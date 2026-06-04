@@ -8,8 +8,9 @@ from agents.joint_mediator import get_joint_mediator_response
 from agents.session_closer import generate_session_closing
 from agents.profile_summarizer import extract_profile_nodes
 from agents.project_summarizer import extract_project_nodes
+from agents.wiki_linker import link_user_wiki, link_project_wiki, validate_links
 from pipeline import run_synthesis
-from wiki_writer import WikiWriter, WikiNode
+from wiki_writer import WikiWriter, WikiNode, format_catalog
 from wiki_maintenance import archive_low_confidence
 from log import get_logger
 
@@ -124,24 +125,28 @@ class WikiUpdateRequest(BaseModel):
 async def wiki_update_session(req: WikiUpdateRequest):
     writer = WikiWriter(WIKI_BASE_PATH)
     total_written = 0
+    round_filename = f"round-{req.round_number:02d}"
 
-    for participant in req.participants:
-        nodes = await extract_profile_nodes(
-            display_name=participant.display_name,
-            personal_summary=participant.personal_summary,
-            round_number=req.round_number,
-        )
-        for node in nodes:
-            node.owner_id = participant.user_id
-            writer.write(node)
-        archive_low_confidence(writer, "user", participant.user_id)
-        total_written += len(nodes)
+    # ---- PROJECT: pass 1 — extraction with memory ----
+    project_catalog = writer.list_catalog("project", req.relationship_id)
+    project_nodes = await extract_project_nodes(
+        shared_report=req.shared_report,
+        name_a=req.name_a,
+        name_b=req.name_b,
+        round_number=req.round_number,
+        existing_catalog=format_catalog(project_catalog),
+    )
+    for node in project_nodes:
+        node.owner_id = req.relationship_id
+        writer.write(node)
+    total_written += len(project_nodes)
 
+    # Round hub placeholder (body refined by the linker below).
     round_node = WikiNode(
         owner_type="project",
         owner_id=req.relationship_id,
         folder="rounds",
-        filename=f"round-{req.round_number:02d}.md",
+        filename=f"{round_filename}.md",
         title=f"Round {req.round_number}",
         node_type="round",
         tags=["round", f"round-{req.round_number}"],
@@ -150,18 +155,80 @@ async def wiki_update_session(req: WikiUpdateRequest):
     )
     writer.write(round_node)
     total_written += 1
-
-    project_nodes = await extract_project_nodes(
-        shared_report=req.shared_report,
-        name_a=req.name_a,
-        name_b=req.name_b,
-        round_number=req.round_number,
-    )
-    for node in project_nodes:
-        node.owner_id = req.relationship_id
-        writer.write(node)
     archive_low_confidence(writer, "project", req.relationship_id)
-    total_written += len(project_nodes)
+
+    # ---- PROJECT: pass 2 — linker ----
+    project_catalog = writer.list_catalog("project", req.relationship_id)
+    project_valid = {e["filename_no_ext"] for e in project_catalog}
+    project_folders = {e["filename_no_ext"]: e["folder"] for e in project_catalog}
+    try:
+        round_body, project_links = await link_project_wiki(
+            format_catalog(project_catalog), req.round_number)
+        project_links = validate_links(project_links, project_valid)
+        if round_body:
+            round_node.body = round_body
+            round_node.links = project_links.pop(round_filename, [])
+            writer.write(round_node)
+        for source, targets in project_links.items():
+            writer.update_links("project", req.relationship_id,
+                                project_folders[source], f"{source}.md", targets)
+    except Exception:
+        log.exception("project linker failed for rel=%s — links skipped", req.relationship_id)
+
+    project_round_stems = sorted(
+        e["filename_no_ext"] for e in writer.list_catalog("project", req.relationship_id)
+        if e["folder"] == "rounds"
+    )
+
+    # ---- USERS: per participant, pass 1 + pass 2 ----
+    for participant in req.participants:
+        user_catalog = writer.list_catalog("user", participant.user_id)
+        nodes = await extract_profile_nodes(
+            display_name=participant.display_name,
+            personal_summary=participant.personal_summary,
+            round_number=req.round_number,
+            existing_catalog=format_catalog(user_catalog),
+        )
+        for node in nodes:
+            node.owner_id = participant.user_id
+            writer.write(node)
+        total_written += len(nodes)
+        archive_low_confidence(writer, "user", participant.user_id)
+
+        user_catalog = writer.list_catalog("user", participant.user_id)
+        leaf_stems = [e["filename_no_ext"] for e in user_catalog
+                      if e["filename_no_ext"] != "persona"]
+        user_folders = {e["filename_no_ext"]: e["folder"] for e in user_catalog}
+        # Personal nodes may also link to shared round hubs (cross-level, personal side only).
+        user_valid = set(leaf_stems) | set(project_round_stems)
+        try:
+            persona_body, user_links = await link_user_wiki(
+                format_catalog([e for e in user_catalog
+                                if e["filename_no_ext"] != "persona"]),
+                project_round_stems,
+            )
+            user_links = validate_links(user_links, user_valid)
+            if persona_body:
+                writer.write(WikiNode(
+                    owner_type="user",
+                    owner_id=participant.user_id,
+                    folder="",
+                    filename="persona.md",
+                    title=participant.display_name,
+                    node_type="persona",
+                    tags=["persona"],
+                    confidence=1.0,
+                    body=persona_body,
+                    links=leaf_stems,
+                ))
+                total_written += 1
+            for source, targets in user_links.items():
+                if source not in user_folders:
+                    continue
+                writer.update_links("user", participant.user_id,
+                                    user_folders[source], f"{source}.md", targets)
+        except Exception:
+            log.exception("user linker failed for user=%s — links skipped", participant.user_id)
 
     log.info("wiki_update_session: rel=%s round=%d nodes_written=%d",
              req.relationship_id, req.round_number, total_written)
@@ -178,7 +245,9 @@ async def wiki_context(req: WikiContextRequest):
     writer = WikiWriter(WIKI_BASE_PATH)
 
     profile_nodes = writer.read_all("user", req.user_id)
-    wiki_context_str = _format_nodes_for_llm(profile_nodes)
+    persona_nodes = [n for n in profile_nodes if n["path"].endswith("/persona.md")]
+    other_nodes = [n for n in profile_nodes if not n["path"].endswith("/persona.md")]
+    wiki_context_str = _format_nodes_for_llm(persona_nodes + other_nodes)
 
     history_parts: list[str] = []
     if req.relationship_id:
