@@ -105,8 +105,8 @@ class WikiWriter:
                 "filename_no_ext": md_file.stem,
                 "folder": "" if str(rel.parent) == "." else str(rel.parent),
                 "node_type": node_type,
-                "title": title,
-                "body_line": body_line,
+                "title": title.replace("|", "/"),
+                "body_line": body_line.replace("|", "/"),
             })
         return entries
 

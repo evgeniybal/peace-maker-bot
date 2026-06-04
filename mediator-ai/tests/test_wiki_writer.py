@@ -83,7 +83,7 @@ def test_list_catalog_returns_entries(wiki, tmp_path):
     assert by_name["pattern-avoidance"]["folder"] == "patterns"
 
 
-def test_list_catalog_skips_archived(wiki, tmp_path):
+def test_list_catalog_skips_archived(wiki):
     wiki.write(_make_node("user", "u1", "patterns", "keep.md"))
     wiki.write(_make_node("user", "u1", "archived", "old.md"))
     names = [e["filename_no_ext"] for e in wiki.list_catalog("user", "u1")]
@@ -94,7 +94,7 @@ def test_list_catalog_empty_owner(wiki):
     assert wiki.list_catalog("user", "nobody") == []
 
 
-def test_list_catalog_body_line_skips_links(wiki, tmp_path):
+def test_list_catalog_body_line_skips_links(wiki):
     node = _make_node("user", "u1", "patterns", "linked.md",
                       body="Real body.", links=["other-node"])
     wiki.write(node)
@@ -108,3 +108,11 @@ def test_format_catalog_renders_lines(wiki):
                           title="P One", node_type="pattern", body="Body one."))
     text = format_catalog(wiki.list_catalog("user", "u1"))
     assert text == "p1 | pattern | P One | Body one."
+
+
+def test_list_catalog_sanitizes_pipes(wiki):
+    wiki.write(_make_node("user", "u1", "patterns", "pipey.md",
+                          title="A | B", body="Has | pipe."))
+    entry = wiki.list_catalog("user", "u1")[0]
+    assert entry["title"] == "A / B"
+    assert entry["body_line"] == "Has / pipe."
