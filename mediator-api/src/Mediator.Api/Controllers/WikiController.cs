@@ -48,13 +48,12 @@ public class WikiController : ControllerBase
     [HttpPost("rebuild")]
     public async Task<IActionResult> Rebuild()
     {
-        var rel = await _relationships.GetActiveAsync(UserId);
-        if (rel is null) return NotFound(new { error = "No active relationship." });
-
+        // Search by participant userId directly — works even if relationship is archived.
         var sessions = await _db.Sessions
             .Include(s => s.Participants).ThenInclude(p => p.User)
             .Include(s => s.SharedOutput)
-            .Where(s => s.RelationshipId == rel.Id &&
+            .Where(s => s.RelationshipId != null &&
+                        s.Participants.Any(p => p.UserId == UserId) &&
                         (s.Status == SessionStatus.ReportsReady ||
                          s.Status == SessionStatus.JointSession ||
                          s.Status == SessionStatus.Agreed))
@@ -88,7 +87,7 @@ public class WikiController : ControllerBase
                 var nameB = parts[1].DisplayName;
 
                 await _ai.UpdateSessionWikiAsync(
-                    rel.Id,
+                    session.RelationshipId!.Value,
                     session.RoundNumber,
                     new[]
                     {
