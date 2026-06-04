@@ -45,7 +45,10 @@ async def extract_project_nodes(
     )
     response = await client.chat.completions.create(
         model=MODEL,
-        max_tokens=1000,
+        # deepseek-v4-pro is a reasoning model: it spends ~4000 tokens thinking
+        # BEFORE emitting content. A small budget hits finish_reason=length with
+        # EMPTY content — the wiki silently gets zero nodes.
+        max_tokens=5000,
         temperature=0.2,
         messages=[
             {"role": "system", "content": SYSTEM},
@@ -53,6 +56,9 @@ async def extract_project_nodes(
         ],
     )
     text = response.choices[0].message.content or ""
+    if not text:
+        log.warning("empty LLM content (finish_reason=%s) — reasoning token starvation?",
+                    response.choices[0].finish_reason)
     return _parse_nodes(text)
 
 
