@@ -54,6 +54,15 @@ SYSTEM = """Ты — опытный, бережный семейный псих�
 сближает. Не выдумывай обязательства, которых не было."""
 
 
+def _gender_label(gender: str) -> str:
+    g = gender.lower()
+    if g == "female":
+        return "женщина"
+    if g == "male":
+        return "мужчина"
+    return ""
+
+
 async def generate_session_closing(
     dialog_a: list[dict],
     dialog_b: list[dict],
@@ -61,6 +70,8 @@ async def generate_session_closing(
     joint_history: list[dict],
     name_a: str = "",
     name_b: str = "",
+    gender_a: str = "",
+    gender_b: str = "",
 ) -> str:
     client = get_client()
     a = name_a or "Участник A"
@@ -70,7 +81,19 @@ async def generate_session_closing(
         f"{m.get('name') or ('Модератор' if m.get('role') == 'mediator' else 'Участник')}: {m.get('content', '')}"
         for m in joint_history
     )
-    system = SYSTEM.replace("{name_a}", a).replace("{name_b}", b)
+
+    gender_note = ""
+    label_a = _gender_label(gender_a)
+    label_b = _gender_label(gender_b)
+    if label_a or label_b:
+        parts = []
+        if label_a:
+            parts.append(f"{a} — {label_a}")
+        if label_b:
+            parts.append(f"{b} — {label_b}")
+        gender_note = "\n\nГрамматический род: " + ", ".join(parts) + ". Используй правильные формы обращения."
+
+    system = SYSTEM.replace("{name_a}", a).replace("{name_b}", b) + gender_note
     user_content = (
         f"Общий документ:\n{shared_report}\n\n"
         f"История совместного разговора:\n{history_text or '(разговор был коротким)'}"

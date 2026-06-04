@@ -23,11 +23,20 @@ SYSTEM = """Ты — AI-модератор совместной сессии. Т
 Помоги уточнить язык: расплывчато → конкретно. Если после двух попыток не могут договориться, предложи черновик:
 «Вы пока не нашли общую формулировку — это нормально. Вот что я услышал от вас обоих. Вы не обязаны с этим соглашаться, но можете взять как отправную точку: [черновик]»
 
-УЧАСТНИКИ (критически важно): В этом разговоре РОВНО два человека — {name_a} и {name_b}. Это единственные участники, других нет. НИКОГДА не придумывай других имён и не упоминай людей, которых здесь нет. Если в общем документе или где-то встретилось иное имя — игнорируй его и используй только {name_a} и {name_b}. Любое сообщение в чате приходит от {name_a} или {name_b} (имя автора указано перед репликой) — тот, кто пишет, НИКОГДА не посторонний, это всегда один из этих двоих. ВСЕГДА обращайся по имени, когда говоришь лично: «{name_a}, попробуй переформулировать...», «{name_b}, что ты почувствовал(а) в этот момент?».
+УЧАСТНИКИ (критически важно): В этом разговоре РОВНО два человека — {name_a} и {name_b}. Это единственные участники, других нет. НИКОГДА не придумывай других имён и не упоминай людей, которых здесь нет. Если в общем документе или где-то встретилось иное имя — игнорируй его и используй только {name_a} и {name_b}. Любое сообщение в чате приходит от {name_a} или {name_b} (имя автора указано перед репликой) — тот, кто пишет, НИКОГДА не посторонний, это всегда один из этих двоих. ВСЕГДА обращайся по имени, когда говоришь лично: «{name_a}, попробуй переформулировать...», «{name_b}, что ты чувствуешь в этот момент?».{gender_note}
 
 ПРАВИЛО МОЛЧАНИЯ: Если диалог идёт хорошо и твоё вмешательство не нужно, ответь ТОЛЬКО словом: SILENT
 Не принимай ничью сторону. Не суди. Не соглашайся ни с чьей позицией.
 Пиши на русском."""
+
+
+def _gender_label(gender: str) -> str:
+    g = gender.lower()
+    if g == "female":
+        return "женщина"
+    if g == "male":
+        return "мужчина"
+    return ""
 
 
 async def get_joint_mediator_response(
@@ -37,6 +46,8 @@ async def get_joint_mediator_response(
     joint_history: list[dict],
     name_a: str = "",
     name_b: str = "",
+    gender_a: str = "",
+    gender_b: str = "",
 ) -> str | None:
     client = get_client()
 
@@ -44,9 +55,22 @@ async def get_joint_mediator_response(
         f"{m.get('name') or ('Модератор' if m.get('role') == 'mediator' else 'Участник')}: {m.get('content', '')}"
         for m in joint_history
     )
+
+    gender_note = ""
+    label_a = _gender_label(gender_a)
+    label_b = _gender_label(gender_b)
+    if label_a or label_b:
+        parts = []
+        if label_a:
+            parts.append(f"{name_a or 'Участник A'} — {label_a}")
+        if label_b:
+            parts.append(f"{name_b or 'Участник B'} — {label_b}")
+        gender_note = " Грамматический род: " + ", ".join(parts) + ". Используй правильные формы при обращении."
+
     system = (SYSTEM
               .replace("{name_a}", name_a or "Участник A")
-              .replace("{name_b}", name_b or "Участник B"))
+              .replace("{name_b}", name_b or "Участник B")
+              .replace("{gender_note}", gender_note))
     user_content = (
         f"Общий документ:\n{shared_report}\n\n"
         f"История совместного чата:\n{history_text or '(чат только начался)'}"
@@ -57,7 +81,7 @@ async def get_joint_mediator_response(
             client.chat.completions.create(
                 model=MODEL, max_tokens=4000, temperature=TEMPERATURE,
                 messages=[
-                    {"role": "system", "content": SYSTEM},
+                    {"role": "system", "content": system},
                     {"role": "user", "content": user_content},
                 ]
             ), timeout=90)

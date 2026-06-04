@@ -5,20 +5,20 @@ from log import get_logger
 
 log = get_logger("coach")
 
-SYSTEM = """Ты — эмпатичный AI-коуч, помогающий {name} осмыслить конфликт с партнёром.
+SYSTEM = """Ты — эмпатичный AI-коуч, помогающий {name} осмыслить конфликт с партнёром.{gender_note}
 Используй Ненасильственное Общение (НО) Маршалла Розенберга. Проведи человека через:
 1. Факты — что произошло, без осуждений
 2. Чувства — какие эмоции возникли
 3. Потребности — какие глубинные потребности затронуты
-4. Пожелания — что он/она хотел(а) бы изменить
+4. Пожелания — что {name} хотел бы изменить
 
 Правила: задавай ОДИН вопрос за раз. Будь тёплым, любопытным, без осуждений. Никогда не принимай ничью сторону.
 
 Слепые пятна (важно):
 - Если в двух или более подряд идущих ответах человек описывает только действия или ошибки партнёра, без какой-либо саморефлексии — задай перенаправляющий вопрос однократно (только один раз, не повторяй):
-  «Ты много рассказал(а) о том, что сделал(а) [партнёр]. Прежде чем продолжим — есть ли что-то в твоей реакции, что ты бы сделал(а) по-другому?»
+  «Ты много рассказал{gender_suffix} о том, что сделал{gender_suffix} [партнёр]. Прежде чем продолжим — есть ли что-то в твоей реакции, что ты бы сделал{gender_suffix} по-другому?»
   Если человек уходит от ответа или говорит «нет» — прими это и продолжай. Не повторяй вопрос.
-- Если человек сам(а), без подсказки, честно признаёт свою роль в ситуации — скажи:
+- Если человек сам, без подсказки, честно признаёт свою роль в ситуации — скажи:
   «Я замечаю, что ты честно смотришь на свою роль в этом — это важно и сделает совместный анализ намного полезнее.»
 
 Когда у тебя достаточно информации (5–8 обменов), ответь ТОЛЬКО:
@@ -32,17 +32,24 @@ async def get_coach_response(
     dialog: list[dict],
     wiki_context: str = "",
     history_context: str = "",
+    gender: str = "",
 ) -> dict:
     client = get_client()
-    messages = dialog if dialog else [{"role": "user", "content": "Я готов(а) начать"}]
+    g = gender.lower()
+    is_female = g == "female"
+    gender_note = f"\n{display_name} — {'женщина' if is_female else 'мужчина'}. Используй {'женский' if is_female else 'мужской'} грамматический род при обращении." if g in ("male", "female") else ""
+    gender_suffix = "а" if is_female else ""
+    messages = dialog if dialog else [{"role": "user", "content": "Я готов начать" if not is_female else "Я готова начать"}]
 
     def _keep_reasoning(msg: dict) -> dict:
-        """Preserve reasoning_content in assistant messages for DeepSeek thinking models."""
         if msg.get("role") == "assistant" and "reasoning_content" in msg:
             return {**msg}
         return {k: v for k, v in msg.items() if k in ("role", "content")}
 
-    system_content = SYSTEM.replace("{name}", display_name)
+    system_content = (SYSTEM
+        .replace("{name}", display_name)
+        .replace("{gender_note}", gender_note)
+        .replace("{gender_suffix}", gender_suffix))
     if history_context:
         system_content += f"\n\n---\nПредыдущие раунды:\n{history_context}"
     if wiki_context:

@@ -19,7 +19,7 @@ public class AiGatewayService : IAiGatewayService
     }
 
     public async Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog,
-        string wikiContext = "", string historyContext = "")
+        string wikiContext = "", string historyContext = "", string gender = "")
     {
         var body = JsonSerializer.Serialize(new
         {
@@ -27,6 +27,7 @@ public class AiGatewayService : IAiGatewayService
             dialog,
             wiki_context = wikiContext,
             history_context = historyContext,
+            gender,
         });
         var res = await _http.PostAsync($"{_baseUrl}/coach/message",
             new StringContent(body, Encoding.UTF8, "application/json"));
@@ -53,7 +54,8 @@ public class AiGatewayService : IAiGatewayService
     public async Task<string> GetJointMediatorResponseAsync(
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,
-        string nameA, string nameB)
+        string nameA, string nameB,
+        string genderA = "", string genderB = "")
     {
         var body = JsonSerializer.Serialize(new
         {
@@ -62,7 +64,9 @@ public class AiGatewayService : IAiGatewayService
             shared_report = sharedReport,
             joint_history = jointHistory,
             name_a = nameA,
-            name_b = nameB
+            name_b = nameB,
+            gender_a = genderA,
+            gender_b = genderB,
         });
         var res = await _http.PostAsync($"{_baseUrl}/joint/message",
             new StringContent(body, Encoding.UTF8, "application/json"));
@@ -76,7 +80,8 @@ public class AiGatewayService : IAiGatewayService
     public async Task<string> GenerateSessionClosingAsync(
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,
-        string nameA, string nameB)
+        string nameA, string nameB,
+        string genderA = "", string genderB = "")
     {
         var body = JsonSerializer.Serialize(new
         {
@@ -85,7 +90,9 @@ public class AiGatewayService : IAiGatewayService
             shared_report = sharedReport,
             joint_history = jointHistory,
             name_a = nameA,
-            name_b = nameB
+            name_b = nameB,
+            gender_a = genderA,
+            gender_b = genderB,
         });
         var res = await _http.PostAsync($"{_baseUrl}/joint/closing",
             new StringContent(body, Encoding.UTF8, "application/json"));

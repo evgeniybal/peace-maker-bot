@@ -37,7 +37,9 @@ public class SessionService : ISessionService
     }
 
     public Task<Participant?> GetParticipantByTokenAsync(Guid token) =>
-        _db.Participants.Include(p => p.Session)
+        _db.Participants
+            .Include(p => p.User)
+            .Include(p => p.Session)
             .ThenInclude(s => s.Participants)
             .FirstOrDefaultAsync(p => p.Token == token);
 
@@ -83,7 +85,7 @@ public class SessionService : ISessionService
     }
 
     public Task<Session> GetSessionWithParticipantsAsync(Guid sessionId) =>
-        _db.Sessions.Include(s => s.Participants).FirstAsync(s => s.Id == sessionId);
+        _db.Sessions.Include(s => s.Participants).ThenInclude(p => p.User).FirstAsync(s => s.Id == sessionId);
 
     public async Task SaveReportsAsync(Guid sessionId, Guid tokenA, string encReportA, Guid tokenB, string encReportB,
         string encShared, string commonThemesJson)

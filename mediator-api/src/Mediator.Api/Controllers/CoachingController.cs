@@ -39,7 +39,7 @@ public class CoachingController : ControllerBase
 
         _log.LogInformation("coach/message: session {SessionId} name={Name} dialog={Count} msgs has_wiki={Wiki}",
             p.SessionId, p.DisplayName, req.Dialog.Count, !string.IsNullOrEmpty(wikiContext));
-        var response = await _ai.GetCoachResponseAsync(p.DisplayName, req.Dialog, wikiContext, historyContext);
+        var response = await _ai.GetCoachResponseAsync(p.DisplayName, req.Dialog, wikiContext, historyContext, p.User?.Gender ?? "");
         await _sessions.SaveCoachingDialogAsync(token,
             _enc.Encrypt(JsonSerializer.Serialize(req.Dialog)), response.IsComplete);
         _log.LogInformation("coach/message: session {SessionId} saved, isComplete={Complete}",

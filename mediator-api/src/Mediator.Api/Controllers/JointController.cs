@@ -89,6 +89,8 @@ public class JointController : ControllerBase
             // history line is attributed to its author (not a generic "participant").
             var nameA = parts.Count > 0 ? parts[0].DisplayName : "";
             var nameB = parts.Count > 1 ? parts[1].DisplayName : "";
+            var genderA = parts.Count > 0 ? parts[0].User?.Gender ?? "" : "";
+            var genderB = parts.Count > 1 ? parts[1].User?.Gender ?? "" : "";
             var nameByToken = parts.ToDictionary(x => x.Token, x => x.DisplayName);
 
             var aiResponse = await _ai.GetJointMediatorResponseAsync(
@@ -100,7 +102,7 @@ public class JointController : ControllerBase
                         : (nameByToken.TryGetValue(m.SenderToken.Value, out var n) && !string.IsNullOrWhiteSpace(n) ? n : "Участник"),
                     content = m.Content
                 } as object).ToList(),
-                nameA, nameB);
+                nameA, nameB, genderA, genderB);
 
             if (!string.IsNullOrEmpty(aiResponse))
             {
@@ -152,6 +154,8 @@ public class JointController : ControllerBase
         var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
         var nameA = parts.Count > 0 ? parts[0].DisplayName : "";
         var nameB = parts.Count > 1 ? parts[1].DisplayName : "";
+        var genderA = parts.Count > 0 ? parts[0].User?.Gender ?? "" : "";
+        var genderB = parts.Count > 1 ? parts[1].User?.Gender ?? "" : "";
         var nameByToken = parts.ToDictionary(x => x.Token, x => x.DisplayName);
         var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
 
@@ -168,7 +172,7 @@ public class JointController : ControllerBase
                         : (nameByToken.TryGetValue(m.SenderToken.Value, out var n) && !string.IsNullOrWhiteSpace(n) ? n : "Участник"),
                     content = m.Content
                 } as object).ToList(),
-                nameA, nameB);
+                nameA, nameB, genderA, genderB);
         }
         catch (Exception ex)
         {

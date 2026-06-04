@@ -27,17 +27,19 @@ public record WikiContextResult(
 public interface IAiGatewayService
 {
     Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog,
-        string wikiContext = "", string historyContext = "");
+        string wikiContext = "", string historyContext = "", string gender = "");
     Task<SynthesisResult> SynthesizeAsync(List<object> dialogA, List<object> dialogB,
         string nameA, string nameB);
     Task<string> GetJointMediatorResponseAsync(
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,
-        string nameA, string nameB);
+        string nameA, string nameB,
+        string genderA = "", string genderB = "");
     Task<string> GenerateSessionClosingAsync(
         List<object> dialogA, List<object> dialogB,
         string sharedReport, List<object> jointHistory,
-        string nameA, string nameB);
+        string nameA, string nameB,
+        string genderA = "", string genderB = "");
     Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? relationshipId);
     Task UpdateSessionWikiAsync(Guid relationshipId, int roundNumber,
         IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,

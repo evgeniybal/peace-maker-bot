@@ -41,6 +41,7 @@ class CoachRequest(BaseModel):
     dialog: list[dict]
     wiki_context: str = ""
     history_context: str = ""
+    gender: str = ""
 
 
 class SynthesisRequest(BaseModel):
@@ -55,7 +56,7 @@ async def coach_message(req: CoachRequest):
     log.info("coach/message: name=%s, dialog=%d msgs, has_wiki=%s, has_history=%s",
              req.display_name, len(req.dialog), bool(req.wiki_context), bool(req.history_context))
     result = await get_coach_response(
-        req.display_name, req.dialog, req.wiki_context, req.history_context)
+        req.display_name, req.dialog, req.wiki_context, req.history_context, req.gender)
     log.info("coach/message done: is_complete=%s", result.get("is_complete"))
     return result
 
@@ -76,6 +77,8 @@ class JointMessageRequest(BaseModel):
     joint_history: list[dict]
     name_a: str = ""
     name_b: str = ""
+    gender_a: str = ""
+    gender_b: str = ""
 
 
 @app.post("/joint/message")
@@ -84,7 +87,7 @@ async def joint_message(req: JointMessageRequest):
              len(req.joint_history), req.name_a, req.name_b)
     response = await get_joint_mediator_response(
         req.dialog_a, req.dialog_b, req.shared_report, req.joint_history,
-        req.name_a, req.name_b,
+        req.name_a, req.name_b, req.gender_a, req.gender_b,
     )
     log.info("joint/message done: %d chars", len(response or ""))
     return {"response": response}
@@ -96,7 +99,7 @@ async def joint_closing(req: JointMessageRequest):
              len(req.joint_history), req.name_a, req.name_b)
     closing = await generate_session_closing(
         req.dialog_a, req.dialog_b, req.shared_report, req.joint_history,
-        req.name_a, req.name_b,
+        req.name_a, req.name_b, req.gender_a, req.gender_b,
     )
     log.info("joint/closing done: %d chars", len(closing or ""))
     return {"closing": closing}
