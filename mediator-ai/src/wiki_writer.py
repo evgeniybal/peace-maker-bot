@@ -110,6 +110,22 @@ class WikiWriter:
             })
         return entries
 
+    def update_links(self, owner_type: str, owner_id: str,
+                     folder: str, filename: str, links: list[str]) -> bool:
+        """Rewrite only the trailing wikilinks line; frontmatter and body untouched."""
+        root = "users" if owner_type == "user" else "projects"
+        path = self._base / root / owner_id / folder / filename
+        if not path.exists():
+            return False
+        lines = path.read_text(encoding="utf-8").splitlines()
+        while lines and (not lines[-1].strip() or lines[-1].strip().startswith("[[")):
+            lines.pop()
+        content = "\n".join(lines) + "\n"
+        if links:
+            content += " ".join(f"[[{l}]]" for l in links) + "\n"
+        path.write_text(content, encoding="utf-8")
+        return True
+
     @staticmethod
     def _extract_first_seen(content: str) -> str | None:
         for line in content.splitlines():
