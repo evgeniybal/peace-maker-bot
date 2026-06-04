@@ -133,7 +133,7 @@ export const api = {
 
   // Wiki
   downloadWiki: () => `${BASE}/api/wiki/download`,
-  rebuildWiki: () => req<{ rebuilt: number; total?: number; message?: string }>('/api/wiki/rebuild', { method: 'POST' }),
+  rebuildWiki: () => req<{ started: boolean; total: number; message?: string }>('/api/wiki/rebuild', { method: 'POST' }),
 }
 
 export interface JointMsg {
