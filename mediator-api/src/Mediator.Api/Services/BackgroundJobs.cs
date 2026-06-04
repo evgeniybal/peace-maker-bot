@@ -85,7 +85,13 @@ public class BackgroundJobs
             if (session.RelationshipId.HasValue &&
                 parts[0].UserId.HasValue && parts[1].UserId.HasValue)
             {
-                _jobs.Enqueue<BackgroundJobs>(j => j.UpdateSessionWikiAsync(sessionId));
+                // Best-effort follow-on: an enqueue failure must not abort the
+                // success path — reports are already saved at this point.
+                try { _jobs.Enqueue<BackgroundJobs>(j => j.UpdateSessionWikiAsync(sessionId)); }
+                catch (Exception enqueueEx)
+                {
+                    _log.LogWarning(enqueueEx, "wiki-update enqueue failed for session {SessionId}", sessionId);
+                }
             }
 
             _log.LogInformation("synthesis DONE for session {SessionId} in {Sec:0.0}s — reports saved",
@@ -105,6 +111,10 @@ public class BackgroundJobs
             {
                 try
                 {
+                    // SaveReportsAsync may have left dirty entities in the shared
+                    // scoped DbContext — clear them so the re-query below can't
+                    // merge with (or flush) tainted state.
+                    _db.ChangeTracker.Clear();
                     await _sessions.MarkFailedAsync(sessionId);
                     var errSession = await _sessions.GetSessionWithParticipantsAsync(sessionId);
                     foreach (var participant in errSession.Participants)
@@ -160,6 +170,9 @@ public class BackgroundJobs
 
     // No auto-retry: wipe+replay is idempotent and the user re-triggers it with
     // the button. DisableConcurrentExecution serializes overlapping rebuilds.
+    // The lock is deliberately GLOBAL (method-level), not per-user: partners in
+    // one relationship have different userIds but wipe the same shared project
+    // dir, so a per-user lock would not serialize the case that matters.
     [AutomaticRetry(Attempts = 0)]
     [DisableConcurrentExecution(timeoutInSeconds: 600)]
     public async Task RebuildWikiAsync(Guid userId)

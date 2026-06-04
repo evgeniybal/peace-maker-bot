@@ -143,8 +143,26 @@ public class BackgroundJobsTests
         await jobs.RunSynthesisAsync(session.Id, null);
 
         proxy.Verify(p => p.SendCoreAsync("SynthesisFailed",
-            It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.AtLeast(2));
+            It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         ai.Verify(a => a.SynthesizeAsync(It.IsAny<List<object>>(), It.IsAny<List<object>>(),
             It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RebuildWiki_CompletedSession_ReplaysThroughAi()
+    {
+        using var db = MakeDb();
+        var session = SeedCompletedSession(db);
+        var userId = session.Participants.First().UserId!.Value;
+        var (jobs, ai, enc, _, _) = MakeSut(db, wikiBasePath: Path.Combine(Path.GetTempPath(), $"bj-rebuild-{Guid.NewGuid():N}"));
+        enc.Setup(e => e.Decrypt("encA")).Returns("plainA");
+        enc.Setup(e => e.Decrypt("encB")).Returns("plainB");
+        enc.Setup(e => e.Decrypt("encS")).Returns("plainS");
+
+        await jobs.RebuildWikiAsync(userId);
+
+        ai.Verify(a => a.UpdateSessionWikiAsync(session.RelationshipId!.Value, 1,
+            It.Is<IEnumerable<(Guid, string, string)>>(p => p.Count() == 2),
+            "plainS", "A", "B"), Times.Once);
     }
 }
