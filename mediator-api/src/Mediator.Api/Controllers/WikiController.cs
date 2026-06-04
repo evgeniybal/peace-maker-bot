@@ -64,18 +64,30 @@ public class WikiController : ControllerBase
             return Ok(new { rebuilt = 0, message = "No completed sessions found." });
 
         // Wipe before replay so stale nodes from the old pipeline don't survive.
-        // Only after confirming there are sessions to replay.
-        var ownUserDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
-        if (Directory.Exists(ownUserDir))
-            Directory.Delete(ownUserDir, recursive: true);
-        foreach (var relId in sessions.Select(s => s.RelationshipId!.Value).Distinct())
+        // Only after confirming there are sessions to replay. The replay rewrites
+        // BOTH participants' nodes, so wipe every participant's user dir — not just
+        // the caller's — or the partner's wiki accumulates stale duplicates.
+        var userIds = sessions
+            .SelectMany(s => s.Participants)
+            .Where(p => p.UserId is not null)
+            .Select(p => p.UserId!.Value)
+            .Distinct()
+            .ToList();
+        foreach (var uid in userIds)
+        {
+            var userDir = Path.Combine(_wikiBasePath, "users", uid.ToString());
+            if (Directory.Exists(userDir))
+                Directory.Delete(userDir, recursive: true);
+        }
+        var relIds = sessions.Select(s => s.RelationshipId!.Value).Distinct().ToList();
+        foreach (var relId in relIds)
         {
             var projDir = Path.Combine(_wikiBasePath, "projects", relId.ToString());
             if (Directory.Exists(projDir))
                 Directory.Delete(projDir, recursive: true);
         }
-        _log.LogInformation("wiki rebuild: wiped user {UserId} and {Count} project dir(s)",
-            UserId, sessions.Select(s => s.RelationshipId).Distinct().Count());
+        _log.LogInformation("wiki rebuild: wiped {UserCount} user dir(s) and {ProjectCount} project dir(s)",
+            userIds.Count, relIds.Count);
 
         int rebuilt = 0;
         foreach (var session in sessions)
