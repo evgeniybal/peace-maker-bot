@@ -1,3 +1,5 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Mediator.Api.Data;
 using Mediator.Api.Hubs;
 using Mediator.Api.Services;
@@ -10,6 +12,19 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Persistent background jobs (synthesis, wiki updates, rebuild) in the existing
+// Postgres — Hangfire creates its own "hangfire" schema on first start.
+// Interrupted jobs are re-queued after a redeploy.
+builder.Services.AddHangfire(cfg => cfg
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(
+        builder.Configuration.GetConnectionString("DefaultConnection"))));
+// WorkerCount = 2: a long wiki rebuild must not block a live couple's synthesis.
+builder.Services.AddHangfireServer(o => o.WorkerCount = 2);
+builder.Services.AddScoped<BackgroundJobs>();
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
@@ -80,6 +95,9 @@ using (var scope = app.Services.CreateScope())
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+// Job dashboard is dev-only; production diagnostics = logs.
+if (app.Environment.IsDevelopment())
+    app.UseHangfireDashboard("/hangfire");
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 app.MapHub<SessionHub>("/hubs/session");
