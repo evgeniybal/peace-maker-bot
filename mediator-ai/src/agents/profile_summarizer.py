@@ -10,13 +10,16 @@ Output ONLY the structured block below — no prose, no explanation.
 
 Format:
 NODES
-{node_type}|{filename}|{title}|{comma_tags}|{confidence_0_to_1}|{self_contained_body_one_line}
+{node_type}|{filename}|{title}|{comma_tags}|{confidence_0_to_1}|{self_contained_body_one_line}|{related_filenames_no_ext}
 END_NODES
 
 node_type: pattern | need | value | event
 filename: lowercase-kebab-case.md
 confidence: 0.0–1.0 (how strongly evidenced from this session alone)
 body: one sentence, self-contained — readable by an LLM without context
+related_filenames_no_ext: space-separated filenames (WITHOUT .md) of OTHER nodes in this batch
+  that are meaningfully connected — e.g. a pattern that expresses a need, or a value that
+  underlies a pattern. Leave empty if no clear link.
 
 Extract 2–5 nodes. If nothing clear emerges, output NODES\\nEND_NODES.
 """
@@ -53,9 +56,11 @@ def _parse_nodes(text: str) -> list[WikiNode]:
     nodes = []
     for line in block.group(1).strip().splitlines():
         parts = line.split("|")
-        if len(parts) != 6:
+        if len(parts) < 6:
             continue
-        node_type, filename, title, tags_str, conf_str, body = parts
+        node_type, filename, title, tags_str, conf_str, body = parts[:6]
+        links_raw = parts[6].strip() if len(parts) >= 7 else ""
+        links = [l.strip() for l in links_raw.split() if l.strip()]
         try:
             confidence = float(conf_str.strip())
         except ValueError:
@@ -71,6 +76,7 @@ def _parse_nodes(text: str) -> list[WikiNode]:
             tags=[t.strip() for t in tags_str.split(",") if t.strip()],
             confidence=confidence,
             body=body.strip(),
+            links=links,
         ))
     return nodes
 
