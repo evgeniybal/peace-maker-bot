@@ -49,16 +49,16 @@ export function ProfilePage() {
 
   async function handleDownload() {
     const token = getAccessToken()
-    const res = await fetch(api.downloadProfileWiki(), {
+    const res = await fetch(api.downloadWiki(), {
       credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-    if (res.status === 404) { setWikiMsg('Вики создаётся после первого синтеза — когда оба участника завершат коучинг'); return }
+    if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'profile-wiki.zip'
+    a.download = 'my-wiki.zip'
     a.click()
   }
 

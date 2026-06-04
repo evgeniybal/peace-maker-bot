@@ -10,15 +10,18 @@ Output ONLY the structured block below — no prose.
 
 Format:
 NODES
-{node_type}|{filename}|{title}|{comma_tags}|{confidence_0_to_1}|{self_contained_body_one_line}|{related_filenames_no_ext}
+{node_type}|{filename}|{title}|{comma_tags}|{confidence_0_to_1}|{self_contained_body_one_line}
 END_NODES
 
 node_type: theme | agreement | unresolved | milestone
 filename: lowercase-kebab-case.md
 body: one sentence that an LLM can read in isolation without needing other context
-related_filenames_no_ext: space-separated filenames (WITHOUT .md) of OTHER nodes in this batch
-  that are meaningfully connected — e.g. an unresolved issue that underlies a theme,
-  or a milestone that resulted from an agreement. Leave empty if no clear link.
+
+You may be given a catalog of EXISTING nodes (filename | type | title | body).
+If a new observation matches an existing node, REUSE its exact filename — this updates
+the node: write a merged body covering old and new evidence. Only invent a new filename
+for a genuinely new theme. An unresolved issue that got resolved becomes an agreement
+with a NEW filename (the old node stays).
 
 Extract 2–4 nodes. Agreements must have confidence 1.0 only if explicitly stated in the report.
 If nothing clear: output NODES\\nEND_NODES.
@@ -30,9 +33,12 @@ async def extract_project_nodes(
     name_a: str,
     name_b: str,
     round_number: int,
+    existing_catalog: str = "",
 ) -> list[WikiNode]:
     client = get_client()
+    catalog_part = f"EXISTING NODES:\n{existing_catalog}\n\n" if existing_catalog else ""
     prompt = (
+        f"{catalog_part}"
         f"Partners: {name_a} and {name_b}\n"
         f"Round: {round_number}\n"
         f"Shared mediation report:\n{shared_report}"
@@ -60,8 +66,6 @@ def _parse_nodes(text: str) -> list[WikiNode]:
         if len(parts) < 6:
             continue
         node_type, filename, title, tags_str, conf_str, body = parts[:6]
-        links_raw = parts[6].strip() if len(parts) >= 7 else ""
-        links = [l.strip() for l in links_raw.split() if l.strip()]
         try:
             confidence = float(conf_str.strip())
         except ValueError:
@@ -77,7 +81,6 @@ def _parse_nodes(text: str) -> list[WikiNode]:
             tags=[t.strip() for t in tags_str.split(",") if t.strip()],
             confidence=confidence,
             body=body.strip(),
-            links=links,
         ))
     return nodes
 

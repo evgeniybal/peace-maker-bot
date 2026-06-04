@@ -63,6 +63,32 @@ public class WikiController : ControllerBase
         if (sessions.Count == 0)
             return Ok(new { rebuilt = 0, message = "No completed sessions found." });
 
+        // Wipe before replay so stale nodes from the old pipeline don't survive.
+        // Only after confirming there are sessions to replay. The replay rewrites
+        // BOTH participants' nodes, so wipe every participant's user dir — not just
+        // the caller's — or the partner's wiki accumulates stale duplicates.
+        var userIds = sessions
+            .SelectMany(s => s.Participants)
+            .Where(p => p.UserId is not null)
+            .Select(p => p.UserId!.Value)
+            .Distinct()
+            .ToList();
+        foreach (var uid in userIds)
+        {
+            var userDir = Path.Combine(_wikiBasePath, "users", uid.ToString());
+            if (Directory.Exists(userDir))
+                Directory.Delete(userDir, recursive: true);
+        }
+        var relIds = sessions.Select(s => s.RelationshipId!.Value).Distinct().ToList();
+        foreach (var relId in relIds)
+        {
+            var projDir = Path.Combine(_wikiBasePath, "projects", relId.ToString());
+            if (Directory.Exists(projDir))
+                Directory.Delete(projDir, recursive: true);
+        }
+        _log.LogInformation("wiki rebuild: wiped {UserCount} user dir(s) and {ProjectCount} project dir(s)",
+            userIds.Count, relIds.Count);
+
         int rebuilt = 0;
         foreach (var session in sessions)
         {
@@ -119,6 +145,28 @@ public class WikiController : ControllerBase
         if (!Directory.Exists(projectDir))
             return NotFound(new { error = "No project wiki yet — complete a session first." });
         return ZipDirectory(projectDir, $"project-wiki-{rel.Id}.zip");
+    }
+
+    // GET /api/wiki/download — unified vault: my persona + our shared sessions.
+    [HttpGet("download")]
+    public async Task<IActionResult> DownloadUnifiedVault()
+    {
+        var personaDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        var hasPersona = Directory.Exists(personaDir);
+
+        string? sessionsDir = null;
+        var rel = await _relationships.GetActiveAsync(UserId);
+        if (rel is not null)
+        {
+            var dir = Path.Combine(_wikiBasePath, "projects", rel.Id.ToString());
+            if (Directory.Exists(dir)) sessionsDir = dir;
+        }
+
+        if (!hasPersona && sessionsDir is null)
+            return NotFound(new { error = "No wiki yet — complete a session first." });
+
+        var ms = WikiVaultBuilder.Build(hasPersona ? personaDir : null, sessionsDir);
+        return File(ms, "application/zip", "my-wiki.zip");
     }
 
     private FileResult ZipDirectory(string sourceDir, string zipName)

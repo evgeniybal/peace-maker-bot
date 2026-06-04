@@ -67,3 +67,83 @@ def test_read_all_returns_list(wiki, tmp_path):
 
 def test_read_all_empty_owner_returns_empty(wiki):
     assert wiki.read_all("user", "nonexistent") == []
+
+
+def test_list_catalog_returns_entries(wiki, tmp_path):
+    wiki.write(_make_node("user", "u1", "patterns", "pattern-avoidance.md",
+                          title="Avoidance", node_type="pattern", body="Withdraws under stress."))
+    wiki.write(_make_node("user", "u1", "needs", "need-safety.md",
+                          title="Safety", node_type="need", body="Needs predictability."))
+    catalog = wiki.list_catalog("user", "u1")
+    assert len(catalog) == 2
+    by_name = {e["filename_no_ext"]: e for e in catalog}
+    assert by_name["pattern-avoidance"]["node_type"] == "pattern"
+    assert by_name["pattern-avoidance"]["title"] == "Avoidance"
+    assert by_name["pattern-avoidance"]["body_line"] == "Withdraws under stress."
+    assert by_name["pattern-avoidance"]["folder"] == "patterns"
+
+
+def test_list_catalog_skips_archived(wiki):
+    wiki.write(_make_node("user", "u1", "patterns", "keep.md"))
+    wiki.write(_make_node("user", "u1", "archived", "old.md"))
+    names = [e["filename_no_ext"] for e in wiki.list_catalog("user", "u1")]
+    assert names == ["keep"]
+
+
+def test_list_catalog_empty_owner(wiki):
+    assert wiki.list_catalog("user", "nobody") == []
+
+
+def test_list_catalog_body_line_skips_links(wiki):
+    node = _make_node("user", "u1", "patterns", "linked.md",
+                      body="Real body.", links=["other-node"])
+    wiki.write(node)
+    entry = wiki.list_catalog("user", "u1")[0]
+    assert entry["body_line"] == "Real body."
+
+
+def test_format_catalog_renders_lines(wiki):
+    from wiki_writer import format_catalog
+    wiki.write(_make_node("user", "u1", "patterns", "p1.md",
+                          title="P One", node_type="pattern", body="Body one."))
+    text = format_catalog(wiki.list_catalog("user", "u1"))
+    assert text == "p1 | pattern | P One | Body one."
+
+
+def test_list_catalog_sanitizes_pipes(wiki):
+    wiki.write(_make_node("user", "u1", "patterns", "pipey.md",
+                          title="A | B", body="Has | pipe."))
+    entry = wiki.list_catalog("user", "u1")[0]
+    assert entry["title"] == "A / B"
+    assert entry["body_line"] == "Has / pipe."
+
+
+def test_update_links_appends_links(wiki, tmp_path):
+    wiki.write(_make_node("user", "u1", "patterns", "node.md", body="Stable body."))
+    assert wiki.update_links("user", "u1", "patterns", "node.md", ["need-safety", "round-01"])
+    content = (tmp_path / "users" / "u1" / "patterns" / "node.md").read_text()
+    assert "[[need-safety]] [[round-01]]" in content
+    assert "Stable body." in content
+    assert "first_seen:" in content
+
+
+def test_update_links_replaces_old_links(wiki, tmp_path):
+    wiki.write(_make_node("user", "u1", "patterns", "node.md",
+                          body="Body.", links=["old-target"]))
+    wiki.update_links("user", "u1", "patterns", "node.md", ["new-target"])
+    content = (tmp_path / "users" / "u1" / "patterns" / "node.md").read_text()
+    assert "old-target" not in content
+    assert "[[new-target]]" in content
+
+
+def test_update_links_empty_clears_links(wiki, tmp_path):
+    wiki.write(_make_node("user", "u1", "patterns", "node.md",
+                          body="Body.", links=["x"]))
+    wiki.update_links("user", "u1", "patterns", "node.md", [])
+    content = (tmp_path / "users" / "u1" / "patterns" / "node.md").read_text()
+    assert "[[" not in content
+    assert "Body." in content
+
+
+def test_update_links_missing_file_returns_false(wiki):
+    assert wiki.update_links("user", "u1", "patterns", "ghost.md", ["a"]) is False
