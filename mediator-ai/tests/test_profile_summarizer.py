@@ -41,3 +41,29 @@ def test_parse_nodes_skips_malformed_lines():
     nodes = _parse_nodes(text)
     assert len(nodes) == 1
     assert nodes[0].node_type == "pattern"
+
+
+@pytest.mark.asyncio
+async def test_extract_passes_existing_catalog_to_llm():
+    mock_choice = MagicMock()
+    mock_choice.message.content = "NODES\nEND_NODES"
+    mock_response = MagicMock()
+    mock_response.choices = [mock_choice]
+    create = AsyncMock(return_value=mock_response)
+
+    with patch("agents.profile_summarizer.get_client") as mock_client:
+        mock_client.return_value.chat.completions.create = create
+        await extract_profile_nodes(
+            display_name="Alex", personal_summary="Summary.", round_number=2,
+            existing_catalog="pattern-avoidance | pattern | Avoidance | Withdraws.",
+        )
+    user_msg = create.call_args.kwargs["messages"][1]["content"]
+    assert "EXISTING NODES:" in user_msg
+    assert "pattern-avoidance" in user_msg
+
+
+def test_parse_nodes_ignores_seventh_field():
+    text = "NODES\npattern|f.md|T|tag|0.7|Body.|stray-link\nEND_NODES"
+    nodes = _parse_nodes(text)
+    assert len(nodes) == 1
+    assert nodes[0].links == []
