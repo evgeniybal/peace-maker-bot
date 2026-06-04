@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { api } from '../api/client'
+import { api, getAccessToken } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
 const GENDERS = [
@@ -32,7 +32,11 @@ export function ProfilePage() {
   }
 
   async function handleDownload() {
-    const res = await fetch(api.downloadProfileWiki(), { credentials: 'include' })
+    const token = getAccessToken()
+    const res = await fetch(api.downloadProfileWiki(), {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
     if (res.status === 404) { setWikiMsg('Вики появится после завершения первой сессии'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useSignalR } from '../hooks/useSignalR'
 import { api } from '../api/client'
 import type { JointMsg } from '../api/client'
@@ -112,7 +113,13 @@ export default function JointChat({ token }: { token: string }) {
         <div className="text-slate-700 text-sm leading-relaxed border-t border-slate-100 pt-5">
           <Markdown>{agreementText}</Markdown>
         </div>
-        <div className="border-t border-slate-100 pt-4 space-y-2">
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <Link
+            to="/dashboard"
+            className="block w-full text-center bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl font-medium text-sm transition-all"
+          >
+            Вернуться в личный кабинет
+          </Link>
           <p className="text-slate-400 text-xs text-center">
             Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.
           </p>
