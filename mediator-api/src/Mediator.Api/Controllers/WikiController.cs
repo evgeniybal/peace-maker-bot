@@ -63,6 +63,20 @@ public class WikiController : ControllerBase
         if (sessions.Count == 0)
             return Ok(new { rebuilt = 0, message = "No completed sessions found." });
 
+        // Wipe before replay so stale nodes from the old pipeline don't survive.
+        // Only after confirming there are sessions to replay.
+        var ownUserDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        if (Directory.Exists(ownUserDir))
+            Directory.Delete(ownUserDir, recursive: true);
+        foreach (var relId in sessions.Select(s => s.RelationshipId!.Value).Distinct())
+        {
+            var projDir = Path.Combine(_wikiBasePath, "projects", relId.ToString());
+            if (Directory.Exists(projDir))
+                Directory.Delete(projDir, recursive: true);
+        }
+        _log.LogInformation("wiki rebuild: wiped user {UserId} and {Count} project dir(s)",
+            UserId, sessions.Select(s => s.RelationshipId).Distinct().Count());
+
         int rebuilt = 0;
         foreach (var session in sessions)
         {
