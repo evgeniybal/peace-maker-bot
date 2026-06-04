@@ -60,9 +60,9 @@ export function ProjectPage() {
     setWikiMsg('')
     try {
       const data = await api.rebuildWiki()
-      setWikiMsg(data.rebuilt === 0
+      setWikiMsg(!data.started
         ? 'Нет завершённых сессий для восстановления'
-        : `Вики восстановлена (${data.rebuilt} сессий)`)
+        : `Перестройка запущена (${data.total} сессий) — займёт несколько минут. Вики обновится автоматически.`)
     } catch {
       setWikiMsg('Ошибка при восстановлении')
     } finally {

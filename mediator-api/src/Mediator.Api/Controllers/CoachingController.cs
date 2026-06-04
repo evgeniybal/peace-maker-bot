@@ -1,3 +1,4 @@
+using Hangfire;
 using System.Text.Json;
 using Mediator.Api.Hubs;
 using Mediator.Api.Services;
@@ -13,14 +14,14 @@ public class CoachingController : ControllerBase
     private readonly IAiGatewayService _ai;
     private readonly IEncryptionService _enc;
     private readonly IHubContext<SessionHub> _hub;
-    private readonly IServiceScopeFactory _scopes;
+    private readonly IBackgroundJobClient _jobs;
     private readonly ILogger<CoachingController> _log;
 
     public CoachingController(ISessionService sessions, IAiGatewayService ai,
-        IEncryptionService enc, IHubContext<SessionHub> hub, IServiceScopeFactory scopes,
+        IEncryptionService enc, IHubContext<SessionHub> hub, IBackgroundJobClient jobs,
         ILogger<CoachingController> log)
     {
-        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub; _scopes = scopes; _log = log;
+        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub; _jobs = jobs; _log = log;
     }
 
     [HttpPost("{token}/message")]
@@ -94,7 +95,7 @@ public class CoachingController : ControllerBase
                     .SendAsync("SynthesisStarted");
 
             var sessionId = p.SessionId;
-            _ = Task.Run(() => RunSynthesisAsync(sessionId, _scopes, _hub));
+            _jobs.Enqueue<BackgroundJobs>(j => j.RunSynthesisAsync(sessionId, null));
         }
 
         return Ok(new { bothReady });
@@ -120,100 +121,10 @@ public class CoachingController : ControllerBase
             await _hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisStarted");
 
         var sessionId = p.SessionId;
-        _ = Task.Run(() => RunSynthesisAsync(sessionId, _scopes, _hub));
+        _jobs.Enqueue<BackgroundJobs>(j => j.RunSynthesisAsync(sessionId, null));
         return Ok(new { retrying = true });
     }
 
-    private static async Task RunSynthesisAsync(
-        Guid sessionId, IServiceScopeFactory scopes, IHubContext<SessionHub> hub)
-    {
-        using var scope = scopes.CreateScope();
-        var sp = scope.ServiceProvider;
-        var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("Synthesis");
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        try
-        {
-            var sessions = sp.GetRequiredService<ISessionService>();
-            var ai = sp.GetRequiredService<IAiGatewayService>();
-            var enc = sp.GetRequiredService<IEncryptionService>();
-
-            log.LogInformation("synthesis START for session {SessionId}", sessionId);
-            var session = await sessions.GetSessionWithParticipantsAsync(sessionId);
-            // Sort by Token for deterministic A/B assignment regardless of EF load order
-            var parts = session.Participants.OrderBy(p => p.Token).ToList();
-
-            if (parts[0].CoachingDialogEncrypted is null || parts[1].CoachingDialogEncrypted is null)
-            {
-                log.LogError("synthesis ABORTED for session {SessionId}: missing dialog data", sessionId);
-                foreach (var participant in session.Participants)
-                    await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");
-                return;
-            }
-
-            var tokenA = parts[0].Token;
-            var tokenB = parts[1].Token;
-            var nameA = parts[0].DisplayName;
-            var nameB = parts[1].DisplayName;
-            var dialogA = JsonSerializer.Deserialize<List<object>>(
-                enc.Decrypt(parts[0].CoachingDialogEncrypted!))!;
-            var dialogB = JsonSerializer.Deserialize<List<object>>(
-                enc.Decrypt(parts[1].CoachingDialogEncrypted!))!;
-
-            log.LogInformation("synthesis calling AI for session {SessionId} (A={A} msgs, B={B} msgs)",
-                sessionId, dialogA.Count, dialogB.Count);
-            var result = await ai.SynthesizeAsync(dialogA, dialogB, nameA, nameB);
-
-            if (string.IsNullOrEmpty(result.ReportA) || string.IsNullOrEmpty(result.ReportB) || string.IsNullOrEmpty(result.SharedReport))
-                throw new InvalidOperationException("Synthesis returned empty reports");
-
-            await sessions.SaveReportsAsync(sessionId,
-                tokenA, enc.Encrypt(result.ReportA),
-                tokenB, enc.Encrypt(result.ReportB),
-                enc.Encrypt(result.SharedReport),
-                result.CommonThemesJson);
-
-            // Fire-and-forget wiki update — best-effort, does not block synthesis flow
-            if (session.RelationshipId.HasValue &&
-                parts[0].UserId.HasValue && parts[1].UserId.HasValue)
-            {
-                var wikiRelId = session.RelationshipId.Value;
-                var wikiRound = session.RoundNumber;
-                var wikiParts = new[]
-                {
-                    (parts[0].UserId.Value, parts[0].DisplayName, result.ReportA),
-                    (parts[1].UserId.Value, parts[1].DisplayName, result.ReportB),
-                };
-                _ = ai.UpdateSessionWikiAsync(wikiRelId, wikiRound, wikiParts, result.SharedReport, nameA, nameB)
-                    .ContinueWith(t => log.LogError(t.Exception,
-                        "wiki update FAILED for session {SessionId} rel={RelId}",
-                        sessionId, wikiRelId),
-                        TaskContinuationOptions.OnlyOnFaulted);
-            }
-
-            log.LogInformation("synthesis DONE for session {SessionId} in {Sec:0.0}s — reports saved",
-                sessionId, sw.Elapsed.TotalSeconds);
-            foreach (var participant in session.Participants)
-                await hub.Clients.Group(participant.Token.ToString()).SendAsync("ReportsReady");
-        }
-        catch (Exception ex)
-        {
-            log.LogError(ex, "synthesis FAILED for session {SessionId} after {Sec:0.0}s",
-                sessionId, sw.Elapsed.TotalSeconds);
-            try
-            {
-                using var errScope = scopes.CreateScope();
-                var errSessions = errScope.ServiceProvider.GetRequiredService<ISessionService>();
-                await errSessions.MarkFailedAsync(sessionId);
-                var errSession = await errSessions.GetSessionWithParticipantsAsync(sessionId);
-                foreach (var participant in errSession.Participants)
-                    await hub.Clients.Group(participant.Token.ToString()).SendAsync("SynthesisFailed");
-            }
-            catch (Exception notifyEx)
-            {
-                log.LogError(notifyEx, "synthesis failure-notification error for session {SessionId}", sessionId);
-            }
-        }
-    }
 }
 
 public record CoachMessageRequest(List<object> Dialog);
