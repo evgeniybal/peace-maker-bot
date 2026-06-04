@@ -60,7 +60,9 @@ async def link_user_wiki(
     try:
         response = await client.chat.completions.create(
             model=MODEL,
-            max_tokens=1500,
+            # Reasoning model (deepseek-v4-pro) thinks ~4000 tokens before
+            # emitting content; a small budget returns EMPTY content.
+            max_tokens=5000,
             temperature=0.2,
             messages=[
                 {"role": "system", "content": USER_SYSTEM},
@@ -70,7 +72,11 @@ async def link_user_wiki(
     except Exception:
         log.exception("user linker LLM call failed")
         return "", {}
-    return parse_linker_output(response.choices[0].message.content or "", "PERSONA")
+    text = response.choices[0].message.content or ""
+    if not text:
+        log.warning("user linker: empty LLM content (finish_reason=%s)",
+                    response.choices[0].finish_reason)
+    return parse_linker_output(text, "PERSONA")
 
 
 async def link_project_wiki(
@@ -85,7 +91,9 @@ async def link_project_wiki(
     try:
         response = await client.chat.completions.create(
             model=MODEL,
-            max_tokens=1500,
+            # Reasoning model (deepseek-v4-pro) thinks ~4000 tokens before
+            # emitting content; a small budget returns EMPTY content.
+            max_tokens=5000,
             temperature=0.2,
             messages=[
                 {"role": "system", "content": PROJECT_SYSTEM},
@@ -95,7 +103,11 @@ async def link_project_wiki(
     except Exception:
         log.exception("project linker LLM call failed")
         return "", {}
-    return parse_linker_output(response.choices[0].message.content or "", "ROUND")
+    text = response.choices[0].message.content or ""
+    if not text:
+        log.warning("project linker: empty LLM content (finish_reason=%s)",
+                    response.choices[0].finish_reason)
+    return parse_linker_output(text, "ROUND")
 
 
 def parse_linker_output(text: str, hub_tag: str) -> tuple[str, dict[str, list[str]]]:
