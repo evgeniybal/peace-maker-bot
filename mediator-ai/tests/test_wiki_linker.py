@@ -93,3 +93,27 @@ async def test_link_project_wiki_calls_llm():
         )
     assert "Раунд 1" in body
     assert "round-01" in links
+
+
+@pytest.mark.asyncio
+async def test_link_user_wiki_llm_failure_returns_empty():
+    with patch("agents.wiki_linker.get_client") as mock_client:
+        mock_client.return_value.chat.completions.create = AsyncMock(
+            side_effect=RuntimeError("api down"))
+        body, links = await link_user_wiki(catalog_text="x | t | T | B", round_filenames=[])
+    assert body == ""
+    assert links == {}
+
+
+@pytest.mark.asyncio
+async def test_link_project_wiki_llm_failure_returns_empty():
+    with patch("agents.wiki_linker.get_client") as mock_client:
+        mock_client.return_value.chat.completions.create = AsyncMock(
+            side_effect=RuntimeError("api down"))
+        body, links = await link_project_wiki(catalog_text="x | t | T | B", round_number=1)
+    assert body == ""
+    assert links == {}
+
+
+def test_validate_links_dedupes_targets():
+    assert validate_links({"a": ["b", "b", "c"]}, {"a", "b", "c"}) == {"a": ["b", "c"]}

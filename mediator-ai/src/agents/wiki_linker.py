@@ -44,7 +44,7 @@ Rules for LINKS:
 - One line per catalog node with at least one meaningful connection.
 - The current round note (round-NN) must link to the nodes that emerged or evolved this round.
 - Agreements may link to the unresolved issues they address; themes to related themes.
-- Use ONLY filenames from the catalog. Never invent filenames.
+- Use ONLY filenames from the catalog or the current round note filename. Never invent filenames.
 """
 
 
@@ -57,15 +57,19 @@ async def link_user_wiki(
         f"CATALOG:\n{catalog_text}\n\n"
         f"ROUND NOTES: {' '.join(round_filenames) if round_filenames else '(none)'}"
     )
-    response = await client.chat.completions.create(
-        model=MODEL,
-        max_tokens=1500,
-        temperature=0.2,
-        messages=[
-            {"role": "system", "content": USER_SYSTEM},
-            {"role": "user", "content": prompt},
-        ],
-    )
+    try:
+        response = await client.chat.completions.create(
+            model=MODEL,
+            max_tokens=1500,
+            temperature=0.2,
+            messages=[
+                {"role": "system", "content": USER_SYSTEM},
+                {"role": "user", "content": prompt},
+            ],
+        )
+    except Exception:
+        log.exception("user linker LLM call failed")
+        return "", {}
     return parse_linker_output(response.choices[0].message.content or "", "PERSONA")
 
 
@@ -78,15 +82,19 @@ async def link_project_wiki(
         f"CATALOG:\n{catalog_text}\n\n"
         f"CURRENT ROUND: {round_number} (round note filename: round-{round_number:02d})"
     )
-    response = await client.chat.completions.create(
-        model=MODEL,
-        max_tokens=1500,
-        temperature=0.2,
-        messages=[
-            {"role": "system", "content": PROJECT_SYSTEM},
-            {"role": "user", "content": prompt},
-        ],
-    )
+    try:
+        response = await client.chat.completions.create(
+            model=MODEL,
+            max_tokens=1500,
+            temperature=0.2,
+            messages=[
+                {"role": "system", "content": PROJECT_SYSTEM},
+                {"role": "user", "content": prompt},
+            ],
+        )
+    except Exception:
+        log.exception("project linker LLM call failed")
+        return "", {}
     return parse_linker_output(response.choices[0].message.content or "", "ROUND")
 
 
@@ -115,7 +123,7 @@ def validate_links(
         if source not in valid_targets:
             log.warning("linker: dropping unknown source %r", source)
             continue
-        kept = [t for t in targets if t in valid_targets and t != source]
+        kept = list(dict.fromkeys(t for t in targets if t in valid_targets and t != source))
         dropped = set(targets) - set(kept)
         if dropped:
             log.warning("linker: dropping invalid targets %s from %r", dropped, source)
