@@ -122,7 +122,7 @@ class WikiWriter:
             lines.pop()
         content = "\n".join(lines) + "\n"
         if links:
-            content += " ".join(f"[[{l}]]" for l in links) + "\n"
+            content += " ".join(f"[[{link}]]" for link in links) + "\n"
         path.write_text(content, encoding="utf-8")
         return True
 
