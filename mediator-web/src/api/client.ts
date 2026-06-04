@@ -127,6 +127,10 @@ export const api = {
       body: JSON.stringify({ name, gender }),
     }),
 
+  // Sessions list
+  listSessions: () =>
+    req<{ sessionId: string; roundNumber: number; status: string; createdAt: string }[]>('/api/sessions'),
+
   // Wiki
   downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
   downloadProjectWiki: () => `${BASE}/api/wiki/project/download`,

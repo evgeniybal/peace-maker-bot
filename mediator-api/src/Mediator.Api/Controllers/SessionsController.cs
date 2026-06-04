@@ -5,6 +5,7 @@ using Mediator.Api.Models;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mediator.Api.Controllers;
 
@@ -18,6 +19,26 @@ public class SessionsController : ControllerBase
     public SessionsController(ISessionService sessions, IRelationshipService relationships, AppDbContext db)
     {
         _sessions = sessions; _relationships = relationships; _db = db;
+    }
+
+    // GET /api/sessions — all sessions where the current user is a participant
+    [HttpGet, Authorize]
+    public async Task<IActionResult> List()
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub")!);
+        var sessions = await _db.Participants
+            .Where(p => p.UserId == userId && p.Session.RelationshipId != null)
+            .Select(p => new
+            {
+                sessionId = p.SessionId,
+                roundNumber = p.Session.RoundNumber,
+                status = p.Session.Status.ToString(),
+                createdAt = p.Session.CreatedAt,
+            })
+            .OrderByDescending(s => s.roundNumber)
+            .ToListAsync();
+        return Ok(sessions);
     }
 
     [HttpPost("anonymous")]

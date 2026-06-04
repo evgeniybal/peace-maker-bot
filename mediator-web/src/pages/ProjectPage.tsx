@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, getAccessToken } from '../api/client'
+import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
 interface SessionSummary {
@@ -10,28 +10,19 @@ interface SessionSummary {
 }
 
 async function loadSessions(): Promise<SessionSummary[]> {
-  const rel = await api.getActiveRelationship()
-  if (!rel) return []
   try {
-    const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
-    const token = getAccessToken()
-    const res = await fetch(`${BASE}/api/sessions?relationshipId=${rel.relationshipId}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      credentials: 'include',
-    })
-    if (!res.ok) return []
-    return res.json()
+    return await api.listSessions()
   } catch {
     return []
   }
 }
 
 const statusLabel: Record<string, string> = {
-  Active: 'В процессе',
-  SynthesisReady: 'Завершён',
+  Waiting: 'Коучинг',
+  Synthesizing: 'Синтез...',
+  ReportsReady: 'Отчёты готовы',
+  JointSession: 'Совместная сессия',
+  Agreed: 'Завершён',
   Failed: 'Ошибка',
 }
 
