@@ -176,18 +176,18 @@ public class CoachingController : ControllerBase
             if (session.RelationshipId.HasValue &&
                 parts[0].UserId.HasValue && parts[1].UserId.HasValue)
             {
-                _ = ai.UpdateSessionWikiAsync(
-                    session.RelationshipId.Value,
-                    session.RoundNumber,
-                    new[]
-                    {
-                        (parts[0].UserId.Value, parts[0].DisplayName, result.ReportA),
-                        (parts[1].UserId.Value, parts[1].DisplayName, result.ReportB),
-                    },
-                    result.SharedReport,
-                    nameA,
-                    nameB
-                );
+                var wikiRelId = session.RelationshipId.Value;
+                var wikiRound = session.RoundNumber;
+                var wikiParts = new[]
+                {
+                    (parts[0].UserId.Value, parts[0].DisplayName, result.ReportA),
+                    (parts[1].UserId.Value, parts[1].DisplayName, result.ReportB),
+                };
+                _ = ai.UpdateSessionWikiAsync(wikiRelId, wikiRound, wikiParts, result.SharedReport, nameA, nameB)
+                    .ContinueWith(t => log.LogError(t.Exception,
+                        "wiki update FAILED for session {SessionId} rel={RelId}",
+                        sessionId, wikiRelId),
+                        TaskContinuationOptions.OnlyOnFaulted);
             }
 
             log.LogInformation("synthesis DONE for session {SessionId} in {Sec:0.0}s — reports saved",

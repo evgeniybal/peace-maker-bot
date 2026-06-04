@@ -37,7 +37,7 @@ export function ProfilePage() {
       credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-    if (res.status === 404) { setWikiMsg('Вики появится после завершения первой сессии'); return }
+    if (res.status === 404) { setWikiMsg('Вики создаётся после первого синтеза — когда оба участника завершат коучинг'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
     const a = document.createElement('a')
