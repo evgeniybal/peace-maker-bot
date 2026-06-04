@@ -130,6 +130,7 @@ export const api = {
   // Wiki
   downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
   downloadProjectWiki: () => `${BASE}/api/wiki/project/download`,
+  rebuildWiki: () => req<{ rebuilt: number; total?: number; message?: string }>('/api/wiki/rebuild', { method: 'POST' }),
 }
 
 export interface JointMsg {

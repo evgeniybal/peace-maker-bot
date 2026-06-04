@@ -14,6 +14,7 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [wikiMsg, setWikiMsg] = useState('')
+  const [rebuilding, setRebuilding] = useState(false)
 
   useEffect(() => {
     api.getProfile().then(p => {
@@ -29,6 +30,21 @@ export function ProfilePage() {
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
+  }
+
+  async function handleRebuild() {
+    setRebuilding(true)
+    setWikiMsg('')
+    try {
+      const data = await api.rebuildWiki()
+      setWikiMsg(data.rebuilt === 0
+        ? 'Нет завершённых сессий для восстановления'
+        : `Вики восстановлена (${data.rebuilt} сессий)`)
+    } catch {
+      setWikiMsg('Ошибка при восстановлении')
+    } finally {
+      setRebuilding(false)
+    }
   }
 
   async function handleDownload() {
@@ -118,6 +134,13 @@ export function ProfilePage() {
             className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all"
           >
             Скачать вики (Obsidian)
+          </button>
+          <button
+            onClick={handleRebuild}
+            disabled={rebuilding}
+            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-500 py-2.5 rounded-2xl font-medium text-xs transition-all disabled:opacity-50"
+          >
+            {rebuilding ? 'Восстанавливаем…' : 'Пересоздать вики из базы'}
           </button>
           {wikiMsg && <p className="text-sm text-slate-400 text-center">{wikiMsg}</p>}
         </div>

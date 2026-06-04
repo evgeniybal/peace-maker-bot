@@ -1,8 +1,12 @@
 using System.IO.Compression;
 using System.Security.Claims;
+using System.Text.Json;
+using Mediator.Api.Data;
+using Mediator.Api.Models;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mediator.Api.Controllers;
 
@@ -10,12 +14,21 @@ namespace Mediator.Api.Controllers;
 public class WikiController : ControllerBase
 {
     private readonly IRelationshipService _relationships;
+    private readonly IAiGatewayService _ai;
+    private readonly IEncryptionService _enc;
+    private readonly AppDbContext _db;
     private readonly string _wikiBasePath;
+    private readonly ILogger<WikiController> _log;
 
-    public WikiController(IRelationshipService relationships, IConfiguration config)
+    public WikiController(IRelationshipService relationships, IAiGatewayService ai,
+        IEncryptionService enc, AppDbContext db, IConfiguration config, ILogger<WikiController> log)
     {
         _relationships = relationships;
+        _ai = ai;
+        _enc = enc;
+        _db = db;
         _wikiBasePath = config["WikiBasePath"] ?? "/data/wikis";
+        _log = log;
     }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -28,6 +41,74 @@ public class WikiController : ControllerBase
         if (!Directory.Exists(userDir))
             return NotFound(new { error = "No wiki found for this user yet." });
         return ZipDirectory(userDir, $"profile-wiki-{UserId}.zip");
+    }
+
+    // POST /api/wiki/rebuild — re-generates wiki from all completed sessions in the DB.
+    // Idempotent: safe to call multiple times.
+    [HttpPost("rebuild")]
+    public async Task<IActionResult> Rebuild()
+    {
+        var rel = await _relationships.GetActiveAsync(UserId);
+        if (rel is null) return NotFound(new { error = "No active relationship." });
+
+        var sessions = await _db.Sessions
+            .Include(s => s.Participants).ThenInclude(p => p.User)
+            .Include(s => s.SharedOutput)
+            .Where(s => s.RelationshipId == rel.Id &&
+                        (s.Status == SessionStatus.ReportsReady ||
+                         s.Status == SessionStatus.JointSession ||
+                         s.Status == SessionStatus.Agreed))
+            .OrderBy(s => s.RoundNumber)
+            .ToListAsync();
+
+        if (sessions.Count == 0)
+            return Ok(new { rebuilt = 0, message = "No completed sessions found." });
+
+        int rebuilt = 0;
+        foreach (var session in sessions)
+        {
+            var parts = session.Participants.OrderBy(p => p.Token).ToList();
+            if (parts.Count < 2) continue;
+
+            var sharedOutput = session.SharedOutput;
+            if (sharedOutput is null) continue;
+
+            try
+            {
+                var encA = parts[0].PersonalReportEncrypted;
+                var encB = parts[1].PersonalReportEncrypted;
+                var reportA = encA is not null ? _enc.Decrypt(encA) : string.Empty;
+                var reportB = encB is not null ? _enc.Decrypt(encB) : string.Empty;
+                var sharedReport = _enc.Decrypt(sharedOutput.SharedReportEncrypted);
+
+                if (string.IsNullOrWhiteSpace(reportA) || string.IsNullOrWhiteSpace(sharedReport))
+                    continue;
+
+                var nameA = parts[0].DisplayName;
+                var nameB = parts[1].DisplayName;
+
+                await _ai.UpdateSessionWikiAsync(
+                    rel.Id,
+                    session.RoundNumber,
+                    new[]
+                    {
+                        (parts[0].UserId ?? Guid.Empty, nameA, reportA),
+                        (parts[1].UserId ?? Guid.Empty, nameB, reportB),
+                    },
+                    sharedReport,
+                    nameA,
+                    nameB);
+
+                rebuilt++;
+                _log.LogInformation("wiki rebuild: session {SessionId} round {Round} OK", session.Id, session.RoundNumber);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "wiki rebuild: session {SessionId} round {Round} FAILED", session.Id, session.RoundNumber);
+            }
+        }
+
+        return Ok(new { rebuilt, total = sessions.Count });
     }
 
     [HttpGet("project/download")]
