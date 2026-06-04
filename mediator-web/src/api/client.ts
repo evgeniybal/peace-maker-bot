@@ -132,8 +132,7 @@ export const api = {
     req<{ sessionId: string; roundNumber: number; status: string; createdAt: string }[]>('/api/sessions'),
 
   // Wiki
-  downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
-  downloadProjectWiki: () => `${BASE}/api/wiki/project/download`,
+  downloadWiki: () => `${BASE}/api/wiki/download`,
   rebuildWiki: () => req<{ rebuilt: number; total?: number; message?: string }>('/api/wiki/rebuild', { method: 'POST' }),
 }
 
