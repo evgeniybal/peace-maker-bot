@@ -121,6 +121,28 @@ public class WikiController : ControllerBase
         return ZipDirectory(projectDir, $"project-wiki-{rel.Id}.zip");
     }
 
+    // GET /api/wiki/download — unified vault: my persona + our shared sessions.
+    [HttpGet("download")]
+    public async Task<IActionResult> DownloadUnifiedVault()
+    {
+        var personaDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        var hasPersona = Directory.Exists(personaDir);
+
+        string? sessionsDir = null;
+        var rel = await _relationships.GetActiveAsync(UserId);
+        if (rel is not null)
+        {
+            var dir = Path.Combine(_wikiBasePath, "projects", rel.Id.ToString());
+            if (Directory.Exists(dir)) sessionsDir = dir;
+        }
+
+        if (!hasPersona && sessionsDir is null)
+            return NotFound(new { error = "No wiki yet — complete a session first." });
+
+        var ms = WikiVaultBuilder.Build(hasPersona ? personaDir : null, sessionsDir);
+        return File(ms, "application/zip", "my-wiki.zip");
+    }
+
     private FileResult ZipDirectory(string sourceDir, string zipName)
     {
         var ms = new MemoryStream();
