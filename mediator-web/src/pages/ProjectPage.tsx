@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api/client'
+import { api, getAccessToken } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
 interface SessionSummary {
@@ -11,7 +11,11 @@ interface SessionSummary {
 
 async function loadSessions(): Promise<SessionSummary[]> {
   try {
-    return await api.listSessions()
+    const all = await api.listSessions()
+    // Exclude sessions stuck at Waiting — they never produced content
+    // (duplicates from old page-reload bug, or abandoned sessions).
+    // Active in-progress session is shown on the dashboard instead.
+    return all.filter(s => s.status !== 'Waiting' && s.status !== 'Synthesizing')
   } catch {
     return []
   }
@@ -30,24 +34,40 @@ export function ProjectPage() {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [wikiMsg, setWikiMsg] = useState('')
+  const [rebuilding, setRebuilding] = useState(false)
 
   useEffect(() => {
     loadSessions().then(s => { setSessions(s); setLoading(false) })
   }, [])
 
   async function handleDownload() {
-    const url = api.downloadProjectWiki()
-    const res = await fetch(url, { credentials: 'include' })
-    if (res.status === 404) {
-      setWikiMsg('Вики появится после завершения первой сессии')
-      return
-    }
+    const token = getAccessToken()
+    const res = await fetch(api.downloadProjectWiki(), {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (res.status === 404) { setWikiMsg('Вики создаётся после первого синтеза'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = 'project-wiki.zip'
     a.click()
+  }
+
+  async function handleRebuild() {
+    setRebuilding(true)
+    setWikiMsg('')
+    try {
+      const data = await api.rebuildWiki()
+      setWikiMsg(data.rebuilt === 0
+        ? 'Нет завершённых сессий для восстановления'
+        : `Вики восстановлена (${data.rebuilt} сессий)`)
+    } catch {
+      setWikiMsg('Ошибка при восстановлении')
+    } finally {
+      setRebuilding(false)
+    }
   }
 
   return (
@@ -58,14 +78,23 @@ export function ProjectPage() {
             <h1 className="text-2xl font-bold text-slate-800">История проекта</h1>
             <p className="text-slate-500 text-sm mt-1">Все раунды медиации</p>
           </div>
-          <div className="text-right">
-          <button
-            onClick={handleDownload}
-            className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-xl transition-all"
-          >
-            Скачать вики
-          </button>
-          {wikiMsg && <p className="text-xs text-slate-400 mt-1">{wikiMsg}</p>}
+          <div className="text-right space-y-1">
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={handleRebuild}
+                disabled={rebuilding}
+                className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-400 px-3 py-2 rounded-xl transition-all disabled:opacity-50"
+              >
+                {rebuilding ? '...' : 'Пересоздать вики'}
+              </button>
+              <button
+                onClick={handleDownload}
+                className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-xl transition-all"
+              >
+                Скачать вики
+              </button>
+            </div>
+            {wikiMsg && <p className="text-xs text-slate-400 mt-1">{wikiMsg}</p>}
           </div>
         </div>
 
