@@ -27,6 +27,8 @@ export function useWiki(contactId: string) {
   const wasRebuilding = useRef(false)
 
   useEffect(() => {
+    setWikiMsg('')
+    wasRebuilding.current = false
     api.wikiStatus(contactId)
       .then(s => {
         setHasWiki(s.hasWiki)
@@ -86,10 +88,12 @@ export function useWiki(contactId: string) {
     if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
+    a.href = url
     a.download = 'pair-wiki.zip'
     a.click()
+    URL.revokeObjectURL(url)
   }
 
   return { wikiMsg, rebuilding, hasWiki, handleRebuild, handleDownload }

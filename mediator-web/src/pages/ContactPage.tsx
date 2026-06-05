@@ -106,10 +106,14 @@ export function ContactPage() {
   const [newTopic, setNewTopic] = useState('')
   const [showTopicInput, setShowTopicInput] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [actionMsg, setActionMsg] = useState('')
   const navigate = useNavigate()
   const { wikiMsg, rebuilding, hasWiki, handleRebuild, handleDownload } = useWiki(id!)
 
-  function refresh() { api.getContact(id!).then(setContact) }
+  function refresh() {
+    setActionMsg('')
+    api.getContact(id!).then(setContact)
+  }
   useEffect(refresh, [id])
 
   async function handleCreateSession() {
@@ -126,12 +130,19 @@ export function ContactPage() {
     try {
       const { myToken } = await api.createNextRound(sessionId)
       navigate(`/round/${myToken}`)
-    } catch { refresh() } finally { setBusy(false) }
+    } catch {
+      setActionMsg('Не удалось начать раунд — обновляю состояние')
+      refresh()
+    } finally { setBusy(false) }
   }
 
   async function handleResolve(sessionId: string) {
     if (!window.confirm('Отметить тему решённой? Новые раунды по ней будут недоступны.')) return
-    await api.resolveSession(sessionId).catch(() => undefined)
+    try {
+      await api.resolveSession(sessionId)
+    } catch {
+      setActionMsg('Не удалось отметить тему решённой — обновляю состояние')
+    }
     refresh()
   }
 
@@ -200,6 +211,8 @@ export function ContactPage() {
             <p className="text-slate-500 text-sm">Сессий пока не было. Начните первую — выберите тему, которую хотите обсудить с {name}.</p>
           </div>
         )}
+
+        {actionMsg && <p className="text-sm text-slate-500">{actionMsg}</p>}
 
         <div className="space-y-3">
           {contact.sessions.map(s => (

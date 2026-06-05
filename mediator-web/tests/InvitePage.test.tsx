@@ -69,4 +69,15 @@ describe('InvitePage', () => {
     renderInviteAt('/invite/tok-missing')
     await waitFor(() => expect(screen.getByText(/Приглашение не найдено/i)).toBeInTheDocument())
   })
+
+  it('shows invite_self error after clicking Подтвердить', async () => {
+    mocked.getInviteInfo.mockResolvedValue({ inviterName: 'Анна' })
+    mocked.acceptInvite.mockRejectedValue(new Error('invite_self'))
+    renderInviteAt('/invite/tok-self')
+    await waitFor(() => expect(screen.getByRole('button', { name: /подтвердить/i })).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: /подтвердить/i }))
+    await waitFor(() =>
+      expect(screen.getByText(/Это ваша собственная ссылка — её нужно передать другому человеку\./i)).toBeInTheDocument()
+    )
+  })
 })

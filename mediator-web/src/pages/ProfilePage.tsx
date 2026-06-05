@@ -40,10 +40,12 @@ export function ProfilePage() {
     if (res.status === 404) { setDownloadMsg('Персональная вики появится после первой сессии'); return }
     if (!res.ok) { setDownloadMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
+    a.href = url
     a.download = 'my-persona-wiki.zip'
     a.click()
+    URL.revokeObjectURL(url)
     setDownloadMsg('')
   }
 
