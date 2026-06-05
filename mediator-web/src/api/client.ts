@@ -86,6 +86,24 @@ export interface ContactDetail {
   sessions: SessionSummary[]
 }
 
+export interface WikiGraphNode {
+  id: string
+  title: string
+  type: string
+  group: string
+  content: string
+}
+
+export interface WikiGraphLink {
+  source: string
+  target: string
+}
+
+export interface WikiGraph {
+  nodes: WikiGraphNode[]
+  links: WikiGraphLink[]
+}
+
 export const api = {
   // Auth
   requestMagicLink: (email: string, redirect?: string) =>
@@ -201,7 +219,10 @@ export const api = {
     message?: string
     alreadyRunning?: boolean
   }>('/api/wiki/rebuild', { method: 'POST' }),
+  getContactWikiGraph: (contactId: string) =>
+    req<WikiGraph>(`/api/contacts/${contactId}/wiki/graph`),
 
   // Profile wiki (persona-only download)
   downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
+  getProfileWikiGraph: () => req<WikiGraph>('/api/wiki/profile/graph'),
 }

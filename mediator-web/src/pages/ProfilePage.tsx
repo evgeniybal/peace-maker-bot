@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { api, getAccessToken } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 
@@ -116,12 +117,20 @@ export function ProfilePage() {
               <p className="text-slate-500 dark:text-slate-400 text-sm">Ваш личный профиль, обновляется после каждой сессии</p>
             </div>
           </div>
-          <button
-            onClick={handleDownloadPersona}
-            className="w-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-3 rounded-2xl font-medium text-sm transition-all"
-          >
-            Скачать персональную вики (Obsidian)
-          </button>
+<div className="flex gap-2">
+            <Link
+              to="/profile/wiki"
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium text-sm transition-all text-center"
+            >
+              Просмотр графа
+            </Link>
+            <button
+              onClick={handleDownloadPersona}
+              className="flex-1 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-3 rounded-2xl font-medium text-sm transition-all"
+            >
+              Скачать (Obsidian)
+            </button>
+          </div>
           {downloadMsg && <p className="text-sm text-slate-400 text-center">{downloadMsg}</p>}
           <p className="text-xs text-slate-400">Вики для пары доступна на странице каждого контакта.</p>
         </div>

@@ -13,6 +13,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ContactsPage } from './pages/ContactsPage'
 import { ContactPage } from './pages/ContactPage'
 import { RoundResults } from './pages/RoundResults'
+import { WikiGraphPage } from './pages/WikiGraphPage'
 import CreateSession from './pages/CreateSession'
 
 function RoundPage() {
@@ -62,6 +63,8 @@ export default function App() {
               <Route path="/" element={<RequireAuth><ContactsPage /></RequireAuth>} />
               <Route path="/contacts/:id" element={<RequireAuth><ContactPage /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+              <Route path="/profile/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
+              <Route path="/contacts/:id/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
               <Route path="/start" element={<CreateSession />} />
 
               {/* Aliases */}
