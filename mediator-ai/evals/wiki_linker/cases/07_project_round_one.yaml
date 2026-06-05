@@ -1,0 +1,9 @@
+mode: project
+description: "раунд 1: почти пустой каталог, hub обязан появиться"
+catalog:
+  - {filename_no_ext: тема-уборка, node_type: theme,
+     title: Уборка, body_line: "Распределение домашних обязанностей вызывает споры."}
+  - {filename_no_ext: уборка-раунд-01, node_type: round,
+     title: Раунд 1, body_line: "Первый раунд: обе стороны назвали болевые точки."}
+round_number: 1
+round_filename: уборка-раунд-01

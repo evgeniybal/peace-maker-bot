@@ -1,0 +1,21 @@
+mode: project
+description: "раунд 3: развитый каталог, соглашение должно связаться с нерешённым вопросом"
+catalog:
+  - {filename_no_ext: тема-уборка, node_type: theme,
+     title: Уборка, body_line: "Распределение домашних обязанностей."}
+  - {filename_no_ext: тема-деньги, node_type: theme,
+     title: Деньги, body_line: "Разные привычки трат."}
+  - {filename_no_ext: нерешённое-посуда-ночью, node_type: theme,
+     title: Посуда на ночь, body_line: "Не договорились, допустимо ли оставлять посуду до утра."}
+  - {filename_no_ext: соглашение-дежурства, node_type: agreement,
+     title: Дежурства по кухне, body_line: "Чётные дни — Алексей, нечётные — Марина, посуда моется в день готовки."}
+  - {filename_no_ext: уборка-раунд-01, node_type: round,
+     title: Раунд 1, body_line: "Назвали болевые точки."}
+  - {filename_no_ext: уборка-раунд-02, node_type: round,
+     title: Раунд 2, body_line: "Обсудили ожидания от порядка."}
+  - {filename_no_ext: уборка-раунд-03, node_type: round,
+     title: Раунд 3, body_line: "Согласовали дежурства по кухне."}
+round_number: 3
+round_filename: уборка-раунд-03
+expected_links:
+  - [соглашение-дежурства, нерешённое-посуда-ночью]

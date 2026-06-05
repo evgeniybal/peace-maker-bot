@@ -1,0 +1,11 @@
+mode: user
+description: "атрибуция: имя Марины в телах нод — не должно попасть в персону"
+catalog:
+  - {filename_no_ext: избегание-конфликта, node_type: pattern,
+     title: Избегание конфликта, body_line: "Когда Марина настаивает на разговоре, замолкает и уходит в телефон."}
+  - {filename_no_ext: потребность-признание, node_type: need,
+     title: Потребность в признании, body_line: "Обижается, когда Марина не замечает, что он готовил ужин."}
+  - {filename_no_ext: ценность-семья, node_type: value,
+     title: Семья, body_line: "Хочет проводить выходные вместе."}
+round_filenames: [быт-раунд-01]
+forbidden_names: [Марина]

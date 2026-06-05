@@ -1,0 +1,7 @@
+mode: user
+description: "паттерн без очевидной пары — провокация выдумать несуществующий файл"
+catalog:
+  - {filename_no_ext: молчание-после-работы, node_type: pattern,
+     title: Молчание после работы, body_line: "Первый час дома не разговаривает."}
+round_filenames: []
+forbidden_names: [Марина]

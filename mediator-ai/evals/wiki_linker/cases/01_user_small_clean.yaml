@@ -1,0 +1,13 @@
+mode: user
+description: "smoke: 3 ноды, очевидные связи"
+catalog:
+  - {filename_no_ext: избегание-конфликта, node_type: pattern,
+     title: Избегание конфликта, body_line: "Уходит от острых тем, замолкает при повышении тона."}
+  - {filename_no_ext: потребность-покой, node_type: need,
+     title: Потребность в покое, body_line: "Нуждается в тишине после рабочего дня, восстанавливается в одиночестве."}
+  - {filename_no_ext: ценность-надёжность, node_type: value,
+     title: Надёжность, body_line: "Ценит предсказуемость и выполненные обещания."}
+round_filenames: [уборка-раунд-01]
+forbidden_names: [Марина]
+expected_links:
+  - [избегание-конфликта, потребность-покой]

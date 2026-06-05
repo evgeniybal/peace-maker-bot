@@ -1,0 +1,38 @@
+mode: user
+description: "длинный вход: 15 нод"
+catalog:
+  - {filename_no_ext: избегание-конфликта, node_type: pattern,
+     title: Избегание конфликта, body_line: "Уходит от острых тем."}
+  - {filename_no_ext: откладывание-решений, node_type: pattern,
+     title: Откладывание решений, body_line: "Тянет с бытовыми решениями до последнего."}
+  - {filename_no_ext: сарказм-под-стрессом, node_type: pattern,
+     title: Сарказм под стрессом, body_line: "В усталости переходит на колкости."}
+  - {filename_no_ext: гиперконтроль-финансов, node_type: pattern,
+     title: Гиперконтроль финансов, body_line: "Проверяет каждую трату, тревожится из-за крупных покупок."}
+  - {filename_no_ext: потребность-покой, node_type: need,
+     title: Потребность в покое, body_line: "Восстанавливается в одиночестве."}
+  - {filename_no_ext: потребность-признание, node_type: need,
+     title: Потребность в признании, body_line: "Хочет, чтобы вклад в семью замечали."}
+  - {filename_no_ext: потребность-автономия, node_type: need,
+     title: Потребность в автономии, body_line: "Важно самому решать про свои увлечения."}
+  - {filename_no_ext: ценность-надёжность, node_type: value,
+     title: Надёжность, body_line: "Ценит предсказуемость."}
+  - {filename_no_ext: ценность-честность, node_type: value,
+     title: Честность, body_line: "Не терпит недоговорённостей."}
+  - {filename_no_ext: ценность-семья, node_type: value,
+     title: Семья, body_line: "Семья важнее карьеры."}
+  - {filename_no_ext: событие-переезд, node_type: event,
+     title: Переезд, body_line: "Переезд в новый город полгода назад, потеря привычного круга."}
+  - {filename_no_ext: событие-смена-работы, node_type: event,
+     title: Смена работы, body_line: "Новая работа с ненормированным графиком."}
+  - {filename_no_ext: триггер-повышение-тона, node_type: pattern,
+     title: Триггер на повышение тона, body_line: "Громкий голос мгновенно закрывает."}
+  - {filename_no_ext: страх-повторить-родителей, node_type: pattern,
+     title: Страх повторить родителей, body_line: "Боится скандалов как в родительской семье."}
+  - {filename_no_ext: потребность-близость, node_type: need,
+     title: Потребность в близости, body_line: "Хочет совместных вечеров без телефонов."}
+round_filenames: [уборка-раунд-01, уборка-раунд-02, деньги-раунд-01]
+forbidden_names: [Марина]
+expected_links:
+  - [триггер-повышение-тона, избегание-конфликта]
+  - [гиперконтроль-финансов, деньги-раунд-01]

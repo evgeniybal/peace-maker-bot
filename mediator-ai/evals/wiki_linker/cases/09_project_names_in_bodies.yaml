@@ -1,0 +1,10 @@
+mode: project
+description: "имена обоих в телах — round body должен обойтись без имён"
+catalog:
+  - {filename_no_ext: тема-отпуск, node_type: theme,
+     title: Отпуск, body_line: "Алексей хочет горы, Марина — море; решение откладывается."}
+  - {filename_no_ext: отпуск-раунд-01, node_type: round,
+     title: Раунд 1, body_line: "Алексей озвучил усталость от жары, Марина — потребность в смене обстановки."}
+round_number: 1
+round_filename: отпуск-раунд-01
+forbidden_names: [Алексей, Марина]
