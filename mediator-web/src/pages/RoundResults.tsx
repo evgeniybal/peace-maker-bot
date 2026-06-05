@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
+import Markdown from '../components/Markdown'
 
 interface Results {
   roundNumber: number
@@ -58,8 +59,8 @@ export function RoundResults() {
             <span className="text-slate-400">{open === s.key ? '−' : '+'}</span>
           </button>
           {open === s.key && (
-            <div className="px-5 pb-5 text-sm text-slate-600 whitespace-pre-wrap">
-              {results[s.key] as string}
+            <div className="px-5 pb-5 text-sm text-slate-600 leading-relaxed">
+              <Markdown>{results[s.key] as string}</Markdown>
             </div>
           )}
         </div>
