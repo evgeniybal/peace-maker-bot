@@ -34,7 +34,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <ThemeToggle />
           <button
             onClick={handleLogout}
-            className="text-sm text-slate-400 hover:text-red-500 transition-colors"
+            className="text-sm text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
           >
             Выйти
           </button>
