@@ -40,6 +40,15 @@ public class WikiController : ControllerBase
         return ZipDirectory(userDir, $"profile-wiki-{UserId}.zip");
     }
 
+    [HttpGet("profile/graph")]
+    public IActionResult ProfileGraph()
+    {
+        var userDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        if (!Directory.Exists(userDir))
+            return NotFound(new { error = "No wiki found for this user yet." });
+        return Ok(WikiGraphBuilder.Build(userDir, null));
+    }
+
     // POST /api/wiki/rebuild — re-generates wiki from all completed rounds in
     // the DB. The replay runs as a Hangfire job (it takes minutes of LLM calls —
     // far past any proxy timeout); this endpoint only counts and enqueues.
@@ -96,6 +105,25 @@ public class WikiController : ControllerBase
         var ms = WikiVaultBuilder.Build(hasPersona ? personaDir : null,
                                         hasProject ? projectDir : null);
         return File(ms, "application/zip", "my-wiki.zip");
+    }
+
+    [HttpGet("/api/contacts/{contactId}/wiki/graph")]
+    public async Task<IActionResult> ContactGraph(Guid contactId)
+    {
+        if (!await IsMemberAsync(contactId)) return NotFound();
+        if (GetRebuildState().Active)
+            return Conflict(new { error = "rebuild_in_progress" });
+
+        var personaDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        var hasPersona = Directory.Exists(personaDir);
+        var projectDir = Path.Combine(_wikiBasePath, "projects", contactId.ToString());
+        var hasProject = Directory.Exists(projectDir);
+
+        if (!hasPersona && !hasProject)
+            return NotFound(new { error = "No wiki yet — complete a round first." });
+
+        return Ok(WikiGraphBuilder.Build(hasPersona ? personaDir : null,
+                                         hasProject ? projectDir : null));
     }
 
     private Task<bool> IsMemberAsync(Guid contactId) =>
