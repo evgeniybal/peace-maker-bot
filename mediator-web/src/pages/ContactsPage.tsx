@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import type { ContactListItem } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
+import { Avatar } from '../components/Avatar'
 
-interface ContactItem {
-  contactId: string
-  otherName: string | null
-  status: string
-  inviteToken: string | null
-  awaitsMe: boolean
-  activeSessionCount: number
-}
+
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -25,7 +20,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function ContactsPage() {
-  const [contacts, setContacts] = useState<ContactItem[] | undefined>(undefined)
+  const [contacts, setContacts] = useState<ContactListItem[] | undefined>(undefined)
   const [creating, setCreating] = useState(false)
 
   function refresh() { api.listContacts().then(setContacts) }
@@ -103,9 +98,7 @@ export function ContactsPage() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950 rounded-2xl flex items-center justify-center font-semibold text-blue-600 dark:text-blue-400">
-                    {(c.otherName ?? '?').charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar userId={c.otherUserId} name={c.otherName} className="w-10 h-10" />
                   <div>
                     <span className="font-medium text-slate-800 dark:text-slate-100">{c.otherName ?? 'Без имени'}</span>
                     <p className="text-xs text-slate-400 mt-0.5">

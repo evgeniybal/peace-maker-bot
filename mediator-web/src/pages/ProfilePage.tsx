@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { api, getAccessToken } from '../api/client'
+import { api, authedFetch } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
+import { Avatar } from '../components/Avatar'
+import { invalidateAvatar } from '../hooks/useAvatar'
+import { useAuth } from '../context/AuthContext'
 
 const GENDERS = [
   { value: 'male', label: 'Мужской' },
@@ -15,6 +18,38 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [downloadMsg, setDownloadMsg] = useState('')
+  const { userId } = useAuth()
+  const [avatarKey, setAvatarKey] = useState(0)
+  const [avatarMsg, setAvatarMsg] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  async function handleAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !userId) return
+    setAvatarMsg('')
+    try {
+      await api.uploadAvatar(file)
+      invalidateAvatar(userId)
+      setAvatarKey(k => k + 1)
+    } catch (err) {
+      setAvatarMsg((err as Error).message === 'avatar_too_large'
+        ? 'Файл больше 2 МБ'
+        : 'Не удалось загрузить — нужна картинка JPEG/PNG/WebP')
+    }
+  }
+
+  async function handleAvatarDelete() {
+    if (!userId) return
+    setAvatarMsg('')
+    try {
+      await api.deleteAvatar()
+      invalidateAvatar(userId)
+      setAvatarKey(k => k + 1)
+    } catch {
+      setAvatarMsg('Не удалось убрать фото — попробуйте ещё раз')
+    }
+  }
 
   useEffect(() => {
     api.getProfile().then(p => {
@@ -33,11 +68,7 @@ export function ProfilePage() {
   }
 
   async function handleDownloadPersona() {
-    const token = getAccessToken()
-    const res = await fetch(api.downloadProfileWiki(), {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const res = await authedFetch(api.downloadProfileWiki())
     if (res.status === 404) { setDownloadMsg('Персональная вики появится после первой сессии'); return }
     if (!res.ok) { setDownloadMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
@@ -60,6 +91,36 @@ export function ProfilePage() {
 
         {/* Profile form */}
         <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm p-6">
+          <div className="flex items-center gap-4 mb-6">
+            <Avatar key={avatarKey} userId={userId} name={name} className="w-16 h-16 text-xl" />
+            <div className="space-y-1">
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  Загрузить фото
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAvatarDelete}
+                  className="text-sm text-slate-400 hover:text-red-500 dark:hover:text-red-400"
+                >
+                  Убрать
+                </button>
+              </div>
+              {avatarMsg && <p className="text-xs text-red-500 dark:text-red-400">{avatarMsg}</p>}
+              <p className="text-xs text-slate-400">JPEG, PNG или WebP, до 2 МБ</p>
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleAvatarFile}
+            />
+          </div>
           <form onSubmit={handleSave} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Имя</label>

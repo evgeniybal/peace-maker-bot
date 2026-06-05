@@ -21,6 +21,25 @@ async function refreshAccessToken(): Promise<boolean> {
   return true
 }
 
+// Authorized fetch for non-JSON payloads (blobs, FormData): same Bearer +
+// 401-refresh-retry semantics as req(), without forcing a JSON Content-Type
+// (FormData needs the browser-set multipart boundary).
+export async function authedFetch(url: string, opts?: RequestInit): Promise<Response> {
+  const withAuth = (): RequestInit => ({
+    ...opts,
+    credentials: 'include',
+    headers: {
+      ...(opts?.headers as Record<string, string>),
+      ...(_accessToken ? { Authorization: `Bearer ${_accessToken}` } : {}),
+    },
+  })
+  let res = await fetch(url, withAuth())
+  if (res.status === 401 && (await refreshAccessToken())) {
+    res = await fetch(url, withAuth())
+  }
+  return res
+}
+
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -78,9 +97,20 @@ export interface SessionSummary {
   resolutionSummary: string | null
 }
 
+export interface ContactListItem {
+  contactId: string
+  otherName: string | null
+  otherUserId: string | null
+  status: string
+  inviteToken: string | null
+  awaitsMe: boolean
+  activeSessionCount: number
+}
+
 export interface ContactDetail {
   contactId: string
   otherName: string | null
+  otherUserId: string | null
   status: string
   inviteToken: string | null
   sessions: SessionSummary[]
@@ -116,15 +146,7 @@ export const api = {
   logout: () => req('/api/auth/logout', { method: 'POST' }),
 
   // Contacts
-  listContacts: () =>
-    req<{
-      contactId: string
-      otherName: string | null
-      status: string
-      inviteToken: string | null
-      awaitsMe: boolean
-      activeSessionCount: number
-    }[]>('/api/contacts'),
+  listContacts: () => req<ContactListItem[]>('/api/contacts'),
   createContactInvite: () =>
     req<{ contactId: string; inviteToken: string; inviteExpiresAt: string }>(
       '/api/contacts', { method: 'POST' }),
@@ -204,6 +226,18 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ name, gender }),
     }),
+  avatarUrl: (userId: string) => `${BASE}/api/users/${userId}/avatar`,
+  uploadAvatar: async (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await authedFetch(`${BASE}/api/profile/avatar`, { method: 'POST', body: form })
+    if (!res.ok) {
+      let err = `${res.status}`
+      try { err = (await res.json()).error ?? err } catch { /* ignore */ }
+      throw new Error(err)
+    }
+  },
+  deleteAvatar: () => req('/api/profile/avatar', { method: 'DELETE' }),
 
   // Wiki (contact-scoped download/status; rebuild stays user-scoped)
   downloadWiki: (contactId: string) => `${BASE}/api/contacts/${contactId}/wiki/download`,

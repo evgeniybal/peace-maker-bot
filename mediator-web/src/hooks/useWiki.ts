@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, getAccessToken } from '../api/client'
+import { api, authedFetch } from '../api/client'
 
 type WikiStatus = {
   rebuilding: boolean
@@ -79,11 +79,7 @@ export function useWiki(contactId: string) {
   }
 
   async function handleDownload() {
-    const token = getAccessToken()
-    const res = await fetch(api.downloadWiki(contactId), {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const res = await authedFetch(api.downloadWiki(contactId))
     if (res.status === 409) { setWikiMsg('Вики ещё пересоздаётся — подождите завершения'); setRebuilding(true); return }
     if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
     if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
