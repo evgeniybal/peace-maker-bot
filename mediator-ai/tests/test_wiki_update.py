@@ -140,6 +140,24 @@ def test_wiki_update_invalid_links_dropped(tmp_path):
     assert "ghost-node" not in pattern
 
 
+def test_wiki_update_session_empty_slug_returns_400(tmp_path):
+    os.environ["WIKI_BASE_PATH"] = str(tmp_path)
+    import api as api_module
+    api_module.WIKI_BASE_PATH = str(tmp_path)
+    from fastapi.testclient import TestClient
+    client = TestClient(api_module.app)
+    response = client.post("/wiki/update-session", json={
+        "contact_id": "rel-001",
+        "session_slug": "",
+        "session_topic": "Уборка",
+        "round_number": 1,
+        "participants": [],
+        "shared_report": "Report.",
+    })
+    assert response.status_code == 400
+    assert response.json()["detail"] == "session_slug is required"
+
+
 def test_wiki_context_persona_first(tmp_path):
     os.environ["WIKI_BASE_PATH"] = str(tmp_path)
     import api as api_module

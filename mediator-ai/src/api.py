@@ -1,6 +1,6 @@
 import os
 import openai
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from agents.coach import get_coach_response
@@ -125,6 +125,8 @@ class WikiUpdateRequest(BaseModel):
 
 @app.post("/wiki/update-session")
 async def wiki_update_session(req: WikiUpdateRequest):
+    if not req.session_slug.strip():
+        raise HTTPException(status_code=400, detail="session_slug is required")
     writer = WikiWriter(WIKI_BASE_PATH)
     total_written = 0
     round_filename = f"{req.session_slug}-раунд-{req.round_number:02d}"

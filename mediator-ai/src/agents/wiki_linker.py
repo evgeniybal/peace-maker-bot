@@ -28,8 +28,8 @@ Rules for LINKS:
 
 PROJECT_SYSTEM = """You organize a couples-mediation session wiki into a connected Obsidian graph.
 
-You receive a catalog of session wiki nodes (filename | type | title | body)
-and the current round number.
+You receive a catalog of session wiki nodes (filename | type | title | body),
+the current round number, and the current round note filename.
 
 Output EXACTLY this structure — no prose outside the blocks:
 
