@@ -31,7 +31,7 @@ describe('ContactsPage', () => {
     render(<AuthProvider><ThemeProvider><MemoryRouter><ContactsPage /></MemoryRouter></ThemeProvider></AuthProvider>)
     await waitFor(() => expect(screen.getByText('Эдуард')).toBeInTheDocument())
     expect(screen.getByText(/ждёт тебя/i)).toBeInTheDocument()
-    expect(screen.getByText(/ждём принятия/i)).toBeInTheDocument()
+    expect(screen.getByText(/ссылка активна/i)).toBeInTheDocument()
   })
 
   it('shows empty state with add-contact button', async () => {
