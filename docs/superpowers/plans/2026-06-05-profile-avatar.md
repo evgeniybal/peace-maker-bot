@@ -14,7 +14,7 @@
 
 ### Task 0: Worktree
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 
 ```bash
 cd /home/yevhenbal/github/mediator
@@ -38,14 +38,14 @@ git add docs/superpowers && git commit -m "docs: spec + plan for profile avatar"
 - Create: `mediator-api/src/Mediator.Api/Services/AvatarProcessor.cs`
 - Test: `mediator-api/tests/Mediator.Api.Tests/AvatarProcessorTests.cs`
 
-- [ ] **Step 1: Add ImageSharp**
+- [x] **Step 1: Add ImageSharp**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar/mediator-api/src/Mediator.Api
 dotnet add package SixLabors.ImageSharp
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 ```csharp
 using Mediator.Api.Services;
@@ -107,11 +107,11 @@ public class AvatarProcessorTests
 }
 ```
 
-- [ ] **Step 3: Run — expect compilation error (class missing)**
+- [x] **Step 3: Run — expect compilation error (class missing)**
 
 `cd /home/yevhenbal/github/mediator-avatar/mediator-api && dotnet test --filter AvatarProcessorTests`
 
-- [ ] **Step 4: Implement `Services/AvatarProcessor.cs`**
+- [x] **Step 4: Implement `Services/AvatarProcessor.cs`**
 
 ```csharp
 using SixLabors.ImageSharp;
@@ -164,9 +164,9 @@ public static class AvatarProcessor
 }
 ```
 
-- [ ] **Step 5: Run tests** — `dotnet test --filter AvatarProcessorTests` → 4 passed; full `dotnet test` → 80 passed (76 + 4).
+- [x] **Step 5: Run tests** — `dotnet test --filter AvatarProcessorTests` → 4 passed; full `dotnet test` → 80 passed (76 + 4).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar
@@ -184,14 +184,14 @@ git commit -m "feat(api): AvatarProcessor — validate, crop, 256px webp via Ima
 - Modify: `mediator-api/src/Mediator.Api/Controllers/ProfileController.cs`
 - Modify: `mediator-api/src/Mediator.Api/Controllers/ContactsController.cs` (two `otherUserId` lines)
 
-- [ ] **Step 1: Add fields to `User.cs`** (after `Gender`):
+- [x] **Step 1: Add fields to `User.cs`** (after `Gender`):
 
 ```csharp
     public byte[]? AvatarBytes { get; set; }
     public string? AvatarContentType { get; set; }
 ```
 
-- [ ] **Step 2: Generate migration**
+- [x] **Step 2: Generate migration**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar/mediator-api/src/Mediator.Api
@@ -201,7 +201,7 @@ dotnet build
 
 Inspect the generated migration: it must contain ONLY two AddColumn (bytea + text, both nullable) on "Users". It auto-applies on boot (Program.cs `db.Database.Migrate()`).
 
-- [ ] **Step 3: Endpoints in ProfileController** (add `using Mediator.Api.Services;` and `using Microsoft.EntityFrameworkCore;` if missing; append after `Update`):
+- [x] **Step 3: Endpoints in ProfileController** (add `using Mediator.Api.Services;` and `using Microsoft.EntityFrameworkCore;` if missing; append after `Update`):
 
 ```csharp
     [HttpPost("avatar")]
@@ -254,7 +254,7 @@ Inspect the generated migration: it must contain ONLY two AddColumn (bytea + tex
     }
 ```
 
-- [ ] **Step 4: `otherUserId` in ContactsController.** In `List()` (anonymous object, after `otherName`):
+- [x] **Step 4: `otherUserId` in ContactsController.** In `List()` (anonymous object, after `otherName`):
 
 ```csharp
                 otherUserId = other?.Id,
@@ -262,9 +262,9 @@ Inspect the generated migration: it must contain ONLY two AddColumn (bytea + tex
 
 In `Get(Guid id)` find the returned anonymous object containing `otherName = other?.Name` and add the same line after it.
 
-- [ ] **Step 5:** `cd /home/yevhenbal/github/mediator-avatar/mediator-api && dotnet test` → 80 passed.
+- [x] **Step 5:** `cd /home/yevhenbal/github/mediator-avatar/mediator-api && dotnet test` → 80 passed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar
@@ -281,7 +281,7 @@ git commit -m "feat(api): avatar endpoints (upload/delete/serve with contact ACL
 - Create: `mediator-web/src/hooks/useAvatar.ts`, `mediator-web/src/components/Avatar.tsx`
 - Test: `mediator-web/src/components/Avatar.test.tsx`
 
-- [ ] **Step 1: Failing component test**
+- [x] **Step 1: Failing component test**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest'
@@ -309,7 +309,7 @@ describe('Avatar', () => {
 
 Run: `cd /home/yevhenbal/github/mediator-avatar/mediator-web && npm ci && npx vitest run src/components/Avatar.test.tsx` → FAIL (module missing).
 
-- [ ] **Step 2: client.ts additions.** In the `// Profile` section after `updateProfile`:
+- [x] **Step 2: client.ts additions.** In the `// Profile` section after `updateProfile`:
 
 ```ts
   avatarUrl: (userId: string) => `${BASE}/api/users/${userId}/avatar`,
@@ -336,7 +336,7 @@ Run: `cd /home/yevhenbal/github/mediator-avatar/mediator-web && npm ci && npx vi
 
 (`getAccessToken` is already exported in this file; no import needed.)
 
-- [ ] **Step 3: `hooks/useAvatar.ts`**
+- [x] **Step 3: `hooks/useAvatar.ts`**
 
 ```ts
 import { useEffect, useState } from 'react'
@@ -379,7 +379,7 @@ export function useAvatar(userId?: string | null): string | null {
 }
 ```
 
-- [ ] **Step 4: `components/Avatar.tsx`**
+- [x] **Step 4: `components/Avatar.tsx`**
 
 ```tsx
 import { useAvatar } from '../hooks/useAvatar'
@@ -403,9 +403,9 @@ export function Avatar({ userId, name, className = '' }: {
 }
 ```
 
-- [ ] **Step 5:** `npx vitest run src/components/Avatar.test.tsx` → 2 passed; `npx tsc -b && npx vitest run` → 36 passed.
+- [x] **Step 5:** `npx vitest run src/components/Avatar.test.tsx` → 2 passed; `npx tsc -b && npx vitest run` → 36 passed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar
@@ -420,7 +420,7 @@ git commit -m "feat(web): Avatar component + useAvatar hook (bearer-auth blob fe
 **Files:**
 - Modify: `mediator-web/src/pages/ProfilePage.tsx`, `mediator-web/src/pages/ContactsPage.tsx`, `mediator-web/src/pages/ContactPage.tsx`, `mediator-web/src/api/client.ts` (ContactDetail interface)
 
-- [ ] **Step 1: ProfilePage — photo card.** Add imports:
+- [x] **Step 1: ProfilePage — photo card.** Add imports:
 
 ```tsx
 import { useRef } from 'react'   // merge into the existing react import
@@ -497,7 +497,7 @@ Add the card markup at the TOP of the profile form card's contents — insert th
           </div>
 ```
 
-- [ ] **Step 2: ContactsPage.** Add `otherUserId: string | null` to the local `Contact`-shaped interface (top of file, after `otherName`). Import `Avatar`. Replace the letter circle (lines ~106-109):
+- [x] **Step 2: ContactsPage.** Add `otherUserId: string | null` to the local `Contact`-shaped interface (top of file, after `otherName`). Import `Avatar`. Replace the letter circle (lines ~106-109):
 
 ```tsx
                   <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950 rounded-2xl flex items-center justify-center font-semibold text-blue-600 dark:text-blue-400">
@@ -511,7 +511,7 @@ with:
                   <Avatar userId={c.otherUserId} name={c.otherName} className="w-10 h-10" />
 ```
 
-- [ ] **Step 3: ContactPage + ContactDetail.** In `client.ts` add to `ContactDetail`:
+- [x] **Step 3: ContactPage + ContactDetail.** In `client.ts` add to `ContactDetail`:
 
 ```ts
   otherUserId: string | null
@@ -534,9 +534,9 @@ with:
 
 (If the h1 line differs slightly after the dark-theme merge, adapt to the actual line — the intent is: avatar to the left of the page title.)
 
-- [ ] **Step 4:** `npx tsc -b && npx vitest run` → 36 passed (existing ContactsPage test must stay green — it doesn't assert the letter circle). `npm run build` → OK.
+- [x] **Step 4:** `npx tsc -b && npx vitest run` → 36 passed (existing ContactsPage test must stay green — it doesn't assert the letter circle). `npm run build` → OK.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar
@@ -548,7 +548,7 @@ git commit -m "feat(web): avatar upload in profile, avatars on contact pages"
 
 ### Task 5: Verification + PR (no merge)
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar/mediator-api && dotnet test
@@ -557,7 +557,7 @@ cd /home/yevhenbal/github/mediator-avatar/mediator-web && npx tsc -b && npx vite
 
 Expected: .NET 80, web 36, build OK.
 
-- [ ] **Step 2: Push + PR (DO NOT merge)**
+- [x] **Step 2: Push + PR (DO NOT merge)**
 
 ```bash
 cd /home/yevhenbal/github/mediator-avatar
