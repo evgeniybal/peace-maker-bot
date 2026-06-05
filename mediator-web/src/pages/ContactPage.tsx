@@ -222,14 +222,14 @@ export function ContactPage() {
 
         {showTopicInput && (
           <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 space-y-3">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Тема для обсуждения</label>
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Ситуация для обсуждения</label>
             <input
               autoFocus
               value={newTopic}
               onChange={e => setNewTopic(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleCreateSession()}
               maxLength={200}
-              placeholder="Например: уборка, планы на отпуск…"
+              placeholder="Коротко назовите ситуацию, которую хотите разобрать…"
               className="w-full border border-slate-200 dark:border-slate-500 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-white dark:bg-slate-900 dark:text-slate-100"
             />
             <div className="flex gap-2">
