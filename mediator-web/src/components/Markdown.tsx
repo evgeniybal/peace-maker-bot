@@ -8,16 +8,16 @@ export default function Markdown({ children }: { children: string }) {
     <ReactMarkdown
       components={{
         p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-        strong: ({ children }) => <strong className="font-semibold text-slate-800 dark:text-slate-100">{children}</strong>,
+        strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
         em: ({ children }) => <em className="italic">{children}</em>,
-        h1: ({ children }) => <h3 className="font-semibold text-base text-slate-800 dark:text-slate-100 mt-3 mb-1 first:mt-0">{children}</h3>,
-        h2: ({ children }) => <h3 className="font-semibold text-base text-slate-800 dark:text-slate-100 mt-3 mb-1 first:mt-0">{children}</h3>,
-        h3: ({ children }) => <h3 className="font-semibold text-slate-800 dark:text-slate-100 mt-3 mb-1 first:mt-0">{children}</h3>,
+        h1: ({ children }) => <h3 className="font-semibold text-base mt-3 mb-1 first:mt-0">{children}</h3>,
+        h2: ({ children }) => <h3 className="font-semibold text-base mt-3 mb-1 first:mt-0">{children}</h3>,
+        h3: ({ children }) => <h3 className="font-semibold mt-3 mb-1 first:mt-0">{children}</h3>,
         ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-2">{children}</ul>,
         ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-2">{children}</ol>,
         li: ({ children }) => <li>{children}</li>,
         a: ({ children, href }) => (
-          <a href={href} className="underline text-blue-600 dark:text-blue-400" target="_blank" rel="noopener noreferrer">{children}</a>
+          <a href={href} className="underline" target="_blank" rel="noopener noreferrer">{children}</a>
         ),
       }}
     >
