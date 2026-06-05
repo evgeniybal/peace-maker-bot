@@ -113,7 +113,9 @@ class WikiParticipant(BaseModel):
 
 
 class WikiUpdateRequest(BaseModel):
-    relationship_id: str
+    contact_id: str
+    session_slug: str
+    session_topic: str = ""
     round_number: int
     participants: list[WikiParticipant]
     shared_report: str
@@ -125,59 +127,61 @@ class WikiUpdateRequest(BaseModel):
 async def wiki_update_session(req: WikiUpdateRequest):
     writer = WikiWriter(WIKI_BASE_PATH)
     total_written = 0
-    round_filename = f"раунд-{req.round_number:02d}"
+    round_filename = f"{req.session_slug}-раунд-{req.round_number:02d}"
+    session_folder = f"сессии/{req.session_slug}"
 
     # ---- PROJECT: pass 1 — extraction with memory ----
-    project_catalog = writer.list_catalog("project", req.relationship_id)
+    project_catalog = writer.list_catalog("project", req.contact_id)
     project_nodes = await extract_project_nodes(
         shared_report=req.shared_report,
         name_a=req.name_a,
         name_b=req.name_b,
         round_number=req.round_number,
+        session_topic=req.session_topic,
         existing_catalog=format_catalog(project_catalog),
     )
     for node in project_nodes:
-        node.owner_id = req.relationship_id
+        node.owner_id = req.contact_id
         writer.write(node)
     total_written += len(project_nodes)
 
     # Round hub placeholder (body refined by the linker below).
     round_node = WikiNode(
         owner_type="project",
-        owner_id=req.relationship_id,
-        folder="раунды",
+        owner_id=req.contact_id,
+        folder=session_folder,
         filename=f"{round_filename}.md",
-        title=f"Раунд {req.round_number}",
+        title=f"Тема «{req.session_topic}» — раунд {req.round_number}",
         node_type="round",
-        tags=["раунд", f"раунд-{req.round_number}"],
+        tags=["раунд", req.session_slug],
         confidence=1.0,
         body=req.shared_report[:500],
     )
     writer.write(round_node)
     total_written += 1
-    archive_low_confidence(writer, "project", req.relationship_id)
+    archive_low_confidence(writer, "project", req.contact_id)
 
     # ---- PROJECT: pass 2 — linker ----
-    project_catalog = writer.list_catalog("project", req.relationship_id)
+    project_catalog = writer.list_catalog("project", req.contact_id)
     project_valid = {e["filename_no_ext"] for e in project_catalog}
     project_folders = {e["filename_no_ext"]: e["folder"] for e in project_catalog}
     try:
         round_body, project_links = await link_project_wiki(
-            format_catalog(project_catalog), req.round_number)
+            format_catalog(project_catalog), req.round_number, round_filename)
         project_links = validate_links(project_links, project_valid)
         if round_body:
             round_node.body = round_body
             round_node.links = project_links.pop(round_filename, [])
             writer.write(round_node)
         for source, targets in project_links.items():
-            writer.update_links("project", req.relationship_id,
+            writer.update_links("project", req.contact_id,
                                 project_folders[source], f"{source}.md", targets)
     except Exception:
-        log.exception("project linker failed for rel=%s — links skipped", req.relationship_id)
+        log.exception("project linker failed for contact=%s — links skipped", req.contact_id)
 
     project_round_stems = sorted(
-        e["filename_no_ext"] for e in writer.list_catalog("project", req.relationship_id)
-        if e["folder"] == "раунды"
+        e["filename_no_ext"] for e in writer.list_catalog("project", req.contact_id)
+        if e["folder"].startswith("сессии")
     )
 
     # ---- USERS: per participant, pass 1 + pass 2 ----
@@ -230,14 +234,21 @@ async def wiki_update_session(req: WikiUpdateRequest):
         except Exception:
             log.exception("user linker failed for user=%s — links skipped", participant.user_id)
 
-    log.info("wiki_update_session: rel=%s round=%d nodes_written=%d",
-             req.relationship_id, req.round_number, total_written)
+    log.info("wiki_update_session: contact=%s round=%d nodes_written=%d",
+             req.contact_id, req.round_number, total_written)
     return {"nodes_written": total_written}
 
 
 class WikiContextRequest(BaseModel):
     user_id: str
-    relationship_id: str = ""
+    contact_id: str = ""
+    session_slug: str = ""
+
+
+# Pair-level folders that feed cross-session memory into the coach context.
+# Rounds of OTHER sessions are deliberately excluded — their durable insights
+# already live in these pair-level nodes.
+PAIR_CONTEXT_FOLDERS = ("темы/", "соглашения/")
 
 
 @app.post("/wiki/context")
@@ -250,10 +261,16 @@ async def wiki_context(req: WikiContextRequest):
     wiki_context_str = _format_nodes_for_llm(persona_nodes + other_nodes)
 
     history_parts: list[str] = []
-    if req.relationship_id:
-        all_project_nodes = writer.read_all("project", req.relationship_id)
-        round_nodes = [n for n in all_project_nodes if "/раунды/" in n["path"]]
-        history_parts = [_strip_frontmatter(n["content"]) for n in round_nodes]
+    if req.contact_id:
+        all_project_nodes = writer.read_all("project", req.contact_id)
+        rel_prefix = f"projects/{req.contact_id}/"
+        for n in all_project_nodes:
+            rel = n["path"].removeprefix(rel_prefix)
+            is_current_session_round = (
+                req.session_slug and rel.startswith(f"сессии/{req.session_slug}/"))
+            is_pair_node = rel.startswith(PAIR_CONTEXT_FOLDERS)
+            if is_current_session_round or is_pair_node:
+                history_parts.append(_strip_frontmatter(n["content"]))
     history_context_str = "\n\n".join(history_parts)
 
     return {

@@ -24,7 +24,9 @@ def test_wiki_update_session_returns_200(tmp_path):
              patch.object(api_module, "link_user_wiki", new=AsyncMock(return_value=("", {}))), \
              patch.object(api_module, "link_project_wiki", new=AsyncMock(return_value=("", {}))):
             response = client.post("/wiki/update-session", json={
-                "relationship_id": "rel-001",
+                "contact_id": "rel-001",
+                "session_slug": "уборка",
+                "session_topic": "Уборка",
                 "round_number": 1,
                 "participants": [
                     {"user_id": "user-a", "display_name": "Alex", "personal_summary": "I feel unheard."},
@@ -46,7 +48,7 @@ def test_wiki_context_empty_returns_empty_strings(tmp_path):
     api_module.WIKI_BASE_PATH = str(tmp_path)
     from fastapi.testclient import TestClient
     client = TestClient(api_module.app)
-    response = client.post("/wiki/context", json={"user_id": "nobody", "relationship_id": ""})
+    response = client.post("/wiki/context", json={"user_id": "nobody", "contact_id": ""})
     assert response.status_code == 200
     data = response.json()
     assert data["wiki_context"] == ""
@@ -76,12 +78,14 @@ def test_wiki_update_two_pass_writes_hubs_and_links(tmp_path):
                       new=AsyncMock(return_value=project_nodes)), \
          patch.object(api_module, "link_user_wiki",
                       new=AsyncMock(return_value=(
-                          "Портрет Алекса.", {"pattern-avoidance": ["раунд-01"]}))), \
+                          "Портрет Алекса.", {"pattern-avoidance": ["уборка-раунд-01"]}))), \
          patch.object(api_module, "link_project_wiki",
                       new=AsyncMock(return_value=(
-                          "Итог раунда.", {"раунд-01": ["theme-boundaries"]}))):
+                          "Итог раунда.", {"уборка-раунд-01": ["theme-boundaries"]}))):
         response = client.post("/wiki/update-session", json={
-            "relationship_id": "rel-1",
+            "contact_id": "rel-1",
+            "session_slug": "уборка",
+            "session_topic": "Уборка",
             "round_number": 1,
             "participants": [
                 {"user_id": "user-a", "display_name": "Alex", "personal_summary": "S."},
@@ -96,9 +100,9 @@ def test_wiki_update_two_pass_writes_hubs_and_links(tmp_path):
     assert "[[pattern-avoidance]]" in persona
 
     pattern = (tmp_path / "users" / "user-a" / "patterns" / "pattern-avoidance.md").read_text()
-    assert "[[раунд-01]]" in pattern
+    assert "[[уборка-раунд-01]]" in pattern
 
-    round_hub = (tmp_path / "projects" / "rel-1" / "раунды" / "раунд-01.md").read_text()
+    round_hub = (tmp_path / "projects" / "rel-1" / "сессии" / "уборка" / "уборка-раунд-01.md").read_text()
     assert "Итог раунда." in round_hub
     assert "[[theme-boundaries]]" in round_hub
 
@@ -125,7 +129,8 @@ def test_wiki_update_invalid_links_dropped(tmp_path):
          patch.object(api_module, "link_project_wiki",
                       new=AsyncMock(return_value=("", {}))):
         response = client.post("/wiki/update-session", json={
-            "relationship_id": "rel-2", "round_number": 1,
+            "contact_id": "rel-2", "session_slug": "уборка", "session_topic": "Уборка",
+            "round_number": 1,
             "participants": [
                 {"user_id": "user-c", "display_name": "C", "personal_summary": "S."}],
             "shared_report": "R.", "name_a": "C", "name_b": "D",
@@ -151,6 +156,6 @@ def test_wiki_context_persona_first(tmp_path):
                           tags=[], confidence=1.0, body="Persona portrait."))
 
     client = TestClient(api_module.app)
-    response = client.post("/wiki/context", json={"user_id": "u9", "relationship_id": ""})
+    response = client.post("/wiki/context", json={"user_id": "u9", "contact_id": ""})
     ctx = response.json()["wiki_context"]
     assert ctx.index("Persona portrait.") < ctx.index("Pattern body.")
