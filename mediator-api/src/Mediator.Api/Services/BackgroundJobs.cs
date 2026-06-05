@@ -283,4 +283,67 @@ public class BackgroundJobs
 
         _log.LogInformation("wiki rebuild: done — {Rebuilt}/{Total} rounds replayed", rebuilt, rounds.Count);
     }
+
+    // «Итог темы» — final report across all the session's completed rounds.
+    // PRIVACY: built ONLY from shared artifacts (shared reports + closings);
+    // personal dialogs/reports never feed it. One summary per session, never
+    // regenerated. Args are IDs only (Hangfire stores args plaintext).
+    [AutomaticRetry(Attempts = 1)]
+    public async Task GenerateSessionSummaryAsync(Guid sessionId)
+    {
+        var session = await _db.Sessions
+            .Include(s => s.Contact).ThenInclude(c => c.UserA)
+            .Include(s => s.Contact).ThenInclude(c => c.UserB)
+            .Include(s => s.Rounds).ThenInclude(r => r.SharedOutput)
+            .FirstOrDefaultAsync(s => s.Id == sessionId);
+        if (session is null)
+        {
+            _log.LogWarning("session summary: session {SessionId} not found", sessionId);
+            return;
+        }
+        if (session.ResolutionSummaryEncrypted is not null)
+        {
+            _log.LogInformation("session summary: {SessionId} already has one — skipping", sessionId);
+            return;
+        }
+
+        var completed = session.Rounds
+            .Where(r => r.Status is RoundStatus.ReportsReady
+                or RoundStatus.JointSession or RoundStatus.Agreed)
+            .OrderBy(r => r.RoundNumber)
+            .ToList();
+        if (completed.Count == 0)
+        {
+            _log.LogInformation("session summary: {SessionId} has no completed rounds — skipping", sessionId);
+            return;
+        }
+
+        var roundIds = completed.Select(r => r.Id).ToList();
+        var closings = await _db.Agreements
+            .Where(a => roundIds.Contains(a.RoundId))
+            .ToDictionaryAsync(a => a.RoundId, a => a.Text);
+
+        var rounds = new List<(int, string, string?)>();
+        foreach (var r in completed)
+        {
+            if (r.SharedOutput is null) continue;
+            rounds.Add((r.RoundNumber,
+                _enc.Decrypt(r.SharedOutput.SharedReportEncrypted),
+                closings.TryGetValue(r.Id, out var closing) ? closing : null));
+        }
+        if (rounds.Count == 0) return;
+
+        var contact = session.Contact;
+        var summary = await _ai.GetSessionSummaryAsync(
+            contact.Id, session.TopicSlug, session.Topic,
+            contact.UserA.Name ?? "", contact.UserB?.Name ?? "",
+            contact.UserA.Gender ?? "", contact.UserB?.Gender ?? "",
+            rounds);
+        if (string.IsNullOrWhiteSpace(summary))
+            throw new InvalidOperationException("Session summary came back empty");
+
+        session.ResolutionSummaryEncrypted = _enc.Encrypt(summary);
+        await _db.SaveChangesAsync();
+        _log.LogInformation("session summary: {SessionId} stored ({Len} chars)", sessionId, summary.Length);
+    }
 }

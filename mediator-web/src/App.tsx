@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { RequireAuth } from './components/RequireAuth'
 import CoachingChat from './pages/CoachingChat'
 import WaitingRoom from './pages/WaitingRoom'
@@ -43,32 +44,34 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div className="min-h-screen bg-slate-50">
-          <Routes>
-            {/* Public */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/auth/magic" element={<AuthMagic />} />
-            <Route path="/invite/:token" element={<InvitePage />} />
+        <ThemeProvider>
+          <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+            <Routes>
+              {/* Public */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/auth/magic" element={<AuthMagic />} />
+              <Route path="/invite/:token" element={<InvitePage />} />
 
-            {/* Round flow (token-based, no auth required) */}
-            <Route path="/round/:token" element={<RoundPage />} />
-            <Route path="/round/:token/waiting" element={<WaitingPage />} />
-            <Route path="/round/:token/reports" element={<ReportsPage />} />
-            <Route path="/round/:token/joint" element={<JointPage />} />
-            <Route path="/round/:token/results" element={<RoundResultsPage />} />
+              {/* Round flow (token-based, no auth required) */}
+              <Route path="/round/:token" element={<RoundPage />} />
+              <Route path="/round/:token/waiting" element={<WaitingPage />} />
+              <Route path="/round/:token/reports" element={<ReportsPage />} />
+              <Route path="/round/:token/joint" element={<JointPage />} />
+              <Route path="/round/:token/results" element={<RoundResultsPage />} />
 
-            {/* Authenticated */}
-            <Route path="/" element={<RequireAuth><ContactsPage /></RequireAuth>} />
-            <Route path="/contacts/:id" element={<RequireAuth><ContactPage /></RequireAuth>} />
-            <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
-            <Route path="/profile/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
-            <Route path="/contacts/:id/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
-            <Route path="/start" element={<CreateSession />} />
+              {/* Authenticated */}
+              <Route path="/" element={<RequireAuth><ContactsPage /></RequireAuth>} />
+              <Route path="/contacts/:id" element={<RequireAuth><ContactPage /></RequireAuth>} />
+              <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+              <Route path="/profile/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
+              <Route path="/contacts/:id/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
+              <Route path="/start" element={<CreateSession />} />
 
-            {/* Aliases */}
-            <Route path="/dashboard" element={<Navigate to="/" replace />} />
-          </Routes>
-        </div>
+              {/* Aliases */}
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </ThemeProvider>
       </AuthProvider>
     </BrowserRouter>
   )

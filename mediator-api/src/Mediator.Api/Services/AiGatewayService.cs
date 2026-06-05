@@ -119,6 +119,34 @@ public class AiGatewayService : IAiGatewayService
             ?? new WikiContextResult(string.Empty, string.Empty);
     }
 
+    public async Task<string> GetSessionSummaryAsync(Guid contactId, string sessionSlug, string topic,
+        string nameA, string nameB, string genderA, string genderB,
+        IReadOnlyList<(int RoundNumber, string SharedReport, string? Closing)> rounds)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            contact_id = contactId.ToString(),
+            session_slug = sessionSlug,
+            session_topic = topic,
+            name_a = nameA,
+            name_b = nameB,
+            gender_a = genderA,
+            gender_b = genderB,
+            rounds = rounds.Select(r => new
+            {
+                round_number = r.RoundNumber,
+                shared_report = r.SharedReport,
+                closing = r.Closing ?? "",
+            }),
+        });
+        var res = await _http.PostAsync($"{_baseUrl}/session/summary",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        res.EnsureSuccessStatusCode();
+        var result = JsonSerializer.Deserialize<SessionSummaryResult>(
+            await res.Content.ReadAsStringAsync(), _opts);
+        return result?.Summary ?? "";
+    }
+
     public async Task UpdateSessionWikiAsync(Guid contactId, string sessionSlug, string sessionTopic,
         int roundNumber,
         IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,

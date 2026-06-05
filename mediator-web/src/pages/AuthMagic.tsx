@@ -23,6 +23,6 @@ export function AuthMagic() {
       .catch(() => setError('Link is invalid or expired.'))
   }, [])
 
-  if (error) return <p role="alert" className="max-w-md mx-auto mt-20 p-6 text-red-600">{error}</p>
-  return <p className="max-w-md mx-auto mt-20 p-6 text-slate-600">Signing you in…</p>
+  if (error) return <p role="alert" className="max-w-md mx-auto mt-20 p-6 text-red-600 dark:text-red-400">{error}</p>
+  return <p className="max-w-md mx-auto mt-20 p-6 text-slate-600 dark:text-slate-300">Signing you in…</p>
 }

@@ -14,6 +14,7 @@ public class Session
     // unique per contact — collisions get -2, -3 suffixes.
     public string TopicSlug { get; set; } = string.Empty;
     public SessionStatus Status { get; set; } = SessionStatus.Active;
+    public string? ResolutionSummaryEncrypted { get; set; }
     public Guid CreatedById { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<Round> Rounds { get; set; } = new List<Round>();

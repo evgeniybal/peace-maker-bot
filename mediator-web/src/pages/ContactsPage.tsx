@@ -17,7 +17,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-      className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${copied ? 'bg-green-100 text-green-700' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}`}
+      className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300'}`}
     >
       {copied ? '✓ Скопировано' : 'Копировать'}
     </button>
@@ -53,14 +53,14 @@ export function ContactsPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Контакты</h1>
-            <p className="text-slate-500 text-sm mt-1">Люди, с которыми вы ведёте медиацию</p>
+            <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Контакты</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Люди, с которыми вы ведёте медиацию</p>
           </div>
           {!hasPendingInvite && (
             <button
               onClick={handleAddContact}
               disabled={creating}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-2xl font-medium text-sm transition-all disabled:opacity-50 shadow-sm shadow-blue-200 dark:shadow-blue-900"
             >
               + Добавить контакта
             </button>
@@ -68,8 +68,8 @@ export function ContactsPage() {
         </div>
 
         {contacts.length === 0 && (
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8 text-center space-y-3">
-            <p className="text-slate-500">Пока никого нет.</p>
+          <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 text-center space-y-3">
+            <p className="text-slate-500 dark:text-slate-400">Пока никого нет.</p>
             <button
               onClick={handleAddContact}
               disabled={creating}
@@ -82,13 +82,13 @@ export function ContactsPage() {
 
         <div className="space-y-3">
           {contacts.map(c => c.status === 'Pending' ? (
-            <div key={c.contactId} className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 space-y-3">
+            <div key={c.contactId} className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-800">Приглашение отправлено</span>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 font-medium">ждём принятия</span>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Приглашение отправлено</span>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-medium">ждём принятия</span>
               </div>
-              <div className="bg-slate-50 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-                <span className="font-mono text-xs text-slate-500 break-all">
+              <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 break-all">
                   {`${window.location.origin}/invite/${c.inviteToken}`}
                 </span>
                 <CopyButton text={`${window.location.origin}/invite/${c.inviteToken}`} />
@@ -99,15 +99,15 @@ export function ContactsPage() {
             <Link
               key={c.contactId}
               to={`/contacts/${c.contactId}`}
-              className="block bg-white rounded-3xl shadow-sm border border-slate-100 p-5 hover:shadow-md transition-shadow"
+              className="block bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 hover:shadow-md transition-shadow"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center font-semibold text-blue-600">
+                  <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950 rounded-2xl flex items-center justify-center font-semibold text-blue-600 dark:text-blue-400">
                     {(c.otherName ?? '?').charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <span className="font-medium text-slate-800">{c.otherName ?? 'Без имени'}</span>
+                    <span className="font-medium text-slate-800 dark:text-slate-100">{c.otherName ?? 'Без имени'}</span>
                     <p className="text-xs text-slate-400 mt-0.5">
                       {c.activeSessionCount > 0 ? `Активных сессий: ${c.activeSessionCount}` : 'Нет активных сессий'}
                     </p>
