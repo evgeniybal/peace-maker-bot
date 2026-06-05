@@ -209,6 +209,8 @@ async def wiki_update_session(req: WikiUpdateRequest):
         user_folders = {e["filename_no_ext"]: e["folder"] for e in user_catalog}
         # Personal nodes may also link to shared round hubs (cross-level, personal side only).
         user_valid = set(leaf_stems) | set(project_round_stems)
+        persona_body = ""
+        user_links: dict[str, list[str]] = {}
         try:
             persona_body, user_links = await link_user_wiki(
                 format_catalog([e for e in user_catalog
@@ -216,27 +218,40 @@ async def wiki_update_session(req: WikiUpdateRequest):
                 project_round_stems,
             )
             user_links = validate_links(user_links, user_valid)
-            if persona_body:
-                writer.write(WikiNode(
-                    owner_type="user",
-                    owner_id=participant.user_id,
-                    folder="",
-                    filename="персона.md",
-                    title=participant.display_name,
-                    node_type="persona",
-                    tags=["персона"],
-                    confidence=1.0,
-                    body=persona_body,
-                    links=leaf_stems,
-                ))
-                total_written += 1
-            for source, targets in user_links.items():
-                if source not in user_folders:
-                    continue
-                writer.update_links("user", participant.user_id,
-                                    user_folders[source], f"{source}.md", targets)
         except Exception:
-            log.exception("user linker failed for user=%s — links skipped", participant.user_id)
+            log.exception("user linker failed for user=%s — LLM links skipped",
+                          participant.user_id)
+
+        # Deterministic bridge: the pipeline knows which nodes this round
+        # produced — link each to the round hub regardless of the LLM linker
+        # (the LLM only sees round filenames, so it can't judge provenance).
+        for extracted in nodes:
+            stem = extracted.filename.removesuffix(".md")
+            if stem == "персона" or stem not in user_folders:
+                continue
+            targets = user_links.setdefault(stem, [])
+            if round_filename not in targets:
+                targets.append(round_filename)
+
+        if persona_body:
+            writer.write(WikiNode(
+                owner_type="user",
+                owner_id=participant.user_id,
+                folder="",
+                filename="персона.md",
+                title=participant.display_name,
+                node_type="persona",
+                tags=["персона"],
+                confidence=1.0,
+                body=persona_body,
+                links=leaf_stems,
+            ))
+            total_written += 1
+        for source, targets in user_links.items():
+            if source not in user_folders:
+                continue
+            writer.update_links("user", participant.user_id,
+                                user_folders[source], f"{source}.md", targets)
 
     log.info("wiki_update_session: contact=%s round=%d nodes_written=%d",
              req.contact_id, req.round_number, total_written)
