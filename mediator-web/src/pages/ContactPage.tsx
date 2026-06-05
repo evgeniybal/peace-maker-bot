@@ -232,6 +232,13 @@ export function ContactPage() {
           {wikiMsg && <p className="text-xs text-slate-500">{wikiMsg}</p>}
           <div className="flex gap-2">
             <button
+              onClick={() => navigate(`/contacts/${id}/wiki`)}
+              disabled={rebuilding || !hasWiki}
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-2xl text-sm font-medium transition-all disabled:opacity-50"
+            >
+              Просмотр
+            </button>
+            <button
               onClick={handleDownload}
               disabled={rebuilding || !hasWiki}
               className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-600 py-2.5 rounded-2xl text-sm font-medium transition-all disabled:opacity-50"
