@@ -450,7 +450,7 @@ git commit -m "feat(ai): eval case loader mirroring api.py valid-target rules"
 - Create: `mediator-ai/evals/runner.py`, `mediator-ai/evals/__main__.py`
 - Test: `mediator-ai/tests/test_eval_runner.py`
 
-- [ ] **Step 1: Write the failing tests (scoring + baseline logic; LLM mocked)**
+- [x] **Step 1: Write the failing tests (scoring + baseline logic; LLM mocked)**
 
 `tests/test_eval_runner.py`:
 
@@ -513,12 +513,12 @@ async def test_run_case_calls_user_linker():
     assert result.score == 1.0
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `python -m pytest tests/test_eval_runner.py -q`
 Expected: ImportError.
 
-- [ ] **Step 3: Implement `evals/runner.py`**
+- [x] **Step 3: Implement `evals/runner.py`**
 
 ```python
 """Async eval runner: real LLM calls against agents.wiki_linker, raw output
@@ -667,7 +667,7 @@ def main(argv: list[str]) -> int:
     return 1 if "REGRESSION" in verdict else 0
 ```
 
-- [ ] **Step 4: Implement `evals/__main__.py`**
+- [x] **Step 4: Implement `evals/__main__.py`**
 
 ```python
 import sys
@@ -677,17 +677,17 @@ from evals.runner import main
 raise SystemExit(main(sys.argv[1:]))
 ```
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 Run: `python -m pytest tests/test_eval_runner.py -q`
 Expected: 5 passed.
 
-- [ ] **Step 6: Full suite**
+- [x] **Step 6: Full suite**
 
 Run: `python -m pytest -q`
 Expected: 96 + 15 + 4 + 5 = 120 passed.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals
