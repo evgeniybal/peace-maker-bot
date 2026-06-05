@@ -1,6 +1,6 @@
 namespace Mediator.Api.Models;
 
-public enum RoundStatus { Waiting, Synthesizing, ReportsReady, JointSession, Agreed, Failed }
+public enum RoundStatus { Waiting, Synthesizing, ReportsReady, JointSession, Agreed, Failed, Declined }
 
 public class Round
 {

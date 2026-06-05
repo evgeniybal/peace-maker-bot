@@ -187,4 +187,41 @@ public class RoundServiceTests
         var updated = await db.Rounds.FindAsync(round.Id);
         Assert.Equal(RoundStatus.Agreed, updated!.Status);
     }
+
+    [Fact]
+    public async Task Decline_WaitingRound_SetsDeclined()
+    {
+        using var db = MakeDb();
+        var sut = new RoundService(db);
+        var round = await sut.CreateAnonymousRoundAsync();
+        var token = round.Participants.First().Token;
+
+        var ok = await sut.DeclineAsync(token);
+
+        Assert.True(ok);
+        Assert.Equal(RoundStatus.Declined, (await db.Rounds.FindAsync(round.Id))!.Status);
+    }
+
+    [Fact]
+    public async Task Decline_NonWaitingRound_Throws()
+    {
+        using var db = MakeDb();
+        var sut = new RoundService(db);
+        var round = await sut.CreateAnonymousRoundAsync();
+        round.Status = RoundStatus.ReportsReady;
+        await db.SaveChangesAsync();
+        var token = round.Participants.First().Token;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.DeclineAsync(token));
+        Assert.Equal("round_not_waiting", ex.Message);
+    }
+
+    [Fact]
+    public async Task Decline_UnknownToken_ReturnsFalse()
+    {
+        using var db = MakeDb();
+        var sut = new RoundService(db);
+        Assert.False(await sut.DeclineAsync(Guid.NewGuid()));
+    }
 }

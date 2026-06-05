@@ -117,6 +117,21 @@ public class RoundService : IRoundService
         return true;
     }
 
+    // Either participant may decline: the invitee rejects the invitation, the
+    // initiator cancels their own round. Only Waiting rounds — after synthesis
+    // there are reports and declining is meaningless.
+    public async Task<bool> DeclineAsync(Guid token)
+    {
+        var p = await _db.Participants.Include(p => p.Round)
+            .FirstOrDefaultAsync(p => p.Token == token);
+        if (p is null) return false;
+        if (p.Round.Status != RoundStatus.Waiting)
+            throw new InvalidOperationException("round_not_waiting");
+        p.Round.Status = RoundStatus.Declined;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> EnterJointSessionAsync(Guid token)
     {
         var p = await _db.Participants.FirstAsync(p => p.Token == token);

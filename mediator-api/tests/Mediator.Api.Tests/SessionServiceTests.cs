@@ -151,4 +151,18 @@ public class SessionServiceTests
             () => svc.ResolveAsync(session.Id, a.Id));
         Assert.Equal("round_in_progress", ex.Message);
     }
+
+    [Fact]
+    public async Task NextRound_AfterDeclined_IsAllowed()
+    {
+        using var db = Db();
+        var (a, _, c) = await Pair(db);
+        var svc = new SessionService(db);
+        var (session, round1) = await svc.CreateSessionAsync(c.Id, a.Id, "Уборка");
+        round1.Status = RoundStatus.Declined;
+        await db.SaveChangesAsync();
+
+        var round2 = await svc.CreateNextRoundAsync(session.Id, a.Id);
+        Assert.Equal(2, round2.RoundNumber);
+    }
 }

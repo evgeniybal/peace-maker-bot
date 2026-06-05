@@ -41,6 +41,20 @@ public class RoundsController : ControllerBase
         var found = await _rounds.SetDisplayNameAsync(token, req.DisplayName);
         return found ? NoContent() : NotFound();
     }
+
+    [HttpPost("{token}/decline")]
+    public async Task<IActionResult> Decline(Guid token)
+    {
+        try
+        {
+            var found = await _rounds.DeclineAsync(token);
+            return found ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException)
+        {
+            return Conflict(new { error = "round_not_waiting" });
+        }
+    }
 }
 
 public record SetNameRequest([Required, MaxLength(100)] string DisplayName);

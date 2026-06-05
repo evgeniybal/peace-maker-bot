@@ -16,6 +16,8 @@ public interface IRoundService
     Task MarkFailedAsync(Guid roundId);
     Task<bool> ResetForRetryAsync(Guid roundId);
 
+    Task<bool> DeclineAsync(Guid token);
+
     // Joint session
     Task<bool> EnterJointSessionAsync(Guid token);
     Task<JointMessage> SaveJointMessageAsync(Guid roundId, Guid? senderToken, string content);
