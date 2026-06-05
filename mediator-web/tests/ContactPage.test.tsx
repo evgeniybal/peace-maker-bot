@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ContactPage } from '../src/pages/ContactPage'
 import { api } from '../src/api/client'
 import { AuthProvider } from '../src/context/AuthContext'
+import { ThemeProvider } from '../src/context/ThemeContext'
 
 vi.mock('../src/api/client', async (orig) => {
   const mod = await orig() as object
@@ -22,9 +23,11 @@ const mocked = vi.mocked(api)
 function renderAt(id: string) {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[`/contacts/${id}`]}>
-        <Routes><Route path="/contacts/:id" element={<ContactPage />} /></Routes>
-      </MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter initialEntries={[`/contacts/${id}`]}>
+          <Routes><Route path="/contacts/:id" element={<ContactPage />} /></Routes>
+        </MemoryRouter>
+      </ThemeProvider>
     </AuthProvider>
   )
 }
