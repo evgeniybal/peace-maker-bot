@@ -44,6 +44,10 @@ export function WikiGraphPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<ForceGraphMethods<any, any> | undefined>(undefined)
   const [dims, setDims] = useState({ width: 800, height: 600 })
+  // The lib auto-zooms small graphs in (~4× for 9 nodes); label size must
+  // grow relative to that initial view, not the absolute zoom — otherwise
+  // labels open huge. Captured after the auto-zoom settles; null until then.
+  const initialScaleRef = useRef<number | null>(null)
 
   useEffect(() => {
     let ignore = false
@@ -52,6 +56,15 @@ export function WikiGraphPage() {
       .catch((e: Error) => { if (!ignore) setError(e.message) })
     return () => { ignore = true }
   }, [id])
+
+  useEffect(() => {
+    if (!graph) return
+    initialScaleRef.current = null
+    const t = setTimeout(() => {
+      initialScaleRef.current = graphRef.current?.zoom() ?? null
+    }, 500)
+    return () => clearTimeout(t)
+  }, [graph])
 
   useEffect(() => {
     const el = containerRef.current
@@ -172,7 +185,10 @@ export function WikiGraphPage() {
               ctx.fillStyle = n.color
               ctx.fill()
               if (scale > 1.1 || n.id === hoverId || n.id === selected?.id) {
-                const font = 11 / Math.sqrt(scale)
+                // ~11px on the initial view; grows √ with zoom-in beyond it.
+                const rel = initialScaleRef.current ? scale / initialScaleRef.current : 1
+                const screenPx = Math.min(Math.max(11 * Math.sqrt(rel), 8), 24)
+                const font = screenPx / scale
                 ctx.font = `${font}px sans-serif`
                 ctx.textAlign = 'center'
                 ctx.fillStyle = 'rgba(226,232,240,0.85)'
