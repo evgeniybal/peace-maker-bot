@@ -1,4 +1,5 @@
 import os
+import re
 import openai
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -282,7 +283,9 @@ async def session_summary(req: SessionSummaryRequest):
         e["filename_no_ext"] for e in writer.list_catalog("project", req.contact_id)
         if e["folder"] == f"сессии/{req.session_slug}"
     )
-    condensed = " ".join(summary.split())[:500]
+    # Strip markdown headers: the condensed body is one paragraph in the node
+    # (and its first line becomes the catalog body_line) — stray "##" is noise.
+    condensed = re.sub(r"#+\s*", "", " ".join(summary.split()))[:500]
     writer.write(WikiNode(
         owner_type="project",
         owner_id=req.contact_id,
