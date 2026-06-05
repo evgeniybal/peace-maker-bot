@@ -1,4 +1,5 @@
 using Mediator.Api.Services;
+using System.Text.Json;
 
 namespace Mediator.Api.Tests;
 
@@ -119,5 +120,26 @@ public class WikiGraphBuilderTests : IDisposable
         var graph = WikiGraphBuilder.Build(persona, project);
         var node = Assert.Single(graph.Nodes);
         Assert.Equal("персона", node.Group);
+    }
+
+    // Pins the wire contract: ASP.NET Core MVC serializes with
+    // JsonSerializerDefaults.Web (camelCase). The web client and
+    // react-force-graph-2d rely on lowercase nodes/links/id/source/target.
+    [Fact]
+    public void WikiGraph_SerializesCamelCase_WithWebDefaults()
+    {
+        var graph = new WikiGraph(
+            new[] { new WikiGraphNode("узел", "Узел", "паттерн", "персона", "тело") },
+            new[] { new WikiGraphLink("узел", "другой") });
+        var json = JsonSerializer.Serialize(graph, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Contains("\"nodes\":", json);
+        Assert.Contains("\"links\":", json);
+        Assert.Contains("\"id\":", json);
+        Assert.Contains("\"title\":", json);
+        Assert.Contains("\"type\":", json);
+        Assert.Contains("\"group\":", json);
+        Assert.Contains("\"content\":", json);
+        Assert.Contains("\"source\":", json);
+        Assert.Contains("\"target\":", json);
     }
 }
