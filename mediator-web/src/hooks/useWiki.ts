@@ -49,6 +49,9 @@ export function useWiki() {
   }, [rebuilding])
 
   async function handleRebuild() {
+    // Easy to hit by accident — and a rebuild wipes and replays the whole
+    // vault for minutes, blocking downloads for both partners meanwhile.
+    if (!window.confirm('Пересоздать вики из базы? Это сотрёт текущие файлы вики и займёт несколько минут — скачивание будет недоступно до завершения.')) return
     setWikiMsg('')
     try {
       const data = await api.rebuildWiki()
