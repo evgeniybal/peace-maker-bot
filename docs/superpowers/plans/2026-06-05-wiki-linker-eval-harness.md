@@ -14,7 +14,7 @@
 
 ### Task 0: Worktree and branch
 
-- [ ] **Step 1: Create worktree off origin/main**
+- [x] **Step 1: Create worktree off origin/main**
 
 ```bash
 cd /home/yevhenbal/github/mediator
@@ -22,7 +22,7 @@ git fetch origin
 git worktree add /home/yevhenbal/github/mediator-linker-evals -b feat/wiki-linker-evals origin/main
 ```
 
-- [ ] **Step 2: Move spec + plan from the main checkout (drafted there, belongs in this branch)**
+- [x] **Step 2: Move spec + plan from the main checkout (drafted there, belongs in this branch)**
 
 ```bash
 mkdir -p /home/yevhenbal/github/mediator-linker-evals/docs/superpowers/specs /home/yevhenbal/github/mediator-linker-evals/docs/superpowers/plans
@@ -30,7 +30,7 @@ mv /home/yevhenbal/github/mediator/docs/superpowers/specs/2026-06-05-wiki-linker
 mv /home/yevhenbal/github/mediator/docs/superpowers/plans/2026-06-05-wiki-linker-eval-harness.md /home/yevhenbal/github/mediator-linker-evals/docs/superpowers/plans/
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals
@@ -49,7 +49,7 @@ git commit -m "docs: spec + plan for wiki_linker eval harness"
 - Create: `mediator-ai/evals/__init__.py`, `mediator-ai/evals/metrics.py`
 - Test: `mediator-ai/tests/test_eval_metrics.py`
 
-- [ ] **Step 1: Make `evals` importable from tests and add pyyaml**
+- [x] **Step 1: Make `evals` importable from tests and add pyyaml**
 
 `pyproject.toml` — change:
 
@@ -73,7 +73,7 @@ Install: `cd /home/yevhenbal/github/mediator-linker-evals/mediator-ai && pip ins
 
 Create empty `evals/__init__.py`.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 `tests/test_eval_metrics.py`:
 
@@ -165,12 +165,12 @@ def test_round_is_hub():
     assert round_is_hub({"тема-уборка": ["уборка-раунд-03"]}, "уборка-раунд-03") == 0.0
 ```
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `cd /home/yevhenbal/github/mediator-linker-evals/mediator-ai && python -m pytest tests/test_eval_metrics.py -q`
 Expected: ImportError — `evals.metrics` does not exist.
 
-- [ ] **Step 4: Implement `evals/metrics.py`**
+- [x] **Step 4: Implement `evals/metrics.py`**
 
 ```python
 """Deterministic metrics over RAW wiki_linker output (pre-validate_links).
@@ -246,17 +246,17 @@ def round_is_hub(links: dict[str, list[str]], round_filename: str) -> float:
     return 1.0 if links.get(round_filename) else 0.0
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `cd /home/yevhenbal/github/mediator-linker-evals/mediator-ai && python -m pytest tests/test_eval_metrics.py -q`
 Expected: 15 passed.
 
-- [ ] **Step 6: Full suite (no regressions)**
+- [x] **Step 6: Full suite (no regressions)**
 
 Run: `python -m pytest -q`
 Expected: all pass (96 existing + 15 new = 111).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals
