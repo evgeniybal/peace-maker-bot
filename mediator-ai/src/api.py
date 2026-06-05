@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from agents.coach import get_coach_response
 from agents.joint_mediator import get_joint_mediator_response
 from agents.session_closer import generate_session_closing
+from agents.session_summarizer import generate_session_summary
 from agents.profile_summarizer import extract_profile_nodes
 from agents.project_summarizer import extract_project_nodes
 from agents.wiki_linker import link_user_wiki, link_project_wiki, validate_links
@@ -241,6 +242,63 @@ async def wiki_update_session(req: WikiUpdateRequest):
     return {"nodes_written": total_written}
 
 
+class SummaryRound(BaseModel):
+    round_number: int
+    shared_report: str
+    closing: str = ""
+
+
+class SessionSummaryRequest(BaseModel):
+    contact_id: str
+    session_slug: str
+    session_topic: str
+    name_a: str = ""
+    name_b: str = ""
+    gender_a: str = ""
+    gender_b: str = ""
+    rounds: list[SummaryRound]
+
+
+@app.post("/session/summary")
+async def session_summary(req: SessionSummaryRequest):
+    if not req.session_slug.strip():
+        raise HTTPException(status_code=400, detail="session_slug is required")
+    log.info("session/summary: contact=%s slug=%s rounds=%d",
+             req.contact_id, req.session_slug, len(req.rounds))
+
+    summary = await generate_session_summary(
+        topic=req.session_topic,
+        name_a=req.name_a, name_b=req.name_b,
+        gender_a=req.gender_a, gender_b=req.gender_b,
+        rounds=[r.model_dump() for r in req.rounds],
+    )
+    if not summary:
+        raise HTTPException(status_code=502, detail="summary generation failed")
+
+    # Milestone node: the resolved topic becomes a веха in the pair wiki,
+    # linked to its rounds — future coaching sees "this was already resolved".
+    writer = WikiWriter(WIKI_BASE_PATH)
+    round_stems = sorted(
+        e["filename_no_ext"] for e in writer.list_catalog("project", req.contact_id)
+        if e["folder"] == f"сессии/{req.session_slug}"
+    )
+    condensed = " ".join(summary.split())[:500]
+    writer.write(WikiNode(
+        owner_type="project",
+        owner_id=req.contact_id,
+        folder="эволюция",
+        filename=f"решена-{req.session_slug}.md",
+        title=f"Решена тема «{req.session_topic}»",
+        node_type="milestone",
+        tags=["веха", req.session_slug],
+        confidence=1.0,
+        body=condensed,
+        links=round_stems,
+    ))
+    log.info("session/summary done: %d chars, %d round links", len(summary), len(round_stems))
+    return {"summary": summary}
+
+
 class WikiContextRequest(BaseModel):
     user_id: str
     contact_id: str = ""
@@ -250,7 +308,9 @@ class WikiContextRequest(BaseModel):
 # Pair-level folders that feed cross-session memory into the coach context.
 # Rounds of OTHER sessions are deliberately excluded — their durable insights
 # already live in these pair-level nodes.
-PAIR_CONTEXT_FOLDERS = ("темы/", "соглашения/")
+# эволюция/ = resolved-topic milestones («эта тема уже решена, вот как») —
+# valuable cross-topic coach context.
+PAIR_CONTEXT_FOLDERS = ("темы/", "соглашения/", "эволюция/")
 
 
 @app.post("/wiki/context")
