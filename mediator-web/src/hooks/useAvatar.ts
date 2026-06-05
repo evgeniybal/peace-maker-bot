@@ -10,12 +10,17 @@ import { api, authedFetch } from '../api/client'
 const cache = new Map<string, string | null>()
 // In-flight de-dupe: concurrent mounts of the same userId share one request.
 const inflight = new Map<string, Promise<string | null | undefined>>()
+// The server replies with Cache-Control: max-age=300, so after upload/delete
+// the browser HTTP cache would serve the OLD bytes for up to 5 minutes.
+// Bumping a per-user version changes the query string → guaranteed cache miss.
+const versions = new Map<string, number>()
 
 export function invalidateAvatar(userId: string) {
   const url = cache.get(userId)
   if (url) URL.revokeObjectURL(url)
   cache.delete(userId)
   inflight.delete(userId) // orphaned request self-discards (see load)
+  versions.set(userId, (versions.get(userId) ?? 0) + 1)
 }
 
 // Called on logout: avatars are private photos — they must not outlive the session.
@@ -28,7 +33,9 @@ export function clearAvatarCache() {
 function load(userId: string): Promise<string | null | undefined> {
   const existing = inflight.get(userId)
   if (existing) return existing
-  const p: Promise<string | null | undefined> = authedFetch(api.avatarUrl(userId))
+  const v = versions.get(userId)
+  const url = api.avatarUrl(userId) + (v ? `?v=${v}` : '')
+  const p: Promise<string | null | undefined> = authedFetch(url)
     .then(async res =>
       res.ok ? URL.createObjectURL(await res.blob())
         : res.status === 404 ? null
