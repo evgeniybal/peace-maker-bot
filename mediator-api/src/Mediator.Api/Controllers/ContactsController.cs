@@ -14,10 +14,11 @@ public class ContactsController : ControllerBase
 {
     private readonly IContactService _contacts;
     private readonly AppDbContext _db;
+    private readonly IEncryptionService _enc;
 
-    public ContactsController(IContactService contacts, AppDbContext db)
+    public ContactsController(IContactService contacts, AppDbContext db, IEncryptionService enc)
     {
-        _contacts = contacts; _db = db;
+        _contacts = contacts; _db = db; _enc = enc;
     }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -108,7 +109,7 @@ public class ContactsController : ControllerBase
         if (contact is null) return NotFound();
         var other = contact.UserAId == UserId ? contact.UserB : contact.UserA;
 
-        var sessions = await _db.Sessions
+        var raw = await _db.Sessions
             .Where(s => s.ContactId == id)
             .OrderByDescending(s => s.CreatedAt)
             .Select(s => new
@@ -119,6 +120,7 @@ public class ContactsController : ControllerBase
                 createdAt = s.CreatedAt,
                 roundCount = s.Rounds.Count,
                 lastActivityAt = s.Rounds.Max(r => (DateTime?)r.CreatedAt) ?? s.CreatedAt,
+                resolutionSummaryEncrypted = s.ResolutionSummaryEncrypted,
                 currentRound = s.Rounds
                     .Where(r => r.Status == Waiting || r.Status == Synthesizing ||
                                 r.Status == ReportsReady || r.Status == JointSession)
@@ -147,6 +149,14 @@ public class ContactsController : ControllerBase
                 }).ToList(),
             })
             .ToListAsync();
+
+        var sessions = raw.Select(s => new
+        {
+            s.sessionId, s.topic, s.status, s.createdAt, s.roundCount,
+            s.lastActivityAt, s.currentRound, s.rounds,
+            resolutionSummary = s.resolutionSummaryEncrypted is null
+                ? null : _enc.Decrypt(s.resolutionSummaryEncrypted),
+        }).ToList();
 
         return Ok(new
         {

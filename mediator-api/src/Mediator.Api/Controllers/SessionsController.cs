@@ -11,7 +11,12 @@ namespace Mediator.Api.Controllers;
 public class SessionsController : ControllerBase
 {
     private readonly ISessionService _sessions;
-    public SessionsController(ISessionService sessions) => _sessions = sessions;
+    private readonly IEncryptionService _enc;
+    public SessionsController(ISessionService sessions, IEncryptionService enc)
+    {
+        _sessions = sessions;
+        _enc = enc;
+    }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? User.FindFirstValue("sub")!);
@@ -84,6 +89,8 @@ public class SessionsController : ControllerBase
             sessionId = session.Id,
             topic = session.Topic,
             status = session.Status.ToString(),
+            resolutionSummary = session.ResolutionSummaryEncrypted is null
+                ? null : _enc.Decrypt(session.ResolutionSummaryEncrypted),
             rounds = session.Rounds.OrderBy(r => r.RoundNumber).Select(r => new
             {
                 roundId = r.Id,
