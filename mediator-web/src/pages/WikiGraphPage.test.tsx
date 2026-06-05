@@ -87,7 +87,7 @@ describe('WikiGraphPage', () => {
     expect(getContactWikiGraph).toHaveBeenCalledWith('c-1')
   })
 
-  it('shows rebuild message on 409', async () => {
+  it('shows rebuild message when error is rebuild_in_progress', async () => {
     getContactWikiGraph.mockRejectedValue(new Error('rebuild_in_progress'))
     renderContact()
     expect(await screen.findByText(/пересоздаётся/i)).toBeInTheDocument()
@@ -97,6 +97,12 @@ describe('WikiGraphPage', () => {
     getProfileWikiGraph.mockRejectedValue(new Error('No wiki found for this user yet.'))
     renderProfile()
     expect(await screen.findByText(/вики ещё нет/i)).toBeInTheDocument()
+  })
+
+  it('shows generic failure message for non-wiki errors', async () => {
+    getProfileWikiGraph.mockRejectedValue(new Error('500'))
+    renderProfile()
+    expect(await screen.findByText(/не удалось загрузить/i)).toBeInTheDocument()
   })
 
   it('clicking a node opens the content panel', async () => {

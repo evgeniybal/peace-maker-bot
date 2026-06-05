@@ -39,8 +39,11 @@ export function WikiGraphPage() {
   const [dims, setDims] = useState({ width: 800, height: 600 })
 
   useEffect(() => {
+    let ignore = false
     const load = id ? api.getContactWikiGraph(id) : api.getProfileWikiGraph()
-    load.then(setGraph).catch((e: Error) => setError(e.message))
+    load.then(g => { if (!ignore) setGraph(g) })
+      .catch((e: Error) => { if (!ignore) setError(e.message) })
+    return () => { ignore = true }
   }, [id])
 
   useEffect(() => {
@@ -94,7 +97,9 @@ export function WikiGraphPage() {
   if (error) {
     const msg = error === 'rebuild_in_progress'
       ? 'Вики пересоздаётся — попробуйте позже'
-      : 'Вики ещё нет — завершите хотя бы один раунд'
+      : error.includes('No wiki') || error === '404'
+        ? 'Вики ещё нет — завершите хотя бы один раунд'
+        : 'Не удалось загрузить граф — попробуйте обновить страницу'
     return (
       <div className="min-h-screen bg-slate-900 text-slate-300 flex flex-col items-center justify-center gap-4">
         <p>{msg}</p>
