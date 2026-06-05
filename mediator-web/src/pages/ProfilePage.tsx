@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
-import { api } from '../api/client'
+import { api, getAccessToken } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
-import { useWiki } from '../hooks/useWiki'
 
 const GENDERS = [
   { value: 'male', label: 'Мужской' },
@@ -14,7 +13,7 @@ export function ProfilePage() {
   const [gender, setGender] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
-  const { wikiMsg, rebuilding, handleRebuild, handleDownload } = useWiki()
+  const [downloadMsg, setDownloadMsg] = useState('')
 
   useEffect(() => {
     api.getProfile().then(p => {
@@ -30,6 +29,22 @@ export function ProfilePage() {
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
+  }
+
+  async function handleDownloadPersona() {
+    const token = getAccessToken()
+    const res = await fetch(api.downloadProfileWiki(), {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (res.status === 404) { setDownloadMsg('Персональная вики появится после первой сессии'); return }
+    if (!res.ok) { setDownloadMsg('Ошибка при скачивании'); return }
+    const blob = await res.blob()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'my-persona-wiki.zip'
+    a.click()
+    setDownloadMsg('')
   }
 
   return (
@@ -85,7 +100,7 @@ export function ProfilePage() {
           </form>
         </div>
 
-        {/* Wiki */}
+        {/* Persona wiki (profile-only, not pair wiki) */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center">
@@ -96,24 +111,17 @@ export function ProfilePage() {
             </div>
             <div>
               <h2 className="font-semibold text-slate-800">Персональная вики</h2>
-              <p className="text-slate-500 text-sm">Обновляется после каждой сессии</p>
+              <p className="text-slate-500 text-sm">Ваш личный профиль, обновляется после каждой сессии</p>
             </div>
           </div>
           <button
-            onClick={handleDownload}
-            disabled={rebuilding}
-            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50"
+            onClick={handleDownloadPersona}
+            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all"
           >
-            Скачать вики (Obsidian)
+            Скачать персональную вики (Obsidian)
           </button>
-          <button
-            onClick={handleRebuild}
-            disabled={rebuilding}
-            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-500 py-2.5 rounded-2xl font-medium text-xs transition-all disabled:opacity-50"
-          >
-            {rebuilding ? 'Пересоздаётся…' : 'Пересоздать вики из базы'}
-          </button>
-          {wikiMsg && <p className="text-sm text-slate-400 text-center">{wikiMsg}</p>}
+          {downloadMsg && <p className="text-sm text-slate-400 text-center">{downloadMsg}</p>}
+          <p className="text-xs text-slate-400">Вики для пары доступна на странице каждого контакта.</p>
         </div>
 
         {/* Import history */}

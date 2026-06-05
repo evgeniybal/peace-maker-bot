@@ -1,0 +1,239 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api, ContactDetail, SessionSummary } from '../api/client'
+import { AppLayout } from '../components/AppLayout'
+import { useWiki } from '../hooks/useWiki'
+
+// Where to send the user for an in-progress round, by its status.
+function roundPath(token: string, status: string): string {
+  if (status === 'JointSession') return `/round/${token}/joint`
+  if (status === 'ReportsReady') return `/round/${token}/reports`
+  return `/round/${token}`
+}
+
+const ROUND_STATUS_LABEL: Record<string, string> = {
+  Waiting: 'Коучинг',
+  Synthesizing: 'Синтез…',
+  ReportsReady: 'Отчёты готовы',
+  JointSession: 'Совместная сессия',
+  Agreed: 'Завершён',
+  Failed: 'Ошибка синтеза',
+}
+
+function SessionCard({ session, otherName, onNewRound, onResolve }: {
+  session: SessionSummary
+  otherName: string
+  onNewRound: (sessionId: string) => void
+  onResolve: (sessionId: string) => void
+}) {
+  const cur = session.currentRound
+  const lastRound = session.rounds[session.rounds.length - 1]
+  const canContinue = cur?.myToken
+  const awaitsMe = cur && !cur.startedByMe && cur.status === 'Waiting'
+
+  return (
+    <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 space-y-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-semibold text-slate-800">{session.topic}</h3>
+          <p className="text-xs text-slate-400 mt-0.5">Раундов: {session.roundCount}</p>
+        </div>
+        <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+          session.status === 'Active' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600'}`}>
+          {session.status === 'Active' ? 'Активна' : 'Решена'}
+        </span>
+      </div>
+
+      {cur && canContinue && (
+        <div className="bg-blue-50 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-blue-800">
+              Раунд {cur.roundNumber} — {ROUND_STATUS_LABEL[cur.status] ?? cur.status}
+            </p>
+            {awaitsMe && (
+              <p className="text-xs text-blue-500 mt-0.5">{otherName} приглашает обсудить эту тему</p>
+            )}
+          </div>
+          <Link
+            to={roundPath(cur.myToken!, cur.status)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all"
+          >
+            {awaitsMe ? 'Присоединиться' : 'Продолжить'} →
+          </Link>
+        </div>
+      )}
+
+      {/* Round history with results for completed rounds */}
+      <div className="space-y-1.5">
+        {session.rounds.filter(r => r.status === 'Agreed').map(r => (
+          <div key={r.roundId} className="flex items-center justify-between text-sm py-1.5 px-3 bg-slate-50 rounded-xl">
+            <span className="text-slate-600">Раунд {r.roundNumber} · завершён</span>
+            {r.myToken && (
+              <Link to={`/round/${r.myToken}/results`} className="text-blue-600 hover:text-blue-700 font-medium text-xs">
+                Итоги раунда →
+              </Link>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {session.status === 'Active' && !cur && (
+        <div className="flex gap-2">
+          {lastRound && (lastRound.status === 'Agreed' || lastRound.status === 'Failed') && (
+            <button
+              onClick={() => onNewRound(session.sessionId)}
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-2xl text-sm font-medium transition-all"
+            >
+              Новый раунд
+            </button>
+          )}
+          <button
+            onClick={() => onResolve(session.sessionId)}
+            className="flex-1 border border-green-200 hover:bg-green-50 text-green-600 py-2.5 rounded-2xl text-sm font-medium transition-all"
+          >
+            Тема решена
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ContactPage() {
+  const { id } = useParams<{ id: string }>()
+  const [contact, setContact] = useState<ContactDetail | undefined>(undefined)
+  const [newTopic, setNewTopic] = useState('')
+  const [showTopicInput, setShowTopicInput] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+  const { wikiMsg, rebuilding, hasWiki, handleRebuild, handleDownload } = useWiki(id!)
+
+  function refresh() { api.getContact(id!).then(setContact) }
+  useEffect(refresh, [id])
+
+  async function handleCreateSession() {
+    if (!newTopic.trim()) return
+    setBusy(true)
+    try {
+      const { myToken } = await api.createSession(id!, newTopic.trim())
+      navigate(`/round/${myToken}`)
+    } finally { setBusy(false) }
+  }
+
+  async function handleNewRound(sessionId: string) {
+    setBusy(true)
+    try {
+      const { myToken } = await api.createNextRound(sessionId)
+      navigate(`/round/${myToken}`)
+    } catch { refresh() } finally { setBusy(false) }
+  }
+
+  async function handleResolve(sessionId: string) {
+    if (!window.confirm('Отметить тему решённой? Новые раунды по ней будут недоступны.')) return
+    await api.resolveSession(sessionId).catch(() => undefined)
+    refresh()
+  }
+
+  if (!contact) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center py-20">
+          <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      </AppLayout>
+    )
+  }
+
+  const name = contact.otherName ?? 'Контакт'
+
+  return (
+    <AppLayout>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <Link to="/" className="text-xs text-slate-400 hover:text-slate-600">← Контакты</Link>
+            <h1 className="text-2xl font-bold text-slate-800 mt-1">{name}</h1>
+          </div>
+          {!showTopicInput && (
+            <button
+              onClick={() => setShowTopicInput(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-2xl font-medium text-sm transition-all shadow-sm shadow-blue-200"
+            >
+              + Новая сессия
+            </button>
+          )}
+        </div>
+
+        {showTopicInput && (
+          <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 space-y-3">
+            <label className="text-sm font-medium text-slate-700">Тема для обсуждения</label>
+            <input
+              autoFocus
+              value={newTopic}
+              onChange={e => setNewTopic(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleCreateSession()}
+              maxLength={200}
+              placeholder="Например: уборка, планы на отпуск…"
+              className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={handleCreateSession}
+                disabled={busy || !newTopic.trim()}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-2xl text-sm font-medium transition-all disabled:opacity-50"
+              >
+                {busy ? 'Создаём…' : 'Начать сессию'}
+              </button>
+              <button
+                onClick={() => { setShowTopicInput(false); setNewTopic('') }}
+                className="px-4 border border-slate-200 hover:bg-slate-50 text-slate-500 rounded-2xl text-sm transition-all"
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        )}
+
+        {contact.sessions.length === 0 && !showTopicInput && (
+          <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8 text-center">
+            <p className="text-slate-500 text-sm">Сессий пока не было. Начните первую — выберите тему, которую хотите обсудить с {name}.</p>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {contact.sessions.map(s => (
+            <SessionCard
+              key={s.sessionId}
+              session={s}
+              otherName={name}
+              onNewRound={handleNewRound}
+              onResolve={handleResolve}
+            />
+          ))}
+        </div>
+
+        {/* Pair wiki */}
+        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 space-y-3">
+          <h3 className="font-semibold text-slate-800 text-sm">Вики пары</h3>
+          {wikiMsg && <p className="text-xs text-slate-500">{wikiMsg}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={handleDownload}
+              disabled={rebuilding || !hasWiki}
+              className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-600 py-2.5 rounded-2xl text-sm font-medium transition-all disabled:opacity-50"
+            >
+              Скачать вики
+            </button>
+            <button
+              onClick={handleRebuild}
+              disabled={rebuilding}
+              className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-600 py-2.5 rounded-2xl text-sm font-medium transition-all disabled:opacity-50"
+            >
+              {rebuilding ? 'Пересоздаётся…' : 'Пересоздать вики'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  )
+}

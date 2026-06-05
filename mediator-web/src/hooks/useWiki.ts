@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, getAccessToken } from '../api/client'
 
-type WikiStatus = Awaited<ReturnType<typeof api.wikiStatus>>
+type WikiStatus = {
+  rebuilding: boolean
+  progressDone: number | null
+  progressTotal: number | null
+  hasWiki: boolean
+}
 
 function rebuildMsg(s: WikiStatus): string {
   if (s.progressTotal != null) {
@@ -11,30 +16,33 @@ function rebuildMsg(s: WikiStatus): string {
   return 'Вики пересоздаётся — это займёт несколько минут…'
 }
 
-// Shared wiki download/rebuild logic for ProfilePage and ProjectPage.
+// Shared wiki download/rebuild logic for ContactPage.
 // The rebuild runs as a server-side Hangfire job: it keeps going when the tab
-// is closed, so its status must come from the server (/api/wiki/status), not
-// from component state. We poll while a rebuild is in flight.
-export function useWiki() {
+// is closed, so its status must come from the server, not from component state.
+// We poll while a rebuild is in flight.
+export function useWiki(contactId: string) {
   const [wikiMsg, setWikiMsg] = useState('')
   const [rebuilding, setRebuilding] = useState(false)
+  const [hasWiki, setHasWiki] = useState(false)
   const wasRebuilding = useRef(false)
 
   useEffect(() => {
-    api.wikiStatus()
+    api.wikiStatus(contactId)
       .then(s => {
+        setHasWiki(s.hasWiki)
         setRebuilding(s.rebuilding)
         if (s.rebuilding) setWikiMsg(rebuildMsg(s))
       })
       .catch(() => {})
-  }, [])
+  }, [contactId])
 
   useEffect(() => {
     if (!rebuilding) return
     wasRebuilding.current = true
     const t = window.setInterval(async () => {
       try {
-        const s = await api.wikiStatus()
+        const s = await api.wikiStatus(contactId)
+        setHasWiki(s.hasWiki)
         if (s.rebuilding) {
           setWikiMsg(rebuildMsg(s))
         } else {
@@ -46,7 +54,7 @@ export function useWiki() {
       }
     }, 5000)
     return () => clearInterval(t)
-  }, [rebuilding])
+  }, [rebuilding, contactId])
 
   async function handleRebuild() {
     // Easy to hit by accident — and a rebuild wipes and replays the whole
@@ -70,7 +78,7 @@ export function useWiki() {
 
   async function handleDownload() {
     const token = getAccessToken()
-    const res = await fetch(api.downloadWiki(), {
+    const res = await fetch(api.downloadWiki(contactId), {
       credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
@@ -80,9 +88,9 @@ export function useWiki() {
     const blob = await res.blob()
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'my-wiki.zip'
+    a.download = 'pair-wiki.zip'
     a.click()
   }
 
-  return { wikiMsg, rebuilding, handleRebuild, handleDownload }
+  return { wikiMsg, rebuilding, hasWiki, handleRebuild, handleDownload }
 }
