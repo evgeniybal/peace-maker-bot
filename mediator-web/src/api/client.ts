@@ -121,6 +121,7 @@ export const api = {
     req<{
       contactId: string
       otherName: string | null
+      otherUserId: string | null
       status: string
       inviteToken: string | null
       awaitsMe: boolean

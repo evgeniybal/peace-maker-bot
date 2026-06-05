@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { ContactDetail, SessionSummary } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 import { useWiki } from '../hooks/useWiki'
+import { Avatar } from '../components/Avatar'
 import Markdown from '../components/Markdown'
 
 // Where to send the user for an in-progress round, by its status.
@@ -208,7 +209,10 @@ export function ContactPage() {
         <div className="flex items-center justify-between">
           <div>
             <Link to="/" className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">← Контакты</Link>
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{name}</h1>
+            <div className="flex items-center gap-3 mt-1">
+              <Avatar userId={contact.otherUserId} name={contact.otherName} className="w-10 h-10" />
+              <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{name}</h1>
+            </div>
           </div>
           {!showTopicInput && (
             <button
