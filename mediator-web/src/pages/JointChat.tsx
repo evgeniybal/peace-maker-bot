@@ -91,29 +91,29 @@ export default function JointChat({ token }: { token: string }) {
 
   if (error) return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-white rounded-2xl p-8 shadow text-center space-y-3">
-        <p className="text-red-500 font-medium">{error}</p>
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow text-center space-y-3">
+        <p className="text-red-500 dark:text-red-400 font-medium">{error}</p>
         <button onClick={() => window.location.reload()}
-          className="text-sm text-blue-500 underline">Обновить страницу</button>
+          className="text-sm text-blue-500 dark:text-blue-400 underline">Обновить страницу</button>
       </div>
     </div>
   )
 
   if (agreed) return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-green-50 py-8 px-4">
-      <div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-xl p-8 space-y-5">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-green-50 dark:from-slate-950 dark:to-slate-900 py-8 px-4">
+      <div className="max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-8 space-y-5">
         <div className="text-center space-y-3">
-          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-            <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-14 h-14 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-slate-800">Итог сессии</h2>
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Итог сессии</h2>
         </div>
-        <div className="text-slate-700 text-sm leading-relaxed border-t border-slate-100 pt-5">
+        <div className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed border-t border-slate-100 dark:border-slate-700 pt-5">
           <Markdown>{agreementText}</Markdown>
         </div>
-        <div className="border-t border-slate-100 pt-4 space-y-3">
+        <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-3">
           <Link
             to="/"
             className="block w-full text-center bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl font-medium text-sm transition-all"
@@ -134,9 +134,9 @@ export default function JointChat({ token }: { token: string }) {
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col" style={{ height: '100dvh' }}>
-      <div className="px-4 py-3 bg-white border-b border-slate-100 flex items-center gap-3">
+      <div className="px-4 py-3 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center gap-3">
         <div className={`w-2 h-2 rounded-full ${partnerOnline ? 'bg-green-400' : 'bg-amber-400'}`} />
-        <span className="text-sm text-slate-500 flex-1">
+        <span className="text-sm text-slate-500 dark:text-slate-400 flex-1">
           Совместная сессия {!partnerOnline && '— партнёр временно отключился'}
         </span>
       </div>
@@ -145,14 +145,14 @@ export default function JointChat({ token }: { token: string }) {
         {messages.map((m) => (
           <div key={m.id} className={`flex ${isAI(m) ? 'justify-center' : isMe(m) ? 'justify-end' : 'justify-start'}`}>
             {isAI(m) ? (
-              <div className="max-w-[85%] bg-amber-50 border border-amber-100 rounded-2xl px-4 py-3 text-sm text-slate-700 leading-relaxed">
+              <div className="max-w-[85%] bg-amber-50 dark:bg-amber-950 border border-amber-100 rounded-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 <Markdown>{m.content}</Markdown>
               </div>
             ) : (
               <div className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                 isMe(m)
                   ? 'bg-blue-600 text-white rounded-br-sm'
-                  : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm'
+                  : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-sm shadow-sm'
               }`}>
                 {m.content}
               </div>
@@ -161,11 +161,11 @@ export default function JointChat({ token }: { token: string }) {
         ))}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm">
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm">
               <span className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>
@@ -174,23 +174,23 @@ export default function JointChat({ token }: { token: string }) {
       </div>
 
       {finishing ? (
-        <div className="p-4 border-t border-green-100 bg-green-50 text-center space-y-2">
+        <div className="p-4 border-t border-green-100 bg-green-50 dark:bg-green-950 text-center space-y-2">
           <div className="w-6 h-6 mx-auto rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
-          <p className="text-green-700 text-sm font-medium">AI подводит итог разговора...</p>
-          <p className="text-green-600 text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
+          <p className="text-green-700 dark:text-green-300 text-sm font-medium">AI подводит итог разговора...</p>
+          <p className="text-green-600 dark:text-green-400 text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
         </div>
       ) : confirmFinish ? (
-        <div className="p-4 border-t border-green-100 bg-green-50 space-y-3">
+        <div className="p-4 border-t border-green-100 bg-green-50 dark:bg-green-950 space-y-3">
           <div className="text-center space-y-1">
-            <p className="text-slate-800 text-sm font-semibold">Завершить разговор и подвести итог?</p>
-            <p className="text-slate-500 text-xs leading-relaxed">
+            <p className="text-slate-800 dark:text-slate-100 text-sm font-semibold">Завершить разговор и подвести итог?</p>
+            <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
               AI сделает финальный разбор: выводы, рекомендации и договорённости для вас обоих.
               После этого продолжить переписку будет нельзя.
             </p>
           </div>
           <div className="flex gap-2">
             <button onClick={() => setConfirmFinish(false)}
-              className="flex-1 border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-medium hover:bg-white">
+              className="flex-1 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 py-2.5 rounded-xl text-sm font-medium hover:bg-white dark:hover:bg-slate-700">
               Отмена
             </button>
             <button onClick={finish}
@@ -200,8 +200,8 @@ export default function JointChat({ token }: { token: string }) {
           </div>
         </div>
       ) : (
-        <div className="p-3 border-t border-slate-100 bg-white">
-          {error && <p className="text-red-500 text-xs px-1 mb-2">{error}</p>}
+        <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
+          {error && <p className="text-red-500 dark:text-red-400 text-xs px-1 mb-2">{error}</p>}
           <div className="flex gap-2 items-end">
             <textarea
               ref={textareaRef}
@@ -209,7 +209,7 @@ export default function JointChat({ token }: { token: string }) {
               onChange={e => { setInput(e.target.value); autoResize() }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
               rows={1}
-              className="flex-1 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed"
+              className="flex-1 border border-slate-200 dark:border-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed dark:bg-slate-900 dark:text-slate-100"
               placeholder="Напиши... (Enter — отправить)"
               disabled={loading}
             />
@@ -219,7 +219,7 @@ export default function JointChat({ token }: { token: string }) {
             </button>
           </div>
           {/* Separated + understated so it isn't pressed by accident; confirmation follows. */}
-          <div className="mt-3 pt-3 border-t border-slate-100 text-center">
+          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 text-center">
             <button onClick={() => setConfirmFinish(true)}
               className="text-slate-400 hover:text-green-700 text-xs font-medium transition-colors">
               Завершить разговор и подвести итог →

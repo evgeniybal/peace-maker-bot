@@ -14,12 +14,12 @@ function PartnerLinkPanel({ partnerToken }: { partnerToken: string }) {
   }
 
   return (
-    <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-3 text-xs text-slate-500">
-      <span className="shrink-0 font-medium text-slate-600">Ссылка для партнёра:</span>
+    <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <span className="shrink-0 font-medium text-slate-600 dark:text-slate-300">Ссылка для партнёра:</span>
       <span className="flex-1 truncate text-slate-400 font-mono">{url}</span>
       <button onClick={copy}
         className={`shrink-0 px-3 py-1 rounded-lg font-medium transition-all ${
-          copied ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
+          copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
         }`}>
         {copied ? '✓ Скопировано' : 'Скопировать'}
       </button>
@@ -147,9 +147,9 @@ export default function CoachingChat({ token }: { token: string }) {
 
   // Screen 0: Onboarding
   if (!onboardingDone) return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-2xl shadow space-y-6">
-      <h2 className="text-xl font-semibold text-slate-800">Как работает эта сессия</h2>
-      <div className="space-y-3 text-slate-600 text-sm leading-relaxed">
+    <div className="max-w-md mx-auto mt-20 p-8 bg-white dark:bg-slate-800 rounded-2xl shadow space-y-6">
+      <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Как работает эта сессия</h2>
+      <div className="space-y-3 text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
         <p>Это приватное пространство для разбора конфликта.</p>
         <p>AI поговорит с каждым из вас отдельно, затем вы встретитесь в совместной сессии с AI-модератором.</p>
         <p>Твой разговор останется приватным — партнёр не увидит, что ты написал(а).</p>
@@ -164,14 +164,14 @@ export default function CoachingChat({ token }: { token: string }) {
 
   // Screen 1: Name entry
   if (!nameSet) return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-2xl shadow space-y-4">
-      <h2 className="text-xl font-semibold text-slate-800">Как тебя зовут?</h2>
-      <p className="text-slate-500 text-sm">Это имя увидит только AI — партнёру оно не передаётся</p>
+    <div className="max-w-md mx-auto mt-20 p-8 bg-white dark:bg-slate-800 rounded-2xl shadow space-y-4">
+      <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100">Как тебя зовут?</h2>
+      <p className="text-slate-500 dark:text-slate-400 text-sm">Это имя увидит только AI — партнёру оно не передаётся</p>
       <input value={name} onChange={e => setName(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && submitName()}
-        className="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300"
+        className="w-full border border-slate-200 dark:border-slate-500 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-slate-900 dark:text-slate-100"
         placeholder="Твоё имя" autoFocus />
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>}
       <button onClick={submitName} disabled={loading}
         className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
         {loading ? 'Подключаемся...' : 'Далее'}
@@ -182,9 +182,9 @@ export default function CoachingChat({ token }: { token: string }) {
   // Screen 2: Chat
   return (
     <div className="max-w-2xl mx-auto flex flex-col" style={{ height: '100dvh' }}>
-      <div className="px-4 py-3 bg-white border-b border-slate-100 flex items-center gap-3">
+      <div className="px-4 py-3 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-green-400" />
-        <span className="text-sm text-slate-500">AI коуч слушает тебя</span>
+        <span className="text-sm text-slate-500 dark:text-slate-400">AI коуч слушает тебя</span>
       </div>
 
       {partnerToken && <PartnerLinkPanel partnerToken={partnerToken} />}
@@ -195,7 +195,7 @@ export default function CoachingChat({ token }: { token: string }) {
             <div className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
               m.role === 'user'
                 ? 'bg-blue-600 text-white rounded-br-sm'
-                : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm'
+                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-sm shadow-sm'
             }`}>
               {m.content}
             </div>
@@ -203,11 +203,11 @@ export default function CoachingChat({ token }: { token: string }) {
         ))}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm">
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm">
               <span className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>
@@ -216,17 +216,17 @@ export default function CoachingChat({ token }: { token: string }) {
       </div>
 
       {done ? (
-        <div className="p-4 bg-green-50 border-t border-green-100 text-center space-y-2">
-          <p className="text-green-700 text-sm font-medium">Разговор завершён ✓</p>
-          <p className="text-green-600 text-xs">Нажми кнопку когда будешь готов(а) ждать партнёра</p>
+        <div className="p-4 bg-green-50 dark:bg-green-950 border-t border-green-100 text-center space-y-2">
+          <p className="text-green-700 dark:text-green-300 text-sm font-medium">Разговор завершён ✓</p>
+          <p className="text-green-600 dark:text-green-400 text-xs">Нажми кнопку когда будешь готов(а) ждать партнёра</p>
           <button onClick={markReady} disabled={readyLoading}
             className="w-full bg-green-600 text-white py-3 rounded-xl text-sm font-medium disabled:opacity-50">
             {readyLoading ? 'Отправляем...' : 'Готово — жду партнёра'}
           </button>
         </div>
       ) : (
-        <div className="p-3 border-t border-slate-100 bg-white">
-          {error && <p className="text-red-500 text-xs mb-2 px-1">{error}</p>}
+        <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
+          {error && <p className="text-red-500 dark:text-red-400 text-xs mb-2 px-1">{error}</p>}
           <div className="flex gap-2 items-end">
             <textarea
               ref={textareaRef}
@@ -236,7 +236,7 @@ export default function CoachingChat({ token }: { token: string }) {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
               }}
               rows={1}
-              className="flex-1 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed"
+              className="flex-1 border border-slate-200 dark:border-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed dark:bg-slate-900 dark:text-slate-100"
               placeholder="Напиши... (Enter — отправить, Shift+Enter — новая строка)"
               disabled={loading}
             />
