@@ -17,10 +17,8 @@ public class BackgroundJobsTests
     {
         var db = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite("Data Source=:memory:")
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
                 .Options);
-        db.Database.OpenConnection();
-        db.Database.EnsureCreated();
         return db;
     }
 
@@ -39,56 +37,62 @@ public class BackgroundJobsTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["WikiBasePath"] = wikiBasePath }).Build();
 
-        var jobs = new BackgroundJobs(new SessionService(db), ai.Object, enc.Object, db,
+        var jobs = new BackgroundJobs(new RoundService(db), ai.Object, enc.Object, db,
             hub.Object, jobClient.Object, config, NullLogger<BackgroundJobs>.Instance);
         return (jobs, ai, enc, proxy, jobClient);
     }
 
-    // Inserts users + relationship + one completed session with two participants
+    // Inserts users + contact + one completed round with two participants
     // and a shared output. Tokens are fixed so OrderBy(Token) puts "A" first.
-    private static Session SeedCompletedSession(AppDbContext db)
+    private static Round SeedCompletedRound(AppDbContext db)
     {
         var userA = new User { EmailHash = "a" };
         var userB = new User { EmailHash = "b" };
         db.Users.AddRange(userA, userB);
-        var rel = new Relationship
+        var contact = new Contact
         {
-            InitiatorId = userA.Id, PartnerId = userB.Id,
-            Status = RelationshipStatus.Active, InviteExpiresAt = DateTime.UtcNow,
+            UserAId = userA.Id, UserBId = userB.Id,
+            Status = ContactStatus.Active, InviteExpiresAt = DateTime.UtcNow,
         };
-        db.Relationships.Add(rel);
-        var session = new Session { RelationshipId = rel.Id, Status = SessionStatus.ReportsReady, RoundNumber = 1 };
-        session.Participants.Add(new Participant
+        db.Contacts.Add(contact);
+        var session = new Session
         {
-            SessionId = session.Id, UserId = userA.Id, DisplayName = "A",
+            ContactId = contact.Id, Topic = "Уборка", TopicSlug = "уборка",
+            CreatedById = userA.Id,
+        };
+        db.Sessions.Add(session);
+        var round = new Round { SessionId = session.Id, Session = session, Status = RoundStatus.ReportsReady, RoundNumber = 1 };
+        round.Participants.Add(new Participant
+        {
+            RoundId = round.Id, UserId = userA.Id, DisplayName = "A",
             Token = Guid.Parse("00000000-0000-0000-0000-000000000001"),
             PersonalReportEncrypted = "encA",
         });
-        session.Participants.Add(new Participant
+        round.Participants.Add(new Participant
         {
-            SessionId = session.Id, UserId = userB.Id, DisplayName = "B",
+            RoundId = round.Id, UserId = userB.Id, DisplayName = "B",
             Token = Guid.Parse("00000000-0000-0000-0000-000000000002"),
             PersonalReportEncrypted = "encB",
         });
-        session.SharedOutput = new SharedOutput { SessionId = session.Id, SharedReportEncrypted = "encS" };
-        db.Sessions.Add(session);
+        round.SharedOutput = new SharedOutput { RoundId = round.Id, SharedReportEncrypted = "encS" };
+        db.Rounds.Add(round);
         db.SaveChanges();
-        return session;
+        return round;
     }
 
     [Fact]
-    public async Task UpdateSessionWiki_NoRelationship_SkipsAiCall()
+    public async Task UpdateSessionWiki_NoSession_SkipsAiCall()
     {
         using var db = MakeDb();
-        var session = new Session { Status = SessionStatus.ReportsReady };
-        db.Sessions.Add(session);
+        var round = new Round { Status = RoundStatus.ReportsReady };
+        db.Rounds.Add(round);
         db.SaveChanges();
         var (jobs, ai, _, _, _) = MakeSut(db);
 
-        await jobs.UpdateSessionWikiAsync(session.Id);
+        await jobs.UpdateSessionWikiAsync(round.Id);
 
-        ai.Verify(a => a.UpdateSessionWikiAsync(It.IsAny<Guid>(), It.IsAny<int>(),
-            It.IsAny<IEnumerable<(Guid, string, string)>>(),
+        ai.Verify(a => a.UpdateSessionWikiAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<int>(), It.IsAny<IEnumerable<(Guid, string, string)>>(),
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
@@ -96,15 +100,15 @@ public class BackgroundJobsTests
     public async Task UpdateSessionWiki_FullData_CallsAiWithDecryptedReports()
     {
         using var db = MakeDb();
-        var session = SeedCompletedSession(db);
+        var round = SeedCompletedRound(db);
         var (jobs, ai, enc, _, _) = MakeSut(db);
         enc.Setup(e => e.Decrypt("encA")).Returns("plainA");
         enc.Setup(e => e.Decrypt("encB")).Returns("plainB");
         enc.Setup(e => e.Decrypt("encS")).Returns("plainS");
 
-        await jobs.UpdateSessionWikiAsync(session.Id);
+        await jobs.UpdateSessionWikiAsync(round.Id);
 
-        ai.Verify(a => a.UpdateSessionWikiAsync(session.RelationshipId!.Value, 1,
+        ai.Verify(a => a.UpdateSessionWikiAsync(round.Session!.ContactId, "уборка", "Уборка", 1,
             It.Is<IEnumerable<(Guid, string, string)>>(p =>
                 p.Count() == 2 &&
                 p.First().Item3 == "plainA" && p.Last().Item3 == "plainB"),
@@ -112,7 +116,7 @@ public class BackgroundJobsTests
     }
 
     [Fact]
-    public async Task UpdateSessionWiki_UnknownSession_NoThrow()
+    public async Task UpdateSessionWiki_UnknownRound_NoThrow()
     {
         using var db = MakeDb();
         var (jobs, ai, _, _, _) = MakeSut(db);
@@ -123,7 +127,7 @@ public class BackgroundJobsTests
     }
 
     [Fact]
-    public async Task RebuildWiki_NoSessions_NoAiCalls()
+    public async Task RebuildWiki_NoRounds_NoAiCalls()
     {
         using var db = MakeDb();
         var (jobs, ai, _, _, _) = MakeSut(db);
@@ -137,10 +141,10 @@ public class BackgroundJobsTests
     public async Task RunSynthesis_MissingDialogs_SendsSynthesisFailed()
     {
         using var db = MakeDb();
-        var session = SeedCompletedSession(db); // participants have no CoachingDialogEncrypted
+        var round = SeedCompletedRound(db); // participants have no CoachingDialogEncrypted
         var (jobs, ai, _, proxy, _) = MakeSut(db);
 
-        await jobs.RunSynthesisAsync(session.Id, null);
+        await jobs.RunSynthesisAsync(round.Id, null);
 
         proxy.Verify(p => p.SendCoreAsync("SynthesisFailed",
             It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
@@ -149,11 +153,11 @@ public class BackgroundJobsTests
     }
 
     [Fact]
-    public async Task RebuildWiki_CompletedSession_ReplaysThroughAi()
+    public async Task RebuildWiki_CompletedRound_ReplaysThroughAi()
     {
         using var db = MakeDb();
-        var session = SeedCompletedSession(db);
-        var userId = session.Participants.First().UserId!.Value;
+        var round = SeedCompletedRound(db);
+        var userId = round.Participants.First().UserId!.Value;
         var (jobs, ai, enc, _, _) = MakeSut(db, wikiBasePath: Path.Combine(Path.GetTempPath(), $"bj-rebuild-{Guid.NewGuid():N}"));
         enc.Setup(e => e.Decrypt("encA")).Returns("plainA");
         enc.Setup(e => e.Decrypt("encB")).Returns("plainB");
@@ -161,7 +165,7 @@ public class BackgroundJobsTests
 
         await jobs.RebuildWikiAsync(userId, null);
 
-        ai.Verify(a => a.UpdateSessionWikiAsync(session.RelationshipId!.Value, 1,
+        ai.Verify(a => a.UpdateSessionWikiAsync(round.Session!.ContactId, "уборка", "Уборка", 1,
             It.Is<IEnumerable<(Guid, string, string)>>(p => p.Count() == 2),
             "plainS", "A", "B"), Times.Once);
     }

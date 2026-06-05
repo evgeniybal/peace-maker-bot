@@ -9,37 +9,37 @@ namespace Mediator.Api.Controllers;
 [ApiController, Route("api/joint")]
 public class JointController : ControllerBase
 {
-    private readonly ISessionService _sessions;
+    private readonly IRoundService _rounds;
     private readonly IAiGatewayService _ai;
     private readonly IEncryptionService _enc;
     private readonly IHubContext<SessionHub> _hub;
     private readonly ILogger<JointController> _log;
 
-    public JointController(ISessionService sessions, IAiGatewayService ai,
+    public JointController(IRoundService rounds, IAiGatewayService ai,
         IEncryptionService enc, IHubContext<SessionHub> hub, ILogger<JointController> log)
     {
-        _sessions = sessions; _ai = ai; _enc = enc; _hub = hub; _log = log;
+        _rounds = rounds; _ai = ai; _enc = enc; _hub = hub; _log = log;
     }
 
     // POST /api/joint/{token}/enter
     [HttpPost("{token}/enter")]
     public async Task<IActionResult> Enter(Guid token)
     {
-        var p = await _sessions.GetParticipantByTokenAsync(token);
+        var p = await _rounds.GetParticipantByTokenAsync(token);
         if (p is null) return NotFound();
 
-        var bothIn = await _sessions.EnterJointSessionAsync(token);
-        var messages = await _sessions.GetJointMessagesAsync(p.SessionId);
+        var bothIn = await _rounds.EnterJointSessionAsync(token);
+        var messages = await _rounds.GetJointMessagesAsync(p.RoundId);
 
         if (bothIn)
         {
-            await _hub.Clients.Group(p.SessionId.ToString())
+            await _hub.Clients.Group(p.RoundId.ToString())
                 .SendAsync("JointSessionReady");
         }
 
         return Ok(new
         {
-            sessionId = p.SessionId,
+            roundId = p.RoundId,
             bothReady = bothIn,
             messages = messages.Select(m => new
             {
@@ -55,11 +55,11 @@ public class JointController : ControllerBase
     [HttpPost("{token}/message")]
     public async Task<IActionResult> SendMessage(Guid token, [FromBody] JointMessageRequest req)
     {
-        var p = await _sessions.GetParticipantByTokenAsync(token);
+        var p = await _rounds.GetParticipantByTokenAsync(token);
         if (p is null) return NotFound();
 
-        var savedMsg = await _sessions.SaveJointMessageAsync(p.SessionId, token, req.Content);
-        await _hub.Clients.Group(p.SessionId.ToString())
+        var savedMsg = await _rounds.SaveJointMessageAsync(p.RoundId, token, req.Content);
+        await _hub.Clients.Group(p.RoundId.ToString())
             .SendAsync("JointMessage", new
             {
                 id = savedMsg.Id,
@@ -71,8 +71,8 @@ public class JointController : ControllerBase
         try
         {
             // Decrypt coaching dialogs for AI context
-            var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
-            var parts = session.Participants.OrderBy(x => x.Token).ToList();
+            var round = await _rounds.GetRoundWithParticipantsAsync(p.RoundId);
+            var parts = round.Participants.OrderBy(x => x.Token).ToList();
             var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
                 ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
                 : new List<object>();
@@ -80,10 +80,10 @@ public class JointController : ControllerBase
                 ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
                 : new List<object>();
 
-            var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
+            var sharedOutput = await _rounds.GetSharedOutputAsync(p.RoundId);
             var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
 
-            var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
+            var jointHistory = await _rounds.GetJointMessagesAsync(p.RoundId);
 
             // Names so the mediator can address each person directly, and so each
             // history line is attributed to its author (not a generic "participant").
@@ -106,8 +106,8 @@ public class JointController : ControllerBase
 
             if (!string.IsNullOrEmpty(aiResponse))
             {
-                var savedAi = await _sessions.SaveJointMessageAsync(p.SessionId, null, aiResponse);
-                await _hub.Clients.Group(p.SessionId.ToString())
+                var savedAi = await _rounds.SaveJointMessageAsync(p.RoundId, null, aiResponse);
+                await _hub.Clients.Group(p.RoundId.ToString())
                     .SendAsync("JointMessage", new
                     {
                         id = savedAi.Id,
@@ -121,45 +121,45 @@ public class JointController : ControllerBase
         {
             // AI call failed — participant message was already saved and broadcast,
             // so the chat keeps working; just record why the mediator stayed silent.
-            _log.LogWarning(ex, "joint/message: mediator AI response failed for session {SessionId}", p.SessionId);
+            _log.LogWarning(ex, "joint/message: mediator AI response failed for round {RoundId}", p.RoundId);
         }
 
         return NoContent();
     }
 
     // POST /api/joint/{token}/finish
-    // Wraps up the session: AI distills the conversation into a practical closing
+    // Wraps up the round: AI distills the conversation into a practical closing
     // (what they understood + concrete agreements + next step), saved and pushed
-    // to both participants as the session outcome.
+    // to both participants as the round outcome.
     [HttpPost("{token}/finish")]
     public async Task<IActionResult> Finish(Guid token)
     {
-        var p = await _sessions.GetParticipantByTokenAsync(token);
+        var p = await _rounds.GetParticipantByTokenAsync(token);
         if (p is null) return NotFound();
 
         // Idempotent: if a closing already exists, just return it.
-        var existing = await _sessions.GetAgreementAsync(p.SessionId);
+        var existing = await _rounds.GetAgreementAsync(p.RoundId);
         if (existing is not null)
             return Ok(new { text = existing.Text });
 
-        var session = await _sessions.GetSessionWithParticipantsAsync(p.SessionId);
-        var parts = session.Participants.OrderBy(x => x.Token).ToList();
+        var round = await _rounds.GetRoundWithParticipantsAsync(p.RoundId);
+        var parts = round.Participants.OrderBy(x => x.Token).ToList();
         var dialogA = parts.Count > 0 && parts[0].CoachingDialogEncrypted is not null
             ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[0].CoachingDialogEncrypted!))!
             : new List<object>();
         var dialogB = parts.Count > 1 && parts[1].CoachingDialogEncrypted is not null
             ? System.Text.Json.JsonSerializer.Deserialize<List<object>>(_enc.Decrypt(parts[1].CoachingDialogEncrypted!))!
             : new List<object>();
-        var sharedOutput = await _sessions.GetSharedOutputAsync(p.SessionId);
+        var sharedOutput = await _rounds.GetSharedOutputAsync(p.RoundId);
         var sharedReport = sharedOutput is not null ? _enc.Decrypt(sharedOutput.SharedReportEncrypted) : "";
         var nameA = parts.Count > 0 ? parts[0].DisplayName : "";
         var nameB = parts.Count > 1 ? parts[1].DisplayName : "";
         var genderA = parts.Count > 0 ? parts[0].User?.Gender ?? "" : "";
         var genderB = parts.Count > 1 ? parts[1].User?.Gender ?? "" : "";
         var nameByToken = parts.ToDictionary(x => x.Token, x => x.DisplayName);
-        var jointHistory = await _sessions.GetJointMessagesAsync(p.SessionId);
+        var jointHistory = await _rounds.GetJointMessagesAsync(p.RoundId);
 
-        _log.LogInformation("joint/finish: generating closing for session {SessionId}", p.SessionId);
+        _log.LogInformation("joint/finish: generating closing for round {RoundId}", p.RoundId);
         string closing;
         try
         {
@@ -176,7 +176,7 @@ public class JointController : ControllerBase
         }
         catch (Exception ex)
         {
-            _log.LogError(ex, "joint/finish: AI closing failed for session {SessionId}", p.SessionId);
+            _log.LogError(ex, "joint/finish: AI closing failed for round {RoundId}", p.RoundId);
             return StatusCode(502, new { error = "Не удалось подвести итог. Попробуйте ещё раз." });
         }
 
@@ -185,20 +185,20 @@ public class JointController : ControllerBase
 
         try
         {
-            await _sessions.SaveAgreementAsync(p.SessionId, closing, "closing");
+            await _rounds.SaveAgreementAsync(p.RoundId, closing, "closing");
         }
         catch (DbUpdateException)
         {
             // Lost a race with the partner pressing "finish" at the same time —
             // the unique index rejected our row. Use the one that landed first.
-            var winner = await _sessions.GetAgreementAsync(p.SessionId);
-            _log.LogInformation("joint/finish: closing race for session {SessionId}, using existing", p.SessionId);
+            var winner = await _rounds.GetAgreementAsync(p.RoundId);
+            _log.LogInformation("joint/finish: closing race for round {RoundId}, using existing", p.RoundId);
             return Ok(new { text = winner?.Text ?? closing });
         }
 
-        _log.LogInformation("joint/finish: closing saved for session {SessionId} ({Len} chars)",
-            p.SessionId, closing.Length);
-        await _hub.Clients.Group(p.SessionId.ToString())
+        _log.LogInformation("joint/finish: closing saved for round {RoundId} ({Len} chars)",
+            p.RoundId, closing.Length);
+        await _hub.Clients.Group(p.RoundId.ToString())
             .SendAsync("AgreementReached", new { text = closing, agreementType = "closing" });
 
         return Ok(new { text = closing });

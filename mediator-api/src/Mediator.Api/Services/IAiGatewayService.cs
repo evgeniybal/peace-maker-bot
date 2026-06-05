@@ -40,8 +40,9 @@ public interface IAiGatewayService
         string sharedReport, List<object> jointHistory,
         string nameA, string nameB,
         string genderA = "", string genderB = "");
-    Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? relationshipId);
-    Task UpdateSessionWikiAsync(Guid relationshipId, int roundNumber,
+    Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? contactId, string sessionSlug);
+    Task UpdateSessionWikiAsync(Guid contactId, string sessionSlug, string sessionTopic,
+        int roundNumber,
         IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,
         string sharedReport, string nameA, string nameB);
 }

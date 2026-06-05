@@ -1,128 +1,93 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using Mediator.Api.Data;
-using Mediator.Api.Models;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Mediator.Api.Controllers;
 
-[ApiController, Route("api/sessions")]
+[ApiController, Authorize]
 public class SessionsController : ControllerBase
 {
     private readonly ISessionService _sessions;
-    private readonly IRelationshipService _relationships;
-    private readonly AppDbContext _db;
+    public SessionsController(ISessionService sessions) => _sessions = sessions;
 
-    public SessionsController(ISessionService sessions, IRelationshipService relationships, AppDbContext db)
-    {
-        _sessions = sessions; _relationships = relationships; _db = db;
-    }
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? User.FindFirstValue("sub")!);
 
-    // GET /api/sessions — all sessions where the current user is a participant
-    [HttpGet, Authorize]
-    public async Task<IActionResult> List()
+    [HttpPost("api/contacts/{contactId}/sessions")]
+    public async Task<IActionResult> Create(Guid contactId, [FromBody] CreateSessionRequest req)
     {
-        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue("sub")!);
-        var sessions = await _db.Participants
-            .Where(p => p.UserId == userId && p.Session.RelationshipId != null)
-            .Select(p => new
-            {
-                sessionId = p.SessionId,
-                roundNumber = p.Session.RoundNumber,
-                status = p.Session.Status.ToString(),
-                createdAt = p.Session.CreatedAt,
-            })
-            .OrderByDescending(s => s.roundNumber)
-            .ToListAsync();
-        return Ok(sessions);
-    }
-
-    [HttpPost("anonymous")]
-    public async Task<IActionResult> Create()
-    {
-        var session = await _sessions.CreateSessionAsync();
-        var tokens = session.Participants.Select(p => p.Token).OrderBy(t => t).ToList();
-        if (tokens.Count != 2)
-            return StatusCode(500, "Session creation failed: unexpected participant count.");
-        return Ok(new { sessionId = session.Id, tokenA = tokens[0], tokenB = tokens[1] });
-    }
-
-    [HttpPost, Authorize]
-    public async Task<IActionResult> CreateAuthenticated()
-    {
-        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue("sub")!);
-        var rel = await _relationships.GetActiveAsync(userId);
-        if (rel is null) return BadRequest(new { error = "No active relationship found." });
-        if (rel.PartnerId is null) return BadRequest(new { error = "Partner has not accepted the invite yet." });
-        // Return existing active session instead of creating a duplicate
-        var existing = rel.Sessions.FirstOrDefault(s =>
-            s.Status == SessionStatus.Waiting || s.Status == SessionStatus.Synthesizing);
-        if (existing != null)
+        try
         {
-            var myToken = existing.Participants.FirstOrDefault(p => p.UserId == userId)?.Token;
-            if (myToken == null) return BadRequest(new { error = "Session participant not found." });
-            return Ok(new
-            {
-                sessionId = existing.Id,
-                tokenA = myToken,
-                tokenB = myToken,
-                roundNumber = existing.RoundNumber,
-            });
+            var (session, round) = await _sessions.CreateSessionAsync(contactId, UserId, req.Topic);
+            var myToken = round.Participants.First(p => p.UserId == UserId).Token;
+            return Ok(new { sessionId = session.Id, roundId = round.Id, myToken });
         }
-
-        var roundNumber = rel.Sessions.Count(s =>
-            s.Status == SessionStatus.ReportsReady ||
-            s.Status == SessionStatus.JointSession ||
-            s.Status == SessionStatus.Agreed) + 1;
-        var userBId = rel.InitiatorId == userId ? rel.PartnerId.Value : rel.InitiatorId;
-        var session = await _sessions.CreateSessionForRelationshipAsync(
-            rel.Id, userId, userBId, roundNumber);
-
-        // Pre-populate display names from profiles
-        var userA = await _db.Users.FindAsync(userId);
-        var userB = await _db.Users.FindAsync(userBId);
-        foreach (var p in session.Participants)
+        catch (InvalidOperationException)
         {
-            var name = p.UserId == userId ? userA?.Name : userB?.Name;
-            if (!string.IsNullOrWhiteSpace(name))
-                await _sessions.SetDisplayNameAsync(p.Token, name);
+            return NotFound(new { error = "contact_not_found" });
         }
+    }
 
-        var tokens = session.Participants.Select(p => p.Token).OrderBy(t => t).ToList();
+    [HttpPost("api/sessions/{id}/rounds")]
+    public async Task<IActionResult> NextRound(Guid id)
+    {
+        try
+        {
+            var round = await _sessions.CreateNextRoundAsync(id, UserId);
+            var myToken = round.Participants.First(p => p.UserId == UserId).Token;
+            return Ok(new { roundId = round.Id, roundNumber = round.RoundNumber, myToken });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message switch
+            {
+                "round_in_progress" => Conflict(new { error = "round_in_progress" }),
+                "session_resolved"  => Conflict(new { error = "session_resolved" }),
+                _                   => NotFound(new { error = "session_not_found" }),
+            };
+        }
+    }
+
+    [HttpPost("api/sessions/{id}/resolve")]
+    public async Task<IActionResult> Resolve(Guid id)
+    {
+        try
+        {
+            await _sessions.ResolveAsync(id, UserId);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message == "round_in_progress"
+                ? Conflict(new { error = "round_in_progress" })
+                : NotFound(new { error = "session_not_found" });
+        }
+    }
+
+    [HttpGet("api/sessions/{id}")]
+    public async Task<IActionResult> Get(Guid id)
+    {
+        var session = await _sessions.GetSessionForUserAsync(id, UserId);
+        if (session is null) return NotFound();
         return Ok(new
         {
             sessionId = session.Id,
-            tokenA = tokens[0],
-            tokenB = tokens[1],
-            roundNumber = session.RoundNumber,
+            topic = session.Topic,
+            status = session.Status.ToString(),
+            rounds = session.Rounds.OrderBy(r => r.RoundNumber).Select(r => new
+            {
+                roundId = r.Id,
+                roundNumber = r.RoundNumber,
+                status = r.Status.ToString(),
+                createdAt = r.CreatedAt,
+                myToken = r.Participants
+                    .Where(p => p.UserId == UserId)
+                    .Select(p => (Guid?)p.Token).FirstOrDefault(),
+            }),
         });
-    }
-
-    [HttpGet("{token}")]
-    public async Task<IActionResult> Get(Guid token)
-    {
-        var p = await _sessions.GetParticipantByTokenAsync(token);
-        if (p is null) return NotFound();
-        return Ok(new {
-            sessionId = p.SessionId,
-            token = p.Token,
-            displayName = p.DisplayName,
-            sessionStatus = p.Session.Status.ToString(),
-            isReady = p.IsReady
-        });
-    }
-
-    [HttpPut("{token}/name")]
-    public async Task<IActionResult> SetName(Guid token, [FromBody] SetNameRequest req)
-    {
-        var found = await _sessions.SetDisplayNameAsync(token, req.DisplayName);
-        return found ? NoContent() : NotFound();
     }
 }
 
-public record SetNameRequest([Required, MaxLength(100)] string DisplayName);
+public record CreateSessionRequest([Required, MaxLength(200)] string Topic);

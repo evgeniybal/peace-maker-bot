@@ -7,7 +7,7 @@ public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Round> Rounds => Set<Round>();
     public DbSet<Participant> Participants => Set<Participant>();
     public DbSet<SharedOutput> SharedOutputs => Set<SharedOutput>();
     public DbSet<JointMessage> JointMessages => Set<JointMessage>();
@@ -15,58 +15,67 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<MagicLinkToken> MagicLinkTokens => Set<MagicLinkToken>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
-    public DbSet<Relationship> Relationships => Set<Relationship>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Session> Sessions => Set<Session>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Participant>()
             .HasIndex(p => p.Token).IsUnique();
 
-        modelBuilder.Entity<Session>()
-            .HasOne(s => s.SharedOutput)
-            .WithOne(so => so.Session)
-            .HasForeignKey<SharedOutput>(so => so.SessionId);
+        modelBuilder.Entity<Round>()
+            .HasOne(r => r.SharedOutput)
+            .WithOne(so => so.Round)
+            .HasForeignKey<SharedOutput>(so => so.RoundId);
+
+        modelBuilder.Entity<Round>()
+            .Property(r => r.Status)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<JointMessage>()
+            .HasOne(m => m.Round)
+            .WithMany()
+            .HasForeignKey(m => m.RoundId);
+
+        modelBuilder.Entity<Agreement>()
+            .HasOne(a => a.Round)
+            .WithMany()
+            .HasForeignKey(a => a.RoundId);
+
+        // One closing/agreement per round — guards against a race where both
+        // participants press "finish" at once (DB rejects the duplicate insert).
+        modelBuilder.Entity<Agreement>()
+            .HasIndex(a => a.RoundId).IsUnique();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.EmailHash).IsUnique();
+
+        modelBuilder.Entity<Contact>()
+            .Property(c => c.Status)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Contact>()
+            .HasIndex(c => c.InviteToken).IsUnique();
+
+        modelBuilder.Entity<Contact>()
+            .HasOne(c => c.UserA)
+            .WithMany()
+            .HasForeignKey(c => c.UserAId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Contact>()
+            .HasOne(c => c.UserB)
+            .WithMany()
+            .HasForeignKey(c => c.UserBId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Session>()
             .Property(s => s.Status)
             .HasConversion<string>();
 
-        modelBuilder.Entity<JointMessage>()
-            .HasOne(m => m.Session)
-            .WithMany()
-            .HasForeignKey(m => m.SessionId);
-
-        modelBuilder.Entity<Agreement>()
-            .HasOne(a => a.Session)
-            .WithMany()
-            .HasForeignKey(a => a.SessionId);
-
-        // One closing/agreement per session — guards against a race where both
-        // participants press "finish" at once (DB rejects the duplicate insert).
-        modelBuilder.Entity<Agreement>()
-            .HasIndex(a => a.SessionId).IsUnique();
-
-        modelBuilder.Entity<User>()
-            .HasIndex(u => u.EmailHash).IsUnique();
-
-        modelBuilder.Entity<Relationship>()
-            .Property(r => r.Status)
-            .HasConversion<string>();
-
-        modelBuilder.Entity<Relationship>()
-            .HasIndex(r => r.InviteToken).IsUnique();
-
-        modelBuilder.Entity<Relationship>()
-            .HasOne(r => r.Initiator)
-            .WithMany()
-            .HasForeignKey(r => r.InitiatorId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Relationship>()
-            .HasOne(r => r.Partner)
-            .WithMany()
-            .HasForeignKey(r => r.PartnerId)
-            .OnDelete(DeleteBehavior.Restrict);
+        // Wiki folder names must be unique per contact (slug collision spec rule).
+        modelBuilder.Entity<Session>()
+            .HasIndex(s => new { s.ContactId, s.TopicSlug }).IsUnique();
 
         modelBuilder.Entity<RefreshToken>()
             .HasOne(rt => rt.User)

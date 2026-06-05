@@ -47,13 +47,13 @@ public class WikiVaultBuilderTests : IDisposable
     public void Build_MapsPersonaAndSessions()
     {
         var persona = MakeDir("user-1", ("персона.md", "p"), ("паттерны/x.md", "x"));
-        var sessions = MakeDir("rel-1", ("раунды/раунд-01.md", "r"), ("темы/t.md", "t"));
+        var sessions = MakeDir("rel-1", ("сессии/уборка/уборка-раунд-01.md", "r"), ("темы/t.md", "t"));
         using var ms = WikiVaultBuilder.Build(persona, sessions);
         var names = EntryNames(ms);
         Assert.Contains("персона/персона.md", names);
         Assert.Contains("персона/паттерны/x.md", names);
-        Assert.Contains("сессии/раунды/раунд-01.md", names);
-        Assert.Contains("сессии/темы/t.md", names);
+        Assert.Contains("пара/сессии/уборка/уборка-раунд-01.md", names);
+        Assert.Contains("пара/темы/t.md", names);
         Assert.Contains("_index.md", names);
     }
 
@@ -62,12 +62,12 @@ public class WikiVaultBuilderTests : IDisposable
     {
         var persona = MakeDir("user-2", ("персона.md", "p"));
         var sessions = MakeDir("rel-2",
-            ("раунды/раунд-01.md", "r1"), ("раунды/раунд-02.md", "r2"));
+            ("сессии/уборка/уборка-раунд-01.md", "r1"), ("сессии/уборка/уборка-раунд-02.md", "r2"));
         using var ms = WikiVaultBuilder.Build(persona, sessions);
         var index = ReadEntry(ms, "_index.md");
         Assert.Contains("[[персона]]", index);
-        Assert.Contains("[[раунд-01]]", index);
-        Assert.Contains("[[раунд-02]]", index);
+        Assert.Contains("[[уборка-раунд-01]]", index);
+        Assert.Contains("[[уборка-раунд-02]]", index);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class WikiVaultBuilderTests : IDisposable
         var persona = MakeDir("user-4", ("персона.md", "p"));
         using var ms = WikiVaultBuilder.Build(persona, null);
         var names = EntryNames(ms);
-        Assert.DoesNotContain(names, n => n.StartsWith("сессии/"));
+        Assert.DoesNotContain(names, n => n.StartsWith("пара/"));
         Assert.Contains("_index.md", names);
     }
 }

@@ -1,15 +1,20 @@
 namespace Mediator.Api.Models;
 
-public enum SessionStatus { Waiting, Synthesizing, ReportsReady, JointSession, Agreed, Failed }
+public enum SessionStatus { Active, Resolved }
 
+// A discussion topic between two contacts ("уборка", "отпуск").
+// Contains 1..N rounds; several sessions per contact may be Active in parallel.
 public class Session
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public SessionStatus Status { get; set; } = SessionStatus.Waiting;
-    public int RoundNumber { get; set; } = 1;
+    public Guid ContactId { get; set; }
+    public Contact Contact { get; set; } = null!;
+    public string Topic { get; set; } = string.Empty;
+    // safe_filename(topic) stem, computed ONCE at creation (stable wiki key);
+    // unique per contact — collisions get -2, -3 suffixes.
+    public string TopicSlug { get; set; } = string.Empty;
+    public SessionStatus Status { get; set; } = SessionStatus.Active;
+    public Guid CreatedById { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public Guid? RelationshipId { get; set; }
-    public Relationship? Relationship { get; set; }
-    public ICollection<Participant> Participants { get; set; } = new List<Participant>();
-    public SharedOutput? SharedOutput { get; set; }
+    public ICollection<Round> Rounds { get; set; } = new List<Round>();
 }

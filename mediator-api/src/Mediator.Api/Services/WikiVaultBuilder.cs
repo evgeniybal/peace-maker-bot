@@ -5,7 +5,8 @@ namespace Mediator.Api.Services;
 
 /// <summary>
 /// Assembles the unified Obsidian vault ZIP: персона/ (the downloader's own wiki),
-/// сессии/ (the shared project wiki), and a deterministic _index.md root node.
+/// пара/ (the shared project wiki — contains пара/темы/… and пара/сессии/{slug}/…),
+/// and a deterministic _index.md root node.
 /// The vault is fully Russian — folder prefixes included — because folders and
 /// filenames are what the user sees in the Obsidian file tree and graph.
 /// </summary>
@@ -18,7 +19,7 @@ public static class WikiVaultBuilder
         {
             var roundNames = new List<string>();
             if (sessionsDir is not null)
-                AddDirectory(zip, sessionsDir, "сессии", roundNames);
+                AddDirectory(zip, sessionsDir, "пара", roundNames);
             if (personaDir is not null)
                 AddDirectory(zip, personaDir, "персона", null);
 
@@ -45,7 +46,7 @@ public static class WikiVaultBuilder
             if (rel.StartsWith("archived/") || rel.Contains("/archived/"))
                 continue;
             zip.CreateEntryFromFile(file, $"{prefix}/{rel}");
-            if (roundNames is not null && rel.StartsWith("раунды/"))
+            if (roundNames is not null && rel.StartsWith("сессии/"))
                 roundNames.Add(Path.GetFileNameWithoutExtension(rel));
         }
     }

@@ -102,12 +102,13 @@ public class AiGatewayService : IAiGatewayService
         return result?.Closing ?? "";
     }
 
-    public async Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? relationshipId)
+    public async Task<WikiContextResult> GetWikiContextAsync(Guid userId, Guid? contactId, string sessionSlug)
     {
         var body = JsonSerializer.Serialize(new
         {
             user_id = userId.ToString(),
-            relationship_id = relationshipId?.ToString() ?? "",
+            contact_id = contactId?.ToString() ?? "",
+            session_slug = sessionSlug,
         });
         var res = await _http.PostAsync($"{_baseUrl}/wiki/context",
             new StringContent(body, Encoding.UTF8, "application/json"));
@@ -118,13 +119,16 @@ public class AiGatewayService : IAiGatewayService
             ?? new WikiContextResult(string.Empty, string.Empty);
     }
 
-    public async Task UpdateSessionWikiAsync(Guid relationshipId, int roundNumber,
+    public async Task UpdateSessionWikiAsync(Guid contactId, string sessionSlug, string sessionTopic,
+        int roundNumber,
         IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,
         string sharedReport, string nameA, string nameB)
     {
         var body = JsonSerializer.Serialize(new
         {
-            relationship_id = relationshipId.ToString(),
+            contact_id = contactId.ToString(),
+            session_slug = sessionSlug,
+            session_topic = sessionTopic,
             round_number = roundNumber,
             participants = participants.Select(p => new
             {

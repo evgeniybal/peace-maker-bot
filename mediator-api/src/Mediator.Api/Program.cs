@@ -35,10 +35,11 @@ builder.Services.AddHttpClient<IAiGatewayService, AiGatewayService>(c =>
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
+builder.Services.AddScoped<IRoundService, RoundService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-builder.Services.AddScoped<IRelationshipService, RelationshipService>();
+builder.Services.AddScoped<IContactService, ContactService>();
 
 builder.Services.AddScoped<IMagicLinkService>(sp =>
 {

@@ -14,16 +14,14 @@ namespace Mediator.Api.Controllers;
 [ApiController, Route("api/wiki"), Authorize]
 public class WikiController : ControllerBase
 {
-    private readonly IRelationshipService _relationships;
     private readonly AppDbContext _db;
     private readonly IBackgroundJobClient _jobs;
     private readonly string _wikiBasePath;
     private readonly ILogger<WikiController> _log;
 
-    public WikiController(IRelationshipService relationships, AppDbContext db,
+    public WikiController(AppDbContext db,
         IBackgroundJobClient jobs, IConfiguration config, ILogger<WikiController> log)
     {
-        _relationships = relationships;
         _db = db;
         _jobs = jobs;
         _wikiBasePath = config["WikiBasePath"] ?? "/data/wikis";
@@ -42,7 +40,7 @@ public class WikiController : ControllerBase
         return ZipDirectory(userDir, $"profile-wiki-{UserId}.zip");
     }
 
-    // POST /api/wiki/rebuild — re-generates wiki from all completed sessions in
+    // POST /api/wiki/rebuild — re-generates wiki from all completed rounds in
     // the DB. The replay runs as a Hangfire job (it takes minutes of LLM calls —
     // far past any proxy timeout); this endpoint only counts and enqueues.
     [HttpPost("rebuild")]
@@ -53,91 +51,62 @@ public class WikiController : ControllerBase
         if (GetRebuildState().Active)
             return Accepted(new { started = true, alreadyRunning = true, total = 0 });
 
-        var total = await _db.Sessions.CountAsync(s =>
-            s.RelationshipId != null &&
-            s.Participants.Any(p => p.UserId == UserId) &&
-            (s.Status == SessionStatus.ReportsReady ||
-             s.Status == SessionStatus.JointSession ||
-             s.Status == SessionStatus.Agreed));
+        var total = await _db.Rounds.CountAsync(r =>
+            r.SessionId != null &&
+            r.Participants.Any(p => p.UserId == UserId) &&
+            (r.Status == RoundStatus.ReportsReady ||
+             r.Status == RoundStatus.JointSession ||
+             r.Status == RoundStatus.Agreed));
 
         if (total == 0)
-            return Ok(new { started = false, total = 0, message = "No completed sessions found." });
+            return Ok(new { started = false, total = 0, message = "No completed rounds found." });
 
         _jobs.Enqueue<BackgroundJobs>(j => j.RebuildWikiAsync(UserId, null));
-        _log.LogInformation("wiki rebuild: enqueued for user {UserId} ({Total} candidate sessions)", UserId, total);
+        _log.LogInformation("wiki rebuild: enqueued for user {UserId} ({Total} candidate rounds)", UserId, total);
         return Accepted(new { started = true, total });
     }
 
-    [HttpGet("project/download")]
-    public async Task<IActionResult> DownloadProjectWiki()
+    [HttpGet("/api/contacts/{contactId}/wiki/status")]
+    public async Task<IActionResult> Status(Guid contactId)
     {
-        var projectDir = await ResolveSessionsDirAsync();
-        if (projectDir is null)
-            return NotFound(new { error = "No project wiki yet — complete a session first." });
-        return ZipDirectory(projectDir, $"project-wiki-{Path.GetFileName(projectDir)}.zip");
-    }
-
-    // GET /api/wiki/status — is a rebuild in flight (with progress), and is
-    // there anything to download?
-    [HttpGet("status")]
-    public async Task<IActionResult> Status()
-    {
+        if (!await IsMemberAsync(contactId)) return NotFound();
         var (rebuilding, done, total) = GetRebuildState();
         var personaDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
+        var projectDir = Path.Combine(_wikiBasePath, "projects", contactId.ToString());
         var hasWiki = !rebuilding &&
-            (Directory.Exists(personaDir) || await ResolveSessionsDirAsync() is not null);
+            (Directory.Exists(personaDir) || Directory.Exists(projectDir));
         return Ok(new { rebuilding, progressDone = done, progressTotal = total, hasWiki });
     }
 
-    // GET /api/wiki/download — unified vault: my persona + our shared sessions.
-    [HttpGet("download")]
-    public async Task<IActionResult> DownloadUnifiedVault()
+    [HttpGet("/api/contacts/{contactId}/wiki/download")]
+    public async Task<IActionResult> DownloadUnifiedVault(Guid contactId)
     {
-        // The rebuild wipes the wiki dirs first and replays for minutes — a download
-        // mid-rebuild would zip a half-built (or empty) vault.
+        if (!await IsMemberAsync(contactId)) return NotFound();
         if (GetRebuildState().Active)
             return Conflict(new { error = "rebuild_in_progress" });
 
         var personaDir = Path.Combine(_wikiBasePath, "users", UserId.ToString());
         var hasPersona = Directory.Exists(personaDir);
-        var sessionsDir = await ResolveSessionsDirAsync();
+        var projectDir = Path.Combine(_wikiBasePath, "projects", contactId.ToString());
+        var hasProject = Directory.Exists(projectDir);
 
-        if (!hasPersona && sessionsDir is null)
-            return NotFound(new { error = "No wiki yet — complete a session first." });
+        if (!hasPersona && !hasProject)
+            return NotFound(new { error = "No wiki yet — complete a round first." });
 
-        var ms = WikiVaultBuilder.Build(hasPersona ? personaDir : null, sessionsDir);
+        var ms = WikiVaultBuilder.Build(hasPersona ? personaDir : null,
+                                        hasProject ? projectDir : null);
         return File(ms, "application/zip", "my-wiki.zip");
     }
 
-    // The relationship that owns the user's sessions may have been archived since
-    // (re-created invite) — the active relationship would then point at a project
-    // dir that doesn't exist while the real wiki sits under the old relationship id.
-    // Resolve from the user's own sessions (newest first), like the rebuild does;
-    // fall back to the active relationship.
-    private async Task<string?> ResolveSessionsDirAsync()
-    {
-        var relIds = await _db.Sessions
-            .Where(s => s.RelationshipId != null && s.Participants.Any(p => p.UserId == UserId))
-            .OrderByDescending(s => s.CreatedAt)
-            .Select(s => s.RelationshipId!.Value)
-            .ToListAsync();
-
-        var rel = await _relationships.GetActiveAsync(UserId);
-        if (rel is not null) relIds.Add(rel.Id);
-
-        foreach (var relId in relIds.Distinct())
-        {
-            var dir = Path.Combine(_wikiBasePath, "projects", relId.ToString());
-            if (Directory.Exists(dir)) return dir;
-        }
-        return null;
-    }
+    private Task<bool> IsMemberAsync(Guid contactId) =>
+        _db.Contacts.AnyAsync(c => c.Id == contactId &&
+            (c.UserAId == UserId || c.UserBId == UserId));
 
     // Any in-flight rebuild counts, not only this user's: a partner's rebuild wipes
     // and rewrites BOTH participants' dirs, and the global DisableConcurrentExecution
     // lock serializes rebuilds anyway. At this scale "someone is rebuilding" is the
     // honest signal that the vault is in flux. Progress comes from job parameters
-    // that RebuildWikiAsync writes as it replays sessions.
+    // that RebuildWikiAsync writes as it replays rounds.
     private (bool Active, int? Done, int? Total) GetRebuildState()
     {
         try
