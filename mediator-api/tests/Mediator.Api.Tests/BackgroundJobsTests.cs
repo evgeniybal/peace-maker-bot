@@ -128,7 +128,7 @@ public class BackgroundJobsTests
         using var db = MakeDb();
         var (jobs, ai, _, _, _) = MakeSut(db);
 
-        await jobs.RebuildWikiAsync(Guid.NewGuid());
+        await jobs.RebuildWikiAsync(Guid.NewGuid(), null);
 
         ai.VerifyNoOtherCalls();
     }
@@ -159,7 +159,7 @@ public class BackgroundJobsTests
         enc.Setup(e => e.Decrypt("encB")).Returns("plainB");
         enc.Setup(e => e.Decrypt("encS")).Returns("plainS");
 
-        await jobs.RebuildWikiAsync(userId);
+        await jobs.RebuildWikiAsync(userId, null);
 
         ai.Verify(a => a.UpdateSessionWikiAsync(session.RelationshipId!.Value, 1,
             It.Is<IEnumerable<(Guid, string, string)>>(p => p.Count() == 2),
