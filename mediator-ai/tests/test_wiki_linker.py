@@ -19,7 +19,7 @@ ROUND
 Раунд 1: партнёры обсудили границы и пришли к договорённости.
 END_ROUND
 LINKS
-round-01: theme-boundaries agreement-space
+уборка-раунд-01: theme-boundaries agreement-space
 agreement-space: unresolved-trust
 END_LINKS
 """
@@ -37,7 +37,7 @@ def test_parse_linker_output_user():
 def test_parse_linker_output_project():
     body, links = parse_linker_output(PROJECT_LLM_OUTPUT, "ROUND")
     assert "Раунд 1" in body
-    assert links["round-01"] == ["theme-boundaries", "agreement-space"]
+    assert links["уборка-раунд-01"] == ["theme-boundaries", "agreement-space"]
 
 
 def test_parse_linker_output_malformed_returns_empty():
@@ -90,9 +90,12 @@ async def test_link_project_wiki_calls_llm():
         body, links = await link_project_wiki(
             catalog_text="theme-boundaries | theme | Boundaries | Both need space.",
             round_number=1,
+            round_filename="уборка-раунд-01",
         )
+    user_msg = create.call_args.kwargs["messages"][1]["content"]
+    assert "уборка-раунд-01" in user_msg
     assert "Раунд 1" in body
-    assert "round-01" in links
+    assert "уборка-раунд-01" in links
 
 
 @pytest.mark.asyncio
@@ -110,7 +113,8 @@ async def test_link_project_wiki_llm_failure_returns_empty():
     with patch("agents.wiki_linker.get_client") as mock_client:
         mock_client.return_value.chat.completions.create = AsyncMock(
             side_effect=RuntimeError("api down"))
-        body, links = await link_project_wiki(catalog_text="x | t | T | B", round_number=1)
+        body, links = await link_project_wiki(
+            catalog_text="x | t | T | B", round_number=1, round_filename="уборка-раунд-01")
     assert body == ""
     assert links == {}
 

@@ -7,7 +7,7 @@ log = get_logger("wiki_linker")
 USER_SYSTEM = """You organize a personal psychology wiki into a connected Obsidian graph.
 
 You receive a catalog of the person's wiki nodes (filename | type | title | body)
-and a list of session round notes (раунд-01, раунд-02, ...).
+and a list of session round notes (имена вида тема-раунд-NN).
 
 Output EXACTLY this structure — no prose outside the blocks:
 
@@ -20,7 +20,7 @@ END_LINKS
 
 Rules for LINKS:
 - One line per catalog node that has at least one meaningful connection.
-- Targets may be other catalog nodes OR round notes (раунд-NN) where the node was observed.
+- Targets may be other catalog nodes OR round notes (тема-раунд-NN) where the node was observed.
 - Link only meaningful relations: a pattern expressing a need, a value underlying a pattern,
   an event that triggered a pattern.
 - Use ONLY filenames that appear in the catalog or round list. Never invent filenames.
@@ -42,7 +42,7 @@ END_LINKS
 
 Rules for LINKS:
 - One line per catalog node with at least one meaningful connection.
-- The current round note (раунд-NN) must link to the nodes that emerged or evolved this round.
+- The current round note must link to the nodes that emerged or evolved this round.
 - Agreements may link to the unresolved issues they address; themes to related themes.
 - Use ONLY filenames from the catalog or the current round note filename. Never invent filenames.
 """
@@ -80,13 +80,13 @@ async def link_user_wiki(
 
 
 async def link_project_wiki(
-    catalog_text: str, round_number: int
+    catalog_text: str, round_number: int, round_filename: str
 ) -> tuple[str, dict[str, list[str]]]:
     """Returns (round_body, links_map). Empty body/map on LLM failure."""
     client = get_client()
     prompt = (
         f"CATALOG:\n{catalog_text}\n\n"
-        f"CURRENT ROUND: {round_number} (round note filename: раунд-{round_number:02d})"
+        f"CURRENT ROUND: {round_number} (round note filename: {round_filename})"
     )
     try:
         response = await client.chat.completions.create(
