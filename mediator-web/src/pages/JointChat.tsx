@@ -34,7 +34,7 @@ export default function JointChat({ token }: { token: string }) {
 
   useEffect(() => {
     api.enterJointSession(token).then(result => {
-      setSessionId(result.sessionId)
+      setSessionId(result.roundId)
       setMessages(result.messages)
     }).catch(() => setError('Не удалось войти в совместную сессию.'))
     // If the session was already wrapped up, show the saved outcome on reload.

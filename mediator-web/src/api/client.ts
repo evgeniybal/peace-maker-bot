@@ -166,7 +166,7 @@ export const api = {
 
   // Joint session
   enterJointSession: (token: string) =>
-    req<{ sessionId: string; bothReady: boolean; messages: JointMsg[] }>(`/api/joint/${token}/enter`,
+    req<{ roundId: string; bothReady: boolean; messages: JointMsg[] }>(`/api/joint/${token}/enter`,
       { method: 'POST' }),
   sendJointMessage: (token: string, content: string) =>
     req(`/api/joint/${token}/message`, { method: 'POST', body: JSON.stringify({ content }) }),
