@@ -47,6 +47,17 @@ public class AvatarProcessorTests
     }
 
     [Fact]
+    public async Task Process_RejectsHugeDimensions()
+    {
+        // 8200×1 is tiny on disk but exceeds the decode-dimension cap —
+        // guards against decompression bombs (huge WxH in a small file).
+        using var input = Png(AvatarProcessor.MaxDimension + 8, 1);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AvatarProcessor.ProcessAsync(input, "image/png", input.Length));
+        Assert.Equal("avatar_too_large", ex.Message);
+    }
+
+    [Fact]
     public async Task Process_RejectsGarbageBytes()
     {
         using var input = new MemoryStream("это не картинка"u8.ToArray());

@@ -6,6 +6,7 @@ import {
   useEffect,
   type ReactNode,
 } from 'react'
+import { clearAvatarCache } from '../hooks/useAvatar'
 import { setAccessToken, api } from '../api/client'
 
 interface AuthState {
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    clearAvatarCache() // private photos must not outlive the session
     await api.logout()
     setAccessToken(null)
     setUserId(null)

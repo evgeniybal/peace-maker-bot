@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import type { ContactListItem } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 import { Avatar } from '../components/Avatar'
 
-interface ContactItem {
-  contactId: string
-  otherName: string | null
-  otherUserId: string | null
-  status: string
-  inviteToken: string | null
-  awaitsMe: boolean
-  activeSessionCount: number
-}
+
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -27,7 +20,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function ContactsPage() {
-  const [contacts, setContacts] = useState<ContactItem[] | undefined>(undefined)
+  const [contacts, setContacts] = useState<ContactListItem[] | undefined>(undefined)
   const [creating, setCreating] = useState(false)
 
   function refresh() { api.listContacts().then(setContacts) }

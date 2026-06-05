@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { api, getAccessToken } from '../api/client'
+import { api, authedFetch } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 import { Avatar } from '../components/Avatar'
 import { invalidateAvatar } from '../hooks/useAvatar'
@@ -41,10 +41,14 @@ export function ProfilePage() {
 
   async function handleAvatarDelete() {
     if (!userId) return
-    await api.deleteAvatar()
-    invalidateAvatar(userId)
-    setAvatarKey(k => k + 1)
     setAvatarMsg('')
+    try {
+      await api.deleteAvatar()
+      invalidateAvatar(userId)
+      setAvatarKey(k => k + 1)
+    } catch {
+      setAvatarMsg('Не удалось убрать фото — попробуйте ещё раз')
+    }
   }
 
   useEffect(() => {
@@ -64,11 +68,7 @@ export function ProfilePage() {
   }
 
   async function handleDownloadPersona() {
-    const token = getAccessToken()
-    const res = await fetch(api.downloadProfileWiki(), {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const res = await authedFetch(api.downloadProfileWiki())
     if (res.status === 404) { setDownloadMsg('Персональная вики появится после первой сессии'); return }
     if (!res.ok) { setDownloadMsg('Ошибка при скачивании'); return }
     const blob = await res.blob()
