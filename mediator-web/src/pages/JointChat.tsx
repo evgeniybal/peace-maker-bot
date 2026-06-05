@@ -145,7 +145,7 @@ export default function JointChat({ token }: { token: string }) {
         {messages.map((m) => (
           <div key={m.id} className={`flex ${isAI(m) ? 'justify-center' : isMe(m) ? 'justify-end' : 'justify-start'}`}>
             {isAI(m) ? (
-              <div className="max-w-[85%] bg-amber-50 dark:bg-amber-950 border border-amber-100 rounded-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <div className="max-w-[85%] bg-amber-50 dark:bg-amber-950 border border-amber-100 dark:border-amber-900 rounded-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 <Markdown>{m.content}</Markdown>
               </div>
             ) : (
@@ -221,7 +221,7 @@ export default function JointChat({ token }: { token: string }) {
           {/* Separated + understated so it isn't pressed by accident; confirmation follows. */}
           <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 text-center">
             <button onClick={() => setConfirmFinish(true)}
-              className="text-slate-400 hover:text-green-700 text-xs font-medium transition-colors">
+              className="text-slate-400 hover:text-green-700 dark:hover:text-green-400 text-xs font-medium transition-colors">
               Завершить разговор и подвести итог →
             </button>
           </div>
