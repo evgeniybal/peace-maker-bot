@@ -49,13 +49,18 @@ export function useWiki() {
   }, [rebuilding])
 
   async function handleRebuild() {
+    // Easy to hit by accident — and a rebuild wipes and replays the whole
+    // vault for minutes, blocking downloads for both partners meanwhile.
+    if (!window.confirm('Пересоздать вики из базы? Это сотрёт текущие файлы вики и займёт несколько минут — скачивание будет недоступно до завершения.')) return
     setWikiMsg('')
     try {
       const data = await api.rebuildWiki()
       if (!data.started) {
         setWikiMsg('Нет завершённых сессий для восстановления')
       } else {
-        setWikiMsg('Вики пересоздаётся — это займёт несколько минут…')
+        setWikiMsg(data.alreadyRunning
+          ? 'Вики уже пересоздаётся — повторный запуск не нужен'
+          : 'Вики пересоздаётся — это займёт несколько минут…')
         setRebuilding(true) // polling effect takes over from here
       }
     } catch {

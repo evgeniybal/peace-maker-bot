@@ -133,7 +133,12 @@ export const api = {
 
   // Wiki
   downloadWiki: () => `${BASE}/api/wiki/download`,
-  rebuildWiki: () => req<{ started: boolean; total: number; message?: string }>('/api/wiki/rebuild', { method: 'POST' }),
+  rebuildWiki: () => req<{
+    started: boolean
+    total: number
+    message?: string
+    alreadyRunning?: boolean
+  }>('/api/wiki/rebuild', { method: 'POST' }),
   wikiStatus: () => req<{
     rebuilding: boolean
     progressDone: number | null
