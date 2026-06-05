@@ -26,6 +26,9 @@ the node: write a merged body covering old and new evidence. Only invent a new f
 for a genuinely new theme. An unresolved issue that got resolved becomes an agreement
 with a NEW filename (the old node stays).
 
+The report belongs to a discussion topic (session). Prefer node bodies that
+mention the topic explicitly when relevant.
+
 Extract 2–4 nodes. Agreements must have confidence 1.0 only if explicitly stated in the report.
 If nothing clear: output NODES\\nEND_NODES.
 """
@@ -37,12 +40,14 @@ async def extract_project_nodes(
     name_b: str,
     round_number: int,
     existing_catalog: str = "",
+    session_topic: str = "",
 ) -> list[WikiNode]:
     client = get_client()
     catalog_part = f"EXISTING NODES:\n{existing_catalog}\n\n" if existing_catalog else ""
     prompt = (
         f"{catalog_part}"
         f"Partners: {name_a} and {name_b}\n"
+        f"Topic: {session_topic}\n"
         f"Round: {round_number}\n"
         f"Shared mediation report:\n{shared_report}"
     )
