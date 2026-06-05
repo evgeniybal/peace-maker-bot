@@ -82,13 +82,13 @@ export function Login() {
               required
               autoFocus
               placeholder="you@example.com"
-              className="w-full border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 dark:text-slate-100"
+              className="w-full border border-slate-200 dark:border-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-50 shadow-md shadow-blue-200"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-50 shadow-md shadow-blue-200 dark:shadow-blue-900"
           >
             {loading ? 'Отправляем...' : 'Получить ссылку для входа'}
           </button>

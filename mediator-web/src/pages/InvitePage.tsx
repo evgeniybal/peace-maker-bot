@@ -133,7 +133,7 @@ export function InvitePage() {
         <button
           onClick={handleAccept}
           disabled={accepting}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-50 shadow-md shadow-blue-200"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-50 shadow-md shadow-blue-200 dark:shadow-blue-900"
         >
           {accepting ? (
             <span className="flex items-center justify-center gap-2">
