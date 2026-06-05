@@ -83,7 +83,7 @@ export function ProfilePage() {
                     className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition-all ${
                       gender === g.value
                         ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-500 hover:border-slate-300 dark:hover:border-slate-500'
                     }`}
                   >
                     {g.label}

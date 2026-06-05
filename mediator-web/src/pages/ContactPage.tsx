@@ -43,7 +43,7 @@ function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
           <p className="text-xs text-slate-400 mt-0.5">Раундов: {session.roundCount}</p>
         </div>
         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-          session.status === 'Active' ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400' : 'bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400'}`}>
+          session.status === 'Active' ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400' : 'bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400'}`}>
           {session.status === 'Active' ? 'Активна' : 'Решена'}
         </span>
       </div>
