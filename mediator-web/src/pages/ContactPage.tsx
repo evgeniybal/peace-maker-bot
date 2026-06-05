@@ -115,7 +115,7 @@ function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
       {/* «Итог темы» block for resolved sessions */}
       {session.status === 'Resolved' && (
         session.resolutionSummary ? (
-          <details className="bg-green-50/50 dark:bg-green-950 rounded-2xl px-4 py-3">
+          <details className="bg-green-50/50 dark:bg-slate-900 rounded-2xl px-4 py-3">
             <summary className="text-sm font-medium text-green-700 dark:text-green-300 cursor-pointer">Итог темы</summary>
             <div className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               <Markdown>{session.resolutionSummary}</Markdown>
