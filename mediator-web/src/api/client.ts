@@ -81,6 +81,7 @@ export interface SessionSummary {
 export interface ContactDetail {
   contactId: string
   otherName: string | null
+  otherUserId: string | null
   status: string
   inviteToken: string | null
   sessions: SessionSummary[]
@@ -204,6 +205,26 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ name, gender }),
     }),
+  avatarUrl: (userId: string) => `${BASE}/api/users/${userId}/avatar`,
+  uploadAvatar: async (file: File) => {
+    // req() forces a JSON Content-Type; FormData needs the browser-set
+    // multipart boundary, so this one goes through raw fetch.
+    const token = getAccessToken()
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch(`${BASE}/api/profile/avatar`, {
+      method: 'POST',
+      body: form,
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!res.ok) {
+      let err = `${res.status}`
+      try { err = (await res.json()).error ?? err } catch { /* ignore */ }
+      throw new Error(err)
+    }
+  },
+  deleteAvatar: () => req('/api/profile/avatar', { method: 'DELETE' }),
 
   // Wiki (contact-scoped download/status; rebuild stays user-scoped)
   downloadWiki: (contactId: string) => `${BASE}/api/contacts/${contactId}/wiki/download`,
