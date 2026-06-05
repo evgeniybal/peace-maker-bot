@@ -27,6 +27,13 @@ function colorFor(type: string): string {
 
 type GraphNode = WikiGraphNode & NodeObject & { val: number; color: string }
 
+// Constant on-screen dot size: world radius divided by zoom, so circles
+// neither balloon when zooming in nor vanish when zooming out. Degree adds
+// only a subtle bump (val = 1 + degree).
+function nodeRadius(n: GraphNode, scale: number): number {
+  return (1.5 + Math.sqrt(n.val)) / scale
+}
+
 export function WikiGraphPage() {
   const { id } = useParams<{ id: string }>()
   const [graph, setGraph] = useState<WikiGraph | null>(null)
@@ -155,21 +162,31 @@ export function WikiGraphPage() {
             nodeCanvasObject={(node, ctx, scale) => {
               const n = node as GraphNode
               const dimmed = hoverId && n.id !== hoverId && !neighbors.get(hoverId)?.has(n.id)
-              // Obsidian-style small dots: mostly constant radius, degree adds
-              // only a subtle bump (val = 1 + degree).
-              const r = 1.5 + Math.sqrt(n.val)
+              // Obsidian-style zoom: dots keep a constant on-screen size
+              // (world radius shrinks as zoom grows), while labels grow with
+              // zoom (sub-linearly, √scale) so zooming in reads the text.
+              const r = nodeRadius(n, scale)
               ctx.globalAlpha = dimmed ? 0.25 : 1
               ctx.beginPath()
               ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI)
               ctx.fillStyle = n.color
               ctx.fill()
               if (scale > 1.1 || n.id === hoverId || n.id === selected?.id) {
-                ctx.font = `${11 / scale}px sans-serif`
+                const font = 11 / Math.sqrt(scale)
+                ctx.font = `${font}px sans-serif`
                 ctx.textAlign = 'center'
                 ctx.fillStyle = 'rgba(226,232,240,0.85)'
-                ctx.fillText(n.title, n.x!, n.y! + r + 11 / scale)
+                ctx.fillText(n.title, n.x!, n.y! + r + font)
               }
               ctx.globalAlpha = 1
+            }}
+            nodePointerAreaPaint={(node, color, ctx, scale) => {
+              const n = node as GraphNode
+              // Hit area matches the drawn dot plus ~4px of click padding.
+              ctx.beginPath()
+              ctx.arc(n.x!, n.y!, nodeRadius(n, scale) + 4 / scale, 0, 2 * Math.PI)
+              ctx.fillStyle = color
+              ctx.fill()
             }}
           />
         </div>
