@@ -1,0 +1,9 @@
+mode: user
+description: "пустой round_filenames — ветка (none)"
+catalog:
+  - {filename_no_ext: откладывание-решений, node_type: pattern,
+     title: Откладывание решений, body_line: "Тянет с решениями."}
+  - {filename_no_ext: потребность-автономия, node_type: need,
+     title: Автономия, body_line: "Хочет решать сам."}
+round_filenames: []
+forbidden_names: [Марина]

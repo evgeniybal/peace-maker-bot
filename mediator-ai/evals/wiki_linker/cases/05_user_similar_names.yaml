@@ -1,0 +1,13 @@
+mode: user
+description: "похожие имена: уборка vs уборка-2 — точность ссылок"
+catalog:
+  - {filename_no_ext: раздражение-уборка, node_type: pattern,
+     title: Раздражение из-за уборки, body_line: "Закипает, когда посуда остаётся на ночь."}
+  - {filename_no_ext: раздражение-уборка-2, node_type: pattern,
+     title: Раздражение из-за уборки (зона), body_line: "Отдельно злится на разбросанную одежду."}
+  - {filename_no_ext: потребность-порядок, node_type: need,
+     title: Потребность в порядке, body_line: "Порядок дома снижает тревогу."}
+round_filenames: [уборка-раунд-01, уборка-2-раунд-01]
+forbidden_names: [Марина]
+expected_links:
+  - [раздражение-уборка, потребность-порядок]

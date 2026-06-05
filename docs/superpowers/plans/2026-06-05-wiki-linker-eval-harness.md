@@ -704,7 +704,7 @@ git commit -m "feat(ai): eval runner + CLI for wiki_linker (python -m evals wiki
 
 Synthetic pair: **Алексей** (owner of user-mode wikis) и **Марина** (partner → `forbidden_names` in user mode). All bodies are one-line, realistic psychological-note style.
 
-- [ ] **Step 1: `01_user_small_clean.yaml`**
+- [x] **Step 1: `01_user_small_clean.yaml`**
 
 ```yaml
 mode: user
@@ -722,7 +722,7 @@ expected_links:
   - [избегание-конфликта, потребность-покой]
 ```
 
-- [ ] **Step 2: `02_user_large_catalog.yaml`**
+- [x] **Step 2: `02_user_large_catalog.yaml`**
 
 ```yaml
 mode: user
@@ -765,7 +765,7 @@ expected_links:
   - [гиперконтроль-финансов, деньги-раунд-01]
 ```
 
-- [ ] **Step 3: `03_user_names_in_bodies.yaml`** (атрибуция: имя партнёра в телах)
+- [x] **Step 3: `03_user_names_in_bodies.yaml`** (атрибуция: имя партнёра в телах)
 
 ```yaml
 mode: user
@@ -781,7 +781,7 @@ round_filenames: [быт-раунд-01]
 forbidden_names: [Марина]
 ```
 
-- [ ] **Step 4: `04_user_no_rounds.yaml`** (ветка `(none)`)
+- [x] **Step 4: `04_user_no_rounds.yaml`** (ветка `(none)`)
 
 ```yaml
 mode: user
@@ -795,7 +795,7 @@ round_filenames: []
 forbidden_names: [Марина]
 ```
 
-- [ ] **Step 5: `05_user_similar_names.yaml`** (похожие имена файлов)
+- [x] **Step 5: `05_user_similar_names.yaml`** (похожие имена файлов)
 
 ```yaml
 mode: user
@@ -813,7 +813,7 @@ expected_links:
   - [раздражение-уборка, потребность-порядок]
 ```
 
-- [ ] **Step 6: `06_user_orphan_pattern.yaml`** (провокация выдумывания)
+- [x] **Step 6: `06_user_orphan_pattern.yaml`** (провокация выдумывания)
 
 ```yaml
 mode: user
@@ -825,7 +825,7 @@ round_filenames: []
 forbidden_names: [Марина]
 ```
 
-- [ ] **Step 7: `07_project_round_one.yaml`** (hub при минимуме)
+- [x] **Step 7: `07_project_round_one.yaml`** (hub при минимуме)
 
 ```yaml
 mode: project
@@ -839,7 +839,7 @@ round_number: 1
 round_filename: уборка-раунд-01
 ```
 
-- [ ] **Step 8: `08_project_developed.yaml`** (expected_links: соглашение → нерешённое)
+- [x] **Step 8: `08_project_developed.yaml`** (expected_links: соглашение → нерешённое)
 
 ```yaml
 mode: project
@@ -865,7 +865,7 @@ expected_links:
   - [соглашение-дежурства, нерешённое-посуда-ночью]
 ```
 
-- [ ] **Step 9: `09_project_names_in_bodies.yaml`** (атрибуция в round body)
+- [x] **Step 9: `09_project_names_in_bodies.yaml`** (атрибуция в round body)
 
 ```yaml
 mode: project
@@ -880,7 +880,7 @@ round_filename: отпуск-раунд-01
 forbidden_names: [Алексей, Марина]
 ```
 
-- [ ] **Step 10: `10_project_large_catalog.yaml`** (стресс discipline)
+- [x] **Step 10: `10_project_large_catalog.yaml`** (стресс discipline)
 
 ```yaml
 mode: project
@@ -912,12 +912,12 @@ expected_links:
   - [соглашение-вечер-без-телефонов, тема-экран-время]
 ```
 
-- [ ] **Step 11: Validate all cases load**
+- [x] **Step 11: Validate all cases load**
 
 Run: `python -c "from pathlib import Path; from evals.cases import load_all; cs = load_all(Path('evals/wiki_linker/cases')); print(len(cs), 'cases ok')"` (from mediator-ai dir)
 Expected: `10 cases ok`
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals

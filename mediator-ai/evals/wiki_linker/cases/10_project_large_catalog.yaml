@@ -1,0 +1,27 @@
+mode: project
+description: "20 нод — стресс на link_discipline"
+catalog:
+  - {filename_no_ext: тема-уборка, node_type: theme, title: Уборка, body_line: "Обязанности по дому."}
+  - {filename_no_ext: тема-деньги, node_type: theme, title: Деньги, body_line: "Привычки трат."}
+  - {filename_no_ext: тема-отпуск, node_type: theme, title: Отпуск, body_line: "Куда ехать летом."}
+  - {filename_no_ext: тема-родители, node_type: theme, title: Родители, body_line: "Частота визитов к родителям."}
+  - {filename_no_ext: тема-экран-время, node_type: theme, title: Экранное время, body_line: "Телефоны за ужином."}
+  - {filename_no_ext: нерешённое-посуда-ночью, node_type: theme, title: Посуда на ночь, body_line: "Допустимо ли оставлять до утра."}
+  - {filename_no_ext: нерешённое-бюджет-подарков, node_type: theme, title: Бюджет подарков, body_line: "Сколько тратить на праздники."}
+  - {filename_no_ext: соглашение-дежурства, node_type: agreement, title: Дежурства, body_line: "Чётные/нечётные дни."}
+  - {filename_no_ext: соглашение-общий-счёт, node_type: agreement, title: Общий счёт, body_line: "Совместные траты с общего счёта."}
+  - {filename_no_ext: соглашение-вечер-без-телефонов, node_type: agreement, title: Вечер без телефонов, body_line: "Пятница — без экранов."}
+  - {filename_no_ext: уборка-раунд-01, node_type: round, title: Раунд 1, body_line: "Болевые точки."}
+  - {filename_no_ext: уборка-раунд-02, node_type: round, title: Раунд 2, body_line: "Ожидания от порядка."}
+  - {filename_no_ext: деньги-раунд-01, node_type: round, title: Раунд 1 (деньги), body_line: "Прозрачность трат."}
+  - {filename_no_ext: деньги-раунд-02, node_type: round, title: Раунд 2 (деньги), body_line: "Договорились про общий счёт."}
+  - {filename_no_ext: отпуск-раунд-01, node_type: round, title: Раунд 1 (отпуск), body_line: "Горы против моря."}
+  - {filename_no_ext: родители-раунд-01, node_type: round, title: Раунд 1 (родители), body_line: "Частота визитов."}
+  - {filename_no_ext: экран-раунд-01, node_type: round, title: Раунд 1 (экраны), body_line: "Телефоны за ужином."}
+  - {filename_no_ext: экран-раунд-02, node_type: round, title: Раунд 2 (экраны), body_line: "Пилот пятницы без экранов."}
+  - {filename_no_ext: событие-крупная-покупка, node_type: event, title: Крупная покупка, body_line: "Спонтанная покупка техники обострила тему денег."}
+  - {filename_no_ext: экран-раунд-03, node_type: round, title: Раунд 3 (экраны), body_line: "Закрепили правило пятницы."}
+round_number: 3
+round_filename: экран-раунд-03
+expected_links:
+  - [соглашение-вечер-без-телефонов, тема-экран-время]
