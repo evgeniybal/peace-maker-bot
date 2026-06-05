@@ -205,7 +205,7 @@ users/{userId}/         persona wiki — unchanged, one per user across all cont
 
 - «Новая сессия» → topic input → POST → navigate to `/round/{myToken}`.
 - Sessions list: topic, status, rounds count, last activity. Active session with an in-progress round shows «Продолжить» (my stage) or «Ольга приглашает обсудить: {topic} → Присоединиться» when the round awaits me.
-- Expanded session: per-round rows; completed rounds show buttons «Мой отчёт» / «Совместный отчёт» / «Итоги и советы ИИ» / «Соглашение» → `/round/{token}/results`.
+- Expanded session: per-round rows; completed rounds show a single «Итоги раунда» link → `/round/{token}/results`, where the four sections (Мой отчёт / Совместный отчёт / Итоги и советы ИИ / Соглашение) render as collapsible blocks.
 - «Тема решена» on the active session (confirm dialog), «Новый раунд» on a finished round.
 - Pair wiki block: «Скачать вики» / «Пересоздать вики» with the existing useWiki hook pointed at contact-scoped endpoints.
 
