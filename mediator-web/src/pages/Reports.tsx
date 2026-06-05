@@ -60,7 +60,7 @@ export default function Reports({ token }: { token: string }) {
             ) : (
               <div className="space-y-3 animate-pulse">
                 {[1, 2, 3, 4].map(i => (
-                  <div key={i} className={`h-3 rounded-full bg-slate-200 dark:bg-slate-600 ${i === 4 ? 'w-2/3' : 'w-full'}`} />
+                  <div key={i} className={`h-3 rounded-full bg-slate-200 dark:bg-slate-500 ${i === 4 ? 'w-2/3' : 'w-full'}`} />
                 ))}
               </div>
             )}
@@ -82,7 +82,7 @@ export default function Reports({ token }: { token: string }) {
                 <span className="text-slate-700 dark:text-slate-300">Ты готов(а)</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <span className="w-3 h-3 rounded-full bg-slate-200 dark:bg-slate-600 shrink-0 animate-pulse" />
+                <span className="w-3 h-3 rounded-full bg-slate-200 dark:bg-slate-400 shrink-0 animate-pulse" />
                 <span className="text-slate-500 dark:text-slate-400">Ждём партнёра...</span>
               </div>
             </div>
