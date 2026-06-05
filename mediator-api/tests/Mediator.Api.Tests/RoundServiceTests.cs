@@ -199,7 +199,10 @@ public class RoundServiceTests
         var ok = await sut.DeclineAsync(token);
 
         Assert.True(ok);
-        Assert.Equal(RoundStatus.Declined, (await db.Rounds.FindAsync(round.Id))!.Status);
+        // Use AsNoTracking to bypass the EF identity cache — ExecuteUpdateAsync writes
+        // directly to the DB without updating tracked entities in memory.
+        var persisted = await db.Rounds.AsNoTracking().FirstAsync(r => r.Id == round.Id);
+        Assert.Equal(RoundStatus.Declined, persisted.Status);
     }
 
     [Fact]
@@ -223,5 +226,29 @@ public class RoundServiceTests
         using var db = MakeDb();
         var sut = new RoundService(db);
         Assert.False(await sut.DeclineAsync(Guid.NewGuid()));
+    }
+
+    /// <summary>
+    /// Regression: concurrent SetReadyAsync races past Waiting→Synthesizing before
+    /// DeclineAsync runs. The atomic ExecuteUpdate must see the updated status and
+    /// throw — the "loser's" decline must NOT resurrect the Synthesizing round as Declined.
+    /// </summary>
+    [Fact]
+    public async Task Decline_SynthesizingRound_ThrowsAndStatusStaysSynthesizing()
+    {
+        using var db = MakeDb();
+        var sut = new RoundService(db);
+        var round = await sut.CreateAnonymousRoundAsync();
+        // Simulate the partner's SetReadyAsync having already flipped Waiting→Synthesizing
+        round.Status = RoundStatus.Synthesizing;
+        await db.SaveChangesAsync();
+        var token = round.Participants.First().Token;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.DeclineAsync(token));
+        Assert.Equal("round_not_waiting", ex.Message);
+
+        var persisted = await db.Rounds.FindAsync(round.Id);
+        Assert.Equal(RoundStatus.Synthesizing, persisted!.Status);
     }
 }

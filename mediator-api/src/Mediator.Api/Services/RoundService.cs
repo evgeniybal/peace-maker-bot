@@ -120,15 +120,18 @@ public class RoundService : IRoundService
     // Either participant may decline: the invitee rejects the invitation, the
     // initiator cancels their own round. Only Waiting rounds — after synthesis
     // there are reports and declining is meaningless.
+    // Atomic: uses a conditional ExecuteUpdate so a concurrent SetReadyAsync
+    // (Waiting→Synthesizing) takes precedence; the late decline becomes a 409
+    // instead of resurrecting a round that already moved past Waiting.
     public async Task<bool> DeclineAsync(Guid token)
     {
-        var p = await _db.Participants.Include(p => p.Round)
-            .FirstOrDefaultAsync(p => p.Token == token);
+        var p = await _db.Participants.FirstOrDefaultAsync(p => p.Token == token);
         if (p is null) return false;
-        if (p.Round.Status != RoundStatus.Waiting)
+        var updated = await _db.Rounds
+            .Where(r => r.Id == p.RoundId && r.Status == RoundStatus.Waiting)
+            .ExecuteUpdateAsync(r => r.SetProperty(x => x.Status, RoundStatus.Declined));
+        if (updated == 0)
             throw new InvalidOperationException("round_not_waiting");
-        p.Round.Status = RoundStatus.Declined;
-        await _db.SaveChangesAsync();
         return true;
     }
 
