@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
@@ -98,6 +98,12 @@ export function Login() {
 
         <p className="text-xs text-slate-400 text-center">
           Без пароля — только ссылка на почту
+        </p>
+
+        <p className="text-sm text-center">
+          <Link to="/about" className="text-blue-600 dark:text-blue-400 hover:underline">
+            Что это и как работает →
+          </Link>
         </p>
       </div>
     </div>

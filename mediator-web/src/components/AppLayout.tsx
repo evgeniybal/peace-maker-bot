@@ -31,6 +31,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Link to="/profile" className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors">
             Профиль
           </Link>
+          <Link to="/about" className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors">
+            О сервисе
+          </Link>
           <ThemeToggle />
           <button
             onClick={handleLogout}
