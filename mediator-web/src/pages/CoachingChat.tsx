@@ -16,7 +16,7 @@ function PartnerLinkPanel({ partnerToken }: { partnerToken: string }) {
   return (
     <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
       <span className="shrink-0 font-medium text-slate-600 dark:text-slate-300">Ссылка для партнёра:</span>
-      <span className="flex-1 truncate text-slate-400 font-mono">{url}</span>
+      <span className="flex-1 truncate text-slate-400 dark:text-slate-300 font-mono">{url}</span>
       <button onClick={copy}
         className={`shrink-0 px-3 py-1 rounded-lg font-medium transition-all ${
           copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
@@ -205,9 +205,9 @@ export default function CoachingChat({ token }: { token: string }) {
           <div className="flex justify-start">
             <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm">
               <span className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>

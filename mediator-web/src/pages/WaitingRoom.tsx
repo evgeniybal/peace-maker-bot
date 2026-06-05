@@ -102,7 +102,7 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
 
             {/* Progress bar */}
             <div>
-              <div className="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-2 w-full bg-slate-100 dark:bg-slate-600 rounded-full overflow-hidden">
                 <div className="h-full bg-blue-500 rounded-full transition-all duration-1000 ease-linear"
                   style={{ width: `${progress}%` }} />
               </div>
