@@ -14,6 +14,7 @@ import { ContactsPage } from './pages/ContactsPage'
 import { ContactPage } from './pages/ContactPage'
 import { RoundResults } from './pages/RoundResults'
 import { WikiGraphPage } from './pages/WikiGraphPage'
+import { AboutPage } from './pages/AboutPage'
 import CreateSession from './pages/CreateSession'
 
 function RoundPage() {
@@ -51,6 +52,7 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/auth/magic" element={<AuthMagic />} />
               <Route path="/invite/:token" element={<InvitePage />} />
+              <Route path="/about" element={<AboutPage />} />
 
               {/* Round flow (token-based, no auth required) */}
               <Route path="/round/:token" element={<RoundPage />} />

@@ -84,8 +84,8 @@ export function ContactsPage() {
           {contacts.map(c => c.status === 'Pending' ? (
             <div key={c.contactId} className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-800 dark:text-slate-100">Приглашение отправлено</span>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium">ждём принятия</span>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Пригласите собеседника</span>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium">ссылка активна</span>
               </div>
               <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
                 <span className="font-mono text-xs text-slate-500 dark:text-slate-400 break-all">
@@ -93,7 +93,7 @@ export function ContactsPage() {
                 </span>
                 <CopyButton text={`${window.location.origin}/invite/${c.inviteToken}`} />
               </div>
-              <p className="text-xs text-slate-400">Перешлите ссылку любым способом — Telegram, WhatsApp, почта. Действует 72 часа.</p>
+              <p className="text-xs text-slate-400">Перешлите ссылку одному человеку — Telegram, WhatsApp, почта. Ссылка одноразовая: контактом станет тот, кто примет её первым. Действует 72 часа.</p>
             </div>
           ) : (
             <Link
