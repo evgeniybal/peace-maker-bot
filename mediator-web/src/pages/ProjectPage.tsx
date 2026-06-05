@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { api, getAccessToken } from '../api/client'
+import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
+import { useWiki } from '../hooks/useWiki'
 
 interface SessionSummary {
   sessionId: string
@@ -33,42 +34,11 @@ const statusLabel: Record<string, string> = {
 export function ProjectPage() {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [loading, setLoading] = useState(true)
-  const [wikiMsg, setWikiMsg] = useState('')
-  const [rebuilding, setRebuilding] = useState(false)
+  const { wikiMsg, rebuilding, handleRebuild, handleDownload } = useWiki()
 
   useEffect(() => {
     loadSessions().then(s => { setSessions(s); setLoading(false) })
   }, [])
-
-  async function handleDownload() {
-    const token = getAccessToken()
-    const res = await fetch(api.downloadWiki(), {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
-    if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
-    const blob = await res.blob()
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'my-wiki.zip'
-    a.click()
-  }
-
-  async function handleRebuild() {
-    setRebuilding(true)
-    setWikiMsg('')
-    try {
-      const data = await api.rebuildWiki()
-      setWikiMsg(!data.started
-        ? 'Нет завершённых сессий для восстановления'
-        : `Перестройка запущена (${data.total} сессий) — займёт несколько минут. Вики обновится автоматически.`)
-    } catch {
-      setWikiMsg('Ошибка при восстановлении')
-    } finally {
-      setRebuilding(false)
-    }
-  }
 
   return (
     <AppLayout>
@@ -85,11 +55,12 @@ export function ProjectPage() {
                 disabled={rebuilding}
                 className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-400 px-3 py-2 rounded-xl transition-all disabled:opacity-50"
               >
-                {rebuilding ? '...' : 'Пересоздать вики'}
+                {rebuilding ? 'Пересоздаётся…' : 'Пересоздать вики'}
               </button>
               <button
                 onClick={handleDownload}
-                className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-xl transition-all"
+                disabled={rebuilding}
+                className="text-sm border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2 rounded-xl transition-all disabled:opacity-50"
               >
                 Скачать вики
               </button>

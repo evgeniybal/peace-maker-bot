@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { api, getAccessToken } from '../api/client'
+import { api } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
+import { useWiki } from '../hooks/useWiki'
 
 const GENDERS = [
   { value: 'male', label: 'Мужской' },
@@ -13,8 +14,7 @@ export function ProfilePage() {
   const [gender, setGender] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [wikiMsg, setWikiMsg] = useState('')
-  const [rebuilding, setRebuilding] = useState(false)
+  const { wikiMsg, rebuilding, handleRebuild, handleDownload } = useWiki()
 
   useEffect(() => {
     api.getProfile().then(p => {
@@ -30,36 +30,6 @@ export function ProfilePage() {
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
-  }
-
-  async function handleRebuild() {
-    setRebuilding(true)
-    setWikiMsg('')
-    try {
-      const data = await api.rebuildWiki()
-      setWikiMsg(!data.started
-        ? 'Нет завершённых сессий для восстановления'
-        : `Перестройка запущена (${data.total} сессий) — займёт несколько минут. Вики обновится автоматически.`)
-    } catch {
-      setWikiMsg('Ошибка при восстановлении')
-    } finally {
-      setRebuilding(false)
-    }
-  }
-
-  async function handleDownload() {
-    const token = getAccessToken()
-    const res = await fetch(api.downloadWiki(), {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
-    if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
-    const blob = await res.blob()
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'my-wiki.zip'
-    a.click()
   }
 
   return (
@@ -131,7 +101,8 @@ export function ProfilePage() {
           </div>
           <button
             onClick={handleDownload}
-            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all"
+            disabled={rebuilding}
+            className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-3 rounded-2xl font-medium text-sm transition-all disabled:opacity-50"
           >
             Скачать вики (Obsidian)
           </button>
@@ -140,7 +111,7 @@ export function ProfilePage() {
             disabled={rebuilding}
             className="w-full border border-slate-200 hover:bg-slate-50 text-slate-500 py-2.5 rounded-2xl font-medium text-xs transition-all disabled:opacity-50"
           >
-            {rebuilding ? 'Восстанавливаем…' : 'Пересоздать вики из базы'}
+            {rebuilding ? 'Пересоздаётся…' : 'Пересоздать вики из базы'}
           </button>
           {wikiMsg && <p className="text-sm text-slate-400 text-center">{wikiMsg}</p>}
         </div>

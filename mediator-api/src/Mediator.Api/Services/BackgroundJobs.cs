@@ -175,7 +175,7 @@ public class BackgroundJobs
     // dir, so a per-user lock would not serialize the case that matters.
     [AutomaticRetry(Attempts = 0)]
     [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    public async Task RebuildWikiAsync(Guid userId)
+    public async Task RebuildWikiAsync(Guid userId, PerformContext? context)
     {
         // Search by participant userId directly — works even if relationship is archived.
         var sessions = await _db.Sessions
@@ -221,9 +221,18 @@ public class BackgroundJobs
         _log.LogInformation("wiki rebuild: wiped {UserCount} user dir(s) and {ProjectCount} project dir(s)",
             userIds.Count, relIds.Count);
 
+        // Progress is exposed through Hangfire job parameters so /api/wiki/status
+        // can show "session N of M" — it survives page reloads and redeploys.
+        context?.SetJobParameter("ProgressTotal", sessions.Count);
+        context?.SetJobParameter("ProgressDone", 0);
+
         int rebuilt = 0;
-        foreach (var session in sessions)
+        for (var i = 0; i < sessions.Count; i++)
         {
+            // "i sessions fully processed" — written at iteration start so the
+            // early continues below can't leave the counter stale.
+            context?.SetJobParameter("ProgressDone", i);
+            var session = sessions[i];
             var parts = session.Participants.OrderBy(p => p.Token).ToList();
             if (parts.Count < 2) continue;
 
@@ -264,6 +273,7 @@ public class BackgroundJobs
                 _log.LogError(ex, "wiki rebuild: session {SessionId} round {Round} FAILED", session.Id, session.RoundNumber);
             }
         }
+        context?.SetJobParameter("ProgressDone", sessions.Count);
 
         _log.LogInformation("wiki rebuild: done — {Rebuilt}/{Total} sessions replayed", rebuilt, sessions.Count);
     }
