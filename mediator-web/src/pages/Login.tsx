@@ -30,23 +30,23 @@ export function Login() {
 
   if (sent) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
-          <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto">
-            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-10 text-center space-y-4">
+          <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-2xl flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Проверьте почту</h1>
-          <p className="text-slate-500 leading-relaxed">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Проверьте почту</h1>
+          <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
             Мы отправили ссылку для входа на{' '}
-            <span className="font-medium text-slate-700">{email}</span>.<br />
+            <span className="font-medium text-slate-700 dark:text-slate-300">{email}</span>.<br />
             Ссылка действует 15 минут.
           </p>
           <button
             onClick={() => { setSent(false); setEmail('') }}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
           >
             Отправить на другой адрес
           </button>
@@ -56,22 +56,22 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-10 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-10 space-y-6">
         <div className="text-center space-y-1">
-          <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <svg className="w-7 h-7 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">AI Mediator</h1>
-          <p className="text-slate-500 text-sm">Войдите, чтобы начать или продолжить</p>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">AI Mediator</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">Войдите, чтобы начать или продолжить</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Email
             </label>
             <input
@@ -82,7 +82,7 @@ export function Login() {
               required
               autoFocus
               placeholder="you@example.com"
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
           <button
@@ -94,7 +94,7 @@ export function Login() {
           </button>
         </form>
 
-        {error && <p role="alert" className="text-red-600 text-sm text-center">{error}</p>}
+        {error && <p role="alert" className="text-red-600 dark:text-red-400 text-sm text-center">{error}</p>}
 
         <p className="text-xs text-slate-400 text-center">
           Без пароля — только ссылка на почту
