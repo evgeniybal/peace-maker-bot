@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { ContactDetail, SessionSummary } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 import { useWiki } from '../hooks/useWiki'
+import Markdown from '../components/Markdown'
 
 // Where to send the user for an in-progress round, by its status.
 function roundPath(token: string, status: string): string {
@@ -19,13 +20,15 @@ const ROUND_STATUS_LABEL: Record<string, string> = {
   JointSession: 'Совместная сессия',
   Agreed: 'Завершён',
   Failed: 'Ошибка синтеза',
+  Declined: 'Отклонён',
 }
 
-function SessionCard({ session, otherName, onNewRound, onResolve }: {
+function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
   session: SessionSummary
   otherName: string
   onNewRound: (sessionId: string) => void
   onResolve: (sessionId: string) => void
+  onDecline: (token: string) => void
 }) {
   const cur = session.currentRound
   const lastRound = session.rounds[session.rounds.length - 1]
@@ -55,21 +58,33 @@ function SessionCard({ session, otherName, onNewRound, onResolve }: {
               <p className="text-xs text-blue-500 mt-0.5">{otherName} приглашает обсудить эту тему</p>
             )}
           </div>
-          <Link
-            to={roundPath(cur.myToken!, cur.status)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all"
-          >
-            {awaitsMe ? 'Присоединиться' : 'Продолжить'} →
-          </Link>
+          <div className="flex flex-col items-end gap-1">
+            <Link
+              to={roundPath(cur.myToken!, cur.status)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all"
+            >
+              {awaitsMe ? 'Присоединиться' : 'Продолжить'} →
+            </Link>
+            {cur.status === 'Waiting' && (
+              <button
+                onClick={() => onDecline(cur.myToken!)}
+                className="text-xs text-slate-400 hover:text-red-500 transition-colors"
+              >
+                Отказаться
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Round history with results for completed rounds */}
+      {/* Round history with results for completed and declined rounds */}
       <div className="space-y-1.5">
-        {session.rounds.filter(r => r.status === 'Agreed').map(r => (
+        {session.rounds.filter(r => r.status === 'Agreed' || r.status === 'Declined').map(r => (
           <div key={r.roundId} className="flex items-center justify-between text-sm py-1.5 px-3 bg-slate-50 rounded-xl">
-            <span className="text-slate-600">Раунд {r.roundNumber} · завершён</span>
-            {r.myToken && (
+            <span className="text-slate-600">
+              Раунд {r.roundNumber} · {r.status === 'Agreed' ? 'завершён' : 'отклонён'}
+            </span>
+            {r.status === 'Agreed' && r.myToken && (
               <Link to={`/round/${r.myToken}/results`} className="text-blue-600 hover:text-blue-700 font-medium text-xs">
                 Итоги раунда →
               </Link>
@@ -95,6 +110,20 @@ function SessionCard({ session, otherName, onNewRound, onResolve }: {
             Тема решена
           </button>
         </div>
+      )}
+
+      {/* «Итог темы» block for resolved sessions */}
+      {session.status === 'Resolved' && (
+        session.resolutionSummary ? (
+          <details className="bg-green-50/50 rounded-2xl px-4 py-3">
+            <summary className="text-sm font-medium text-green-700 cursor-pointer">Итог темы</summary>
+            <div className="mt-2 text-sm text-slate-600 leading-relaxed">
+              <Markdown>{session.resolutionSummary}</Markdown>
+            </div>
+          </details>
+        ) : (
+          <p className="text-xs text-slate-400">Итог темы готовится…</p>
+        )
       )}
     </div>
   )
@@ -145,6 +174,21 @@ export function ContactPage() {
     }
     refresh()
   }
+
+  async function handleDecline(token: string) {
+    const name = contact?.otherName ?? 'Контакт'
+    if (!window.confirm(`Отказаться от этого раунда? ${name} увидит, что раунд отклонён. Уже написанное в коучинге будет закрыто.`)) return
+    try { await api.declineRound(token) } catch { /* refresh syncs state */ }
+    refresh()
+  }
+
+  // A resolved session without a summary means the Hangfire job is still running —
+  // poll lazily until it lands.
+  useEffect(() => {
+    if (!contact?.sessions.some(s => s.status === 'Resolved' && !s.resolutionSummary)) return
+    const t = setInterval(refresh, 10000)
+    return () => clearInterval(t)
+  }, [contact])
 
   if (!contact) {
     return (
@@ -222,6 +266,7 @@ export function ContactPage() {
               otherName={name}
               onNewRound={handleNewRound}
               onResolve={handleResolve}
+              onDecline={handleDecline}
             />
           ))}
         </div>

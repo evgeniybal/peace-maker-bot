@@ -75,6 +75,7 @@ export interface SessionSummary {
   lastActivityAt: string
   currentRound: (Omit<RoundSummary, 'createdAt'> & { startedByMe: boolean }) | null
   rounds: RoundSummary[]
+  resolutionSummary: string | null
 }
 
 export interface ContactDetail {
@@ -128,6 +129,8 @@ export const api = {
     req(`/api/sessions/${sessionId}/resolve`, { method: 'POST' }),
 
   // Rounds (token-based; was "sessions")
+  declineRound: (token: string) =>
+    req(`/api/rounds/${token}/decline`, { method: 'POST' }),
   createAnonymousRound: () =>
     req<{ roundId: string; tokenA: string; tokenB: string }>('/api/rounds/anonymous', { method: 'POST' }),
   getRound: (token: string) =>
