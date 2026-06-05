@@ -51,6 +51,40 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   return res.json()
 }
 
+export interface JointMsg {
+  id: string
+  senderToken: string | null
+  content: string
+  createdAt: string
+}
+
+export interface RoundSummary {
+  roundId: string
+  roundNumber: number
+  status: string
+  createdAt: string
+  myToken: string | null
+}
+
+export interface SessionSummary {
+  sessionId: string
+  topic: string
+  status: string
+  createdAt: string
+  roundCount: number
+  lastActivityAt: string
+  currentRound: (Omit<RoundSummary, 'createdAt'> & { startedByMe: boolean }) | null
+  rounds: RoundSummary[]
+}
+
+export interface ContactDetail {
+  contactId: string
+  otherName: string | null
+  status: string
+  inviteToken: string | null
+  sessions: SessionSummary[]
+}
+
 export const api = {
   // Auth
   requestMagicLink: (email: string, redirect?: string) =>
@@ -62,38 +96,61 @@ export const api = {
     req<{ accessToken: string }>(`/api/auth/magic?token=${token}`),
   logout: () => req('/api/auth/logout', { method: 'POST' }),
 
-  // Relationships
-  getActiveRelationship: () =>
+  // Contacts
+  listContacts: () =>
     req<{
-      relationshipId: string
+      contactId: string
+      otherName: string | null
       status: string
-      roundCount: number
       inviteToken: string | null
-      activeSession: { sessionStatus: string; myToken: string; roundNumber: number } | null
-    } | null>('/api/relationships/active').catch(() => null),
-  createRelationship: () =>
-    req<{ inviteToken: string; inviteExpiresAt: string }>('/api/relationships', { method: 'POST' }),
-  acceptInvite: (inviteToken: string) =>
-    req<{ relationshipId: string; status: string; error?: string }>(`/api/relationships/accept/${inviteToken}`, { method: 'POST' }),
-  archiveRelationship: () =>
-    req('/api/relationships/archive', { method: 'POST' }),
+      awaitsMe: boolean
+      activeSessionCount: number
+    }[]>('/api/contacts'),
+  createContactInvite: () =>
+    req<{ contactId: string; inviteToken: string; inviteExpiresAt: string }>(
+      '/api/contacts', { method: 'POST' }),
+  getInviteInfo: (token: string) =>
+    req<{ inviterName: string }>(`/api/contacts/invite/${token}`),
+  acceptInvite: (token: string) =>
+    req<{ contactId: string; status: string }>(`/api/contacts/accept/${token}`, { method: 'POST' }),
+  getContact: (id: string) =>
+    req<ContactDetail>(`/api/contacts/${id}`),
 
-  // Sessions (authenticated)
-  createSession: () =>
-    req<{ sessionId: string; tokenA: string; tokenB: string; roundNumber: number }>('/api/sessions', { method: 'POST' }),
-  createAnonymousSession: () =>
-    req<{ sessionId: string; tokenA: string; tokenB: string }>('/api/sessions/anonymous', { method: 'POST' }),
-  getSession: (token: string) =>
-    req<{ displayName: string; sessionStatus: string; isReady: boolean }>(`/api/sessions/${token}`),
+  // Sessions (topics)
+  createSession: (contactId: string, topic: string) =>
+    req<{ sessionId: string; roundId: string; myToken: string }>(
+      `/api/contacts/${contactId}/sessions`,
+      { method: 'POST', body: JSON.stringify({ topic }) }),
+  createNextRound: (sessionId: string) =>
+    req<{ roundId: string; roundNumber: number; myToken: string }>(
+      `/api/sessions/${sessionId}/rounds`, { method: 'POST' }),
+  resolveSession: (sessionId: string) =>
+    req(`/api/sessions/${sessionId}/resolve`, { method: 'POST' }),
+
+  // Rounds (token-based; was "sessions")
+  createAnonymousRound: () =>
+    req<{ roundId: string; tokenA: string; tokenB: string }>('/api/rounds/anonymous', { method: 'POST' }),
+  getRound: (token: string) =>
+    req<{ displayName: string; roundStatus: string; isReady: boolean }>(`/api/rounds/${token}`),
   setName: (token: string, displayName: string) =>
-    req(`/api/sessions/${token}/name`, { method: 'PUT', body: JSON.stringify({ displayName }) }),
+    req(`/api/rounds/${token}/name`, { method: 'PUT', body: JSON.stringify({ displayName }) }),
+  getRoundResults: (token: string) =>
+    req<{
+      roundNumber: number
+      topic: string | null
+      roundStatus: string
+      personalReport: string | null
+      sharedReport: string | null
+      closing: string | null
+      agreement: string | null
+    }>(`/api/reports/${token}/results`),
 
   // Coaching
   sendCoachMessage: (token: string, dialog: object[]) =>
     req<{ message: string; isComplete: boolean }>(`/api/coaching/${token}/message`,
       { method: 'POST', body: JSON.stringify({ dialog }) }),
   getCoachingDialog: (token: string) =>
-    req<{ displayName: string; dialog: { role: 'user' | 'assistant'; content: string }[]; isComplete: boolean; isReady: boolean; sessionStatus: string }>(
+    req<{ displayName: string; dialog: { role: 'user' | 'assistant'; content: string }[]; isComplete: boolean; isReady: boolean; roundStatus: string }>(
       `/api/coaching/${token}/dialog`),
   markReady: (token: string, finalDialog: object[]) =>
     req<{ bothReady: boolean }>(`/api/coaching/${token}/ready`,
@@ -127,29 +184,21 @@ export const api = {
       body: JSON.stringify({ name, gender }),
     }),
 
-  // Sessions list
-  listSessions: () =>
-    req<{ sessionId: string; roundNumber: number; status: string; createdAt: string }[]>('/api/sessions'),
-
-  // Wiki
-  downloadWiki: () => `${BASE}/api/wiki/download`,
+  // Wiki (contact-scoped download/status; rebuild stays user-scoped)
+  downloadWiki: (contactId: string) => `${BASE}/api/contacts/${contactId}/wiki/download`,
+  wikiStatus: (contactId: string) => req<{
+    rebuilding: boolean
+    progressDone: number | null
+    progressTotal: number | null
+    hasWiki: boolean
+  }>(`/api/contacts/${contactId}/wiki/status`),
   rebuildWiki: () => req<{
     started: boolean
     total: number
     message?: string
     alreadyRunning?: boolean
   }>('/api/wiki/rebuild', { method: 'POST' }),
-  wikiStatus: () => req<{
-    rebuilding: boolean
-    progressDone: number | null
-    progressTotal: number | null
-    hasWiki: boolean
-  }>('/api/wiki/status'),
-}
 
-export interface JointMsg {
-  id: string
-  senderToken: string | null
-  content: string
-  createdAt: string
+  // Profile wiki (persona-only download)
+  downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
 }

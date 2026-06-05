@@ -29,13 +29,13 @@ export default function CreateSession() {
 
   const create = async () => {
     if (isAuthenticated) {
-      navigate('/dashboard')
+      navigate('/')
       return
     }
     setLoading(true)
     setError(null)
     try {
-      const r = await api.createAnonymousSession()
+      const r = await api.createAnonymousRound()
       sessionStorage.setItem(`partnerToken_${r.tokenA}`, r.tokenB)
       setTokens({ tokenA: r.tokenA, tokenB: r.tokenB })
     } catch {
@@ -46,7 +46,7 @@ export default function CreateSession() {
   }
 
   if (tokens) {
-    const links = [tokens.tokenA, tokens.tokenB].map(t => `${window.location.origin}/session/${t}`)
+    const links = [tokens.tokenA, tokens.tokenB].map(t => `${window.location.origin}/round/${t}`)
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-white rounded-3xl shadow-xl p-8 space-y-6">

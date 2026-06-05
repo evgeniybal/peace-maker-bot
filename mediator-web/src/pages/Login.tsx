@@ -12,7 +12,7 @@ export function Login() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  if (isAuthenticated) return <Navigate to={redirect ?? '/dashboard'} replace />
+  if (isAuthenticated) return <Navigate to={redirect ?? '/'} replace />
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

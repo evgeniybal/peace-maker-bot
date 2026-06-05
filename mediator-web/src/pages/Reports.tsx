@@ -24,15 +24,15 @@ export default function Reports({ token }: { token: string }) {
       const result = await api.enterJointSession(token)
       setIAmReady(true)
       if (result.bothReady) {
-        window.location.href = `/session/${token}/joint`
+        window.location.href = `/round/${token}/joint`
         return
       }
       pollRef.current = setInterval(async () => {
         try {
-          const s = await api.getSession(token)
-          if (s.sessionStatus === 'JointSession' || s.sessionStatus === 'Agreed') {
+          const s = await api.getRound(token)
+          if (s.roundStatus === 'JointSession' || s.roundStatus === 'Agreed') {
             clearInterval(pollRef.current!)
-            window.location.href = `/session/${token}/joint`
+            window.location.href = `/round/${token}/joint`
           }
         } catch {}
       }, 5000)

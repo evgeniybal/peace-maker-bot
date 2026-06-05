@@ -115,10 +115,10 @@ export default function JointChat({ token }: { token: string }) {
         </div>
         <div className="border-t border-slate-100 pt-4 space-y-3">
           <Link
-            to="/dashboard"
+            to="/"
             className="block w-full text-center bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl font-medium text-sm transition-all"
           >
-            Вернуться в личный кабинет
+            Вернуться к контактам
           </Link>
           <p className="text-slate-400 text-xs text-center">
             Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.

@@ -5,7 +5,7 @@ type Msg = { role: 'user' | 'assistant'; content: string }
 
 function PartnerLinkPanel({ partnerToken }: { partnerToken: string }) {
   const [copied, setCopied] = useState(false)
-  const url = `${window.location.origin}/session/${partnerToken}`
+  const url = `${window.location.origin}/round/${partnerToken}`
 
   const copy = () => {
     navigator.clipboard.writeText(url)
@@ -46,12 +46,12 @@ export default function CoachingChat({ token }: { token: string }) {
   // coaching so a reload / lost connection resumes where it left off.
   useEffect(() => {
     api.getCoachingDialog(token).then(s => {
-      if (s.sessionStatus === 'ReportsReady' || s.sessionStatus === 'JointSession' || s.sessionStatus === 'Agreed') {
-        window.location.href = `/session/${token}/reports`
+      if (s.roundStatus === 'ReportsReady' || s.roundStatus === 'JointSession' || s.roundStatus === 'Agreed') {
+        window.location.href = `/round/${token}/reports`
         return
       }
       if (s.isReady) {
-        window.location.href = `/session/${token}/waiting`
+        window.location.href = `/round/${token}/waiting`
         return
       }
       if (s.dialog && s.dialog.length > 0) {
@@ -130,7 +130,7 @@ export default function CoachingChat({ token }: { token: string }) {
     setReadyLoading(true)
     try {
       await api.markReady(token, msgs)
-      window.location.href = `/session/${token}/waiting`
+      window.location.href = `/round/${token}/waiting`
     } catch {
       setError('Не удалось отправить. Попробуйте ещё раз.')
       setReadyLoading(false)

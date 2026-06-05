@@ -21,12 +21,12 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    api.getSession(token).then(s => {
-      if (s.sessionStatus === 'ReportsReady' || s.sessionStatus === 'JointSession' || s.sessionStatus === 'Agreed') {
-        window.location.href = `/session/${token}/reports`
-      } else if (s.sessionStatus === 'Synthesizing') {
+    api.getRound(token).then(s => {
+      if (s.roundStatus === 'ReportsReady' || s.roundStatus === 'JointSession' || s.roundStatus === 'Agreed') {
+        window.location.href = `/round/${token}/reports`
+      } else if (s.roundStatus === 'Synthesizing') {
         setStatus('synthesizing')
-      } else if (s.sessionStatus === 'Failed') {
+      } else if (s.roundStatus === 'Failed') {
         setStatus('failed')
       }
     }).catch(() => {})
@@ -67,7 +67,7 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
     if (event === 'SynthesisStarted') setStatus('synthesizing')
     if (event === 'ReportsReady') {
       setStatus('ready')
-      timerRef.current = setTimeout(() => { window.location.href = `/session/${token}/reports` }, 1500)
+      timerRef.current = setTimeout(() => { window.location.href = `/round/${token}/reports` }, 1500)
     }
     if (event === 'SynthesisFailed' || event === 'ConnectionFailed') setStatus('failed')
   })

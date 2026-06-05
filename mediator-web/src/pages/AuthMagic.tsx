@@ -17,7 +17,7 @@ export function AuthMagic() {
       .then(({ accessToken }) => {
         const payload = JSON.parse(atob(accessToken.split('.')[1]))
         login(accessToken, payload.sub)
-        const redirect = searchParams.get('redirect') ?? '/dashboard'
+        const redirect = searchParams.get('redirect') ?? '/'
         navigate(redirect, { replace: true })
       })
       .catch(() => setError('Link is invalid or expired.'))

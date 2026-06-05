@@ -7,13 +7,14 @@ import Reports from './pages/Reports'
 import JointChat from './pages/JointChat'
 import { Login } from './pages/Login'
 import { AuthMagic } from './pages/AuthMagic'
-import { Dashboard } from './pages/Dashboard'
 import { InvitePage } from './pages/InvitePage'
-import { ProjectPage } from './pages/ProjectPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { ContactsPage } from './pages/ContactsPage'
+import { ContactPage } from './pages/ContactPage'
+import { RoundResults } from './pages/RoundResults'
+import CreateSession from './pages/CreateSession'
 
-
-function SessionPage() {
+function RoundPage() {
   const { token } = useParams<{ token: string }>()
   return <CoachingChat token={token!} />
 }
@@ -33,6 +34,10 @@ function JointPage() {
   return <JointChat token={token!} />
 }
 
+function RoundResultsPage() {
+  return <RoundResults />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -40,21 +45,25 @@ export default function App() {
         <div className="min-h-screen bg-slate-50">
           <Routes>
             {/* Public */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/auth/magic" element={<AuthMagic />} />
+            <Route path="/invite/:token" element={<InvitePage />} />
 
-            {/* Session flow (token-based, no auth required) */}
-            <Route path="/session/:token" element={<SessionPage />} />
-            <Route path="/session/:token/waiting" element={<WaitingPage />} />
-            <Route path="/session/:token/reports" element={<ReportsPage />} />
-            <Route path="/session/:token/joint" element={<JointPage />} />
+            {/* Round flow (token-based, no auth required) */}
+            <Route path="/round/:token" element={<RoundPage />} />
+            <Route path="/round/:token/waiting" element={<WaitingPage />} />
+            <Route path="/round/:token/reports" element={<ReportsPage />} />
+            <Route path="/round/:token/joint" element={<JointPage />} />
+            <Route path="/round/:token/results" element={<RoundResultsPage />} />
 
             {/* Authenticated */}
-            <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
-            <Route path="/invite/:token" element={<InvitePage />} />
-            <Route path="/project" element={<RequireAuth><ProjectPage /></RequireAuth>} />
+            <Route path="/" element={<RequireAuth><ContactsPage /></RequireAuth>} />
+            <Route path="/contacts/:id" element={<RequireAuth><ContactPage /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+            <Route path="/start" element={<CreateSession />} />
+
+            {/* Aliases */}
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </AuthProvider>
