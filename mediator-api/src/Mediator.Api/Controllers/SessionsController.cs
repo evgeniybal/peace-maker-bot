@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Hangfire;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +13,12 @@ public class SessionsController : ControllerBase
 {
     private readonly ISessionService _sessions;
     private readonly IEncryptionService _enc;
-    public SessionsController(ISessionService sessions, IEncryptionService enc)
+    private readonly IBackgroundJobClient _jobs;
+    public SessionsController(ISessionService sessions, IEncryptionService enc, IBackgroundJobClient jobs)
     {
         _sessions = sessions;
         _enc = enc;
+        _jobs = jobs;
     }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -69,6 +72,9 @@ public class SessionsController : ControllerBase
         try
         {
             await _sessions.ResolveAsync(id, UserId);
+            // Best-effort follow-on: the resolve itself already succeeded.
+            try { _jobs.Enqueue<Services.BackgroundJobs>(j => j.GenerateSessionSummaryAsync(id)); }
+            catch (Exception) { /* summary can be re-enqueued via Hangfire if ever needed */ }
             return NoContent();
         }
         catch (InvalidOperationException ex)

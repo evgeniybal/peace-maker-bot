@@ -24,6 +24,9 @@ public record WikiContextResult(
     [property: JsonPropertyName("wiki_context")] string WikiContext,
     [property: JsonPropertyName("history_context")] string HistoryContext);
 
+public record SessionSummaryResult(
+    [property: JsonPropertyName("summary")] string Summary);
+
 public interface IAiGatewayService
 {
     Task<CoachResponse> GetCoachResponseAsync(string displayName, List<object> dialog,
@@ -45,4 +48,7 @@ public interface IAiGatewayService
         int roundNumber,
         IEnumerable<(Guid UserId, string DisplayName, string PersonalSummary)> participants,
         string sharedReport, string nameA, string nameB);
+    Task<string> GetSessionSummaryAsync(Guid contactId, string sessionSlug, string topic,
+        string nameA, string nameB, string genderA, string genderB,
+        IReadOnlyList<(int RoundNumber, string SharedReport, string? Closing)> rounds);
 }

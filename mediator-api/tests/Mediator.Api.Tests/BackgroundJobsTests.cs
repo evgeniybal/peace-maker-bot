@@ -169,4 +169,92 @@ public class BackgroundJobsTests
             It.Is<IEnumerable<(Guid, string, string)>>(p => p.Count() == 2),
             "plainS", "A", "B"), Times.Once);
     }
+
+    // Seeds a resolved session with two Agreed rounds (shared output + agreement on round 1)
+    // and one Declined round that must be skipped by the summary job.
+    private static Session SeedSessionForSummary(AppDbContext db)
+    {
+        var userA = new User { EmailHash = "sumA", Name = "Аня", Gender = "female" };
+        var userB = new User { EmailHash = "sumB", Name = "Боря", Gender = "male" };
+        db.Users.AddRange(userA, userB);
+        var contact = new Contact
+        {
+            UserAId = userA.Id, UserBId = userB.Id,
+            Status = ContactStatus.Active, InviteExpiresAt = DateTime.UtcNow,
+        };
+        db.Contacts.Add(contact);
+        var session = new Session
+        {
+            ContactId = contact.Id, Topic = "Уборка", TopicSlug = "уборка",
+            CreatedById = userA.Id, Status = SessionStatus.Resolved,
+        };
+        db.Sessions.Add(session);
+
+        // Round 1: Agreed + SharedOutput + Agreement (closing)
+        var round1 = new Round { SessionId = session.Id, Session = session, Status = RoundStatus.Agreed, RoundNumber = 1 };
+        round1.SharedOutput = new SharedOutput { RoundId = round1.Id, SharedReportEncrypted = "encS1" };
+        db.Rounds.Add(round1);
+        db.Agreements.Add(new Agreement { RoundId = round1.Id, Text = "Итог раунда 1", AgreementType = "closing" });
+
+        // Round 2: Agreed + SharedOutput, no Agreement
+        var round2 = new Round { SessionId = session.Id, Session = session, Status = RoundStatus.Agreed, RoundNumber = 2 };
+        round2.SharedOutput = new SharedOutput { RoundId = round2.Id, SharedReportEncrypted = "encS2" };
+        db.Rounds.Add(round2);
+
+        // Round 3: Declined — must be skipped
+        var round3 = new Round { SessionId = session.Id, Session = session, Status = RoundStatus.Declined, RoundNumber = 3 };
+        db.Rounds.Add(round3);
+
+        db.SaveChanges();
+        return session;
+    }
+
+    [Fact]
+    public async Task GenerateSessionSummary_CollectsRoundsInOrder_StoresEncrypted()
+    {
+        using var db = MakeDb();
+        var session = SeedSessionForSummary(db);
+        var (jobs, ai, enc, _, _) = MakeSut(db);
+
+        enc.Setup(e => e.Decrypt("encS1")).Returns("plainS1");
+        enc.Setup(e => e.Decrypt("encS2")).Returns("plainS2");
+        enc.Setup(e => e.Encrypt("ИТОГ")).Returns("encITOG");
+
+        IReadOnlyList<(int RoundNumber, string SharedReport, string? Closing)>? capturedRounds = null;
+        ai.Setup(a => a.GetSessionSummaryAsync(
+            It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<IReadOnlyList<(int, string, string?)>>()))
+            .Callback<Guid, string, string, string, string, string, string, IReadOnlyList<(int, string, string?)>>(
+                (_, _, _, _, _, _, _, rounds) => capturedRounds = rounds)
+            .ReturnsAsync("ИТОГ");
+
+        await jobs.GenerateSessionSummaryAsync(session.Id);
+
+        var saved = await db.Sessions.FindAsync(session.Id);
+        Assert.Equal("encITOG", saved!.ResolutionSummaryEncrypted);
+        enc.Verify(e => e.Decrypt("encITOG"), Times.Never); // no decrypt was needed — that's for reading
+        // Verify AI was called with rounds 1 and 2 in order, round 3 (Declined) excluded
+        Assert.NotNull(capturedRounds);
+        Assert.Equal(new[] { 1, 2 }, capturedRounds!.Select(r => r.RoundNumber));
+        Assert.Equal("Итог раунда 1", capturedRounds![0].Closing);
+        Assert.Null(capturedRounds![1].Closing);  // round 2 had no agreement
+    }
+
+    [Fact]
+    public async Task GenerateSessionSummary_AlreadyHasSummary_Skips()
+    {
+        using var db = MakeDb();
+        var session = SeedSessionForSummary(db);
+        session.ResolutionSummaryEncrypted = "already-there";
+        await db.SaveChangesAsync();
+        var (jobs, ai, _, _, _) = MakeSut(db);
+
+        await jobs.GenerateSessionSummaryAsync(session.Id);
+
+        ai.Verify(a => a.GetSessionSummaryAsync(
+            It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<IReadOnlyList<(int, string, string?)>>()), Times.Never);
+    }
 }
