@@ -93,6 +93,7 @@ public class ContactsController : ControllerBase
             {
                 contactId = c.Id,
                 otherName = other?.Name,
+                otherUserId = other?.Id,
                 status = c.Status.ToString(),
                 inviteToken = c.Status == ContactStatus.Pending ? c.InviteToken : (Guid?)null,
                 awaitsMe,
@@ -162,6 +163,7 @@ public class ContactsController : ControllerBase
         {
             contactId = contact.Id,
             otherName = other?.Name,
+            otherUserId = other?.Id,
             status = contact.Status.ToString(),
             inviteToken = contact.Status == ContactStatus.Pending ? contact.InviteToken : (Guid?)null,
             sessions,
