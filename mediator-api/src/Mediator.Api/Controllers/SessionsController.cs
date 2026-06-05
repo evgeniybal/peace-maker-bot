@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Mediator.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mediator.Api.Controllers;
 
@@ -38,6 +39,13 @@ public class SessionsController : ControllerBase
             var round = await _sessions.CreateNextRoundAsync(id, UserId);
             var myToken = round.Participants.First(p => p.UserId == UserId).Token;
             return Ok(new { roundId = round.Id, roundNumber = round.RoundNumber, myToken });
+        }
+        catch (DbUpdateException)
+        {
+            // Race: parallel requests both passed the in-memory check, but the
+            // unique (SessionId, RoundNumber) DB index rejected the second insert.
+            // Behave as if the loser saw the winner's in-progress round.
+            return Conflict(new { error = "round_in_progress" });
         }
         catch (InvalidOperationException ex)
         {

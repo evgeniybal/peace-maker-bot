@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mediator.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260605100526_ContactsSessionsRounds")]
+    [Migration("20260605101803_ContactsSessionsRounds")]
     partial class ContactsSessionsRounds
     {
         /// <inheritdoc />
@@ -233,7 +233,9 @@ namespace Mediator.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "RoundNumber")
+                        .IsUnique()
+                        .HasFilter("\"SessionId\" IS NOT NULL");
 
                     b.ToTable("Rounds");
                 });

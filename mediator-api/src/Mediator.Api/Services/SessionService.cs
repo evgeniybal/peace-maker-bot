@@ -36,17 +36,47 @@ public class SessionService : ISessionService
         for (var n = 2; taken.Contains(slug); n++)
             slug = $"{baseSlug}-{n}";
 
-        var session = new Session
+        Session BuildSession(string chosenSlug)
         {
-            ContactId = contactId,
-            Topic = topic.Trim(),
-            TopicSlug = slug,
-            CreatedById = userId,
-        };
+            var s = new Session
+            {
+                ContactId = contactId,
+                Topic = topic.Trim(),
+                TopicSlug = chosenSlug,
+                CreatedById = userId,
+            };
+            return s;
+        }
+
+        var session = BuildSession(slug);
         var round = NewRound(session, 1, contact);
         _db.Sessions.Add(session);
         _db.Rounds.Add(round);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Race: a parallel request claimed the same slug between our read and
+            // our save. Clear the failed entities, re-read taken slugs, recompute
+            // the suffix, and retry ONCE. If the second attempt also fails, rethrow.
+            _db.ChangeTracker.Clear();
+
+            var takenNow = await _db.Sessions
+                .Where(s => s.ContactId == contactId)
+                .Select(s => s.TopicSlug)
+                .ToListAsync();
+            var slugNow = baseSlug;
+            for (var n = 2; takenNow.Contains(slugNow); n++)
+                slugNow = $"{baseSlug}-{n}";
+
+            session = BuildSession(slugNow);
+            round = NewRound(session, 1, contact);
+            _db.Sessions.Add(session);
+            _db.Rounds.Add(round);
+            await _db.SaveChangesAsync(); // rethrows if it fails again
+        }
         return (session, round);
     }
 

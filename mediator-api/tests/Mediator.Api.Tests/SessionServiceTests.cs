@@ -60,6 +60,23 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Create_TripleDuplicateTopic_GivesSlugsUborka1_2_3()
+    {
+        using var db = Db();
+        var (a, _, c) = await Pair(db);
+        var svc = new SessionService(db);
+
+        // Three sessions with the same normalised base slug → уборка / уборка-2 / уборка-3.
+        var (first, _)  = await svc.CreateSessionAsync(c.Id, a.Id, "Уборка");
+        var (second, _) = await svc.CreateSessionAsync(c.Id, a.Id, "уборка!");
+        var (third, _)  = await svc.CreateSessionAsync(c.Id, a.Id, "УБОРКА");
+
+        Assert.Equal("уборка",   first.TopicSlug);
+        Assert.Equal("уборка-2", second.TopicSlug);
+        Assert.Equal("уборка-3", third.TopicSlug);
+    }
+
+    [Fact]
     public async Task Create_NotAMember_Throws()
     {
         using var db = Db();

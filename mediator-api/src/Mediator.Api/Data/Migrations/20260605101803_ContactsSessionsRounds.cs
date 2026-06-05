@@ -214,9 +214,11 @@ namespace Mediator.Api.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Rounds_SessionId",
+                name: "IX_Rounds_SessionId_RoundNumber",
                 table: "Rounds",
-                column: "SessionId");
+                columns: new[] { "SessionId", "RoundNumber" },
+                unique: true,
+                filter: "\"SessionId\" IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Participants_RoundId",

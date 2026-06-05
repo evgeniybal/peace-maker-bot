@@ -23,6 +23,15 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Participant>()
             .HasIndex(p => p.Token).IsUnique();
 
+        // Prevents a race where two parallel NextRound calls produce duplicate
+        // RoundNumbers for the same session. Anonymous rounds (SessionId IS NULL)
+        // all have RoundNumber=1 but Postgres treats NULLs as distinct anyway;
+        // the filter makes the intent explicit (EF InMemory ignores HasFilter — fine).
+        modelBuilder.Entity<Round>()
+            .HasIndex(r => new { r.SessionId, r.RoundNumber })
+            .IsUnique()
+            .HasFilter("\"SessionId\" IS NOT NULL");
+
         modelBuilder.Entity<Round>()
             .HasOne(r => r.SharedOutput)
             .WithOne(so => so.Round)

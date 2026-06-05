@@ -109,18 +109,18 @@ One EF migration: drop `Relationships`, `Sessions`, `Participants`, `SharedOutpu
 | `GET /api/contacts/invite/{token}` | **Anonymous-readable** (no auth): `{inviterName}` for the confirmation screen. 404 `invite_not_found`, 400 `invite_expired` (same error vocabulary as accept). |
 | `POST /api/contacts/accept/{token}` | Auth required. Sets UserB, Status=Active. Errors: `invite_not_found`, `invite_expired`, `invite_self`, idempotent if pair already Active. |
 | `GET /api/contacts` | List for current user: `{contactId, otherName, status, awaitsMe, activeSessionCount}` per contact. `awaitsMe` = any round in my sessions where my participant hasn't finished its current stage (see "awaitsMe" below). |
-| `GET /api/contacts/{id}` | Contact detail: other user's name + sessions list `{sessionId, topic, status, roundCount, lastActivityAt, currentRound?}`. `currentRound` = `{roundId, roundNumber, status, myToken}` for the in-progress round if any. |
+| `GET /api/contacts/{id}` | Contact detail: other user's name + sessions list `{sessionId, topic, status, roundCount, lastActivityAt, currentRound?}`. `currentRound` = `{roundId, roundNumber, status, myToken, startedByMe}` for the in-progress round if any (`startedByMe` lets the UI distinguish «Продолжить» from «Присоединиться»). |
 
 **`awaitsMe` definition:** there exists a round in a session of this contact where
 (`Status==Waiting` and my participant `CoachingComplete==false`) or
 (`Status==ReportsReady|JointSession` and my participant `IsInJointSession==false`).
-Computed in SQL per contact; it powers the dashboard badge.
+Computed via per-contact queries (acceptable at hobby scale; batch into one SQL query if contact lists grow); it powers the dashboard badge.
 
 ### SessionsController (new meaning)
 
 | Endpoint | Behavior |
 |---|---|
-| `POST /api/contacts/{id}/sessions` | Body `{topic}`. Creates Session + Round 1 + two Participants (with both UserIds). Returns `{sessionId, roundId, myToken}` — creator goes straight to coaching. 403 if caller is not part of the contact. |
+| `POST /api/contacts/{id}/sessions` | Body `{topic}`. Creates Session + Round 1 + two Participants (with both UserIds). Returns `{sessionId, roundId, myToken}` — creator goes straight to coaching. 404 if caller is not part of the contact (resource hiding — don't reveal foreign contacts exist). |
 | `POST /api/sessions/{id}/rounds` | New round (N+1) in the session. 409 if a round is already in progress or session is Resolved. Returns `{roundId, roundNumber, myToken}`. |
 | `POST /api/sessions/{id}/resolve` | Marks session Resolved. Either participant may call. 409 if a round is in progress. |
 | `GET /api/sessions/{id}` | Session detail: topic, status, rounds list `{roundId, roundNumber, status, createdAt, myToken}`. |

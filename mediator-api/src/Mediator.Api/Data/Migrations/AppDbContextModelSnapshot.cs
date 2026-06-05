@@ -230,7 +230,9 @@ namespace Mediator.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "RoundNumber")
+                        .IsUnique()
+                        .HasFilter("\"SessionId\" IS NOT NULL");
 
                     b.ToTable("Rounds");
                 });
