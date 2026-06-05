@@ -125,7 +125,7 @@ class WikiUpdateRequest(BaseModel):
 async def wiki_update_session(req: WikiUpdateRequest):
     writer = WikiWriter(WIKI_BASE_PATH)
     total_written = 0
-    round_filename = f"round-{req.round_number:02d}"
+    round_filename = f"раунд-{req.round_number:02d}"
 
     # ---- PROJECT: pass 1 — extraction with memory ----
     project_catalog = writer.list_catalog("project", req.relationship_id)
@@ -145,11 +145,11 @@ async def wiki_update_session(req: WikiUpdateRequest):
     round_node = WikiNode(
         owner_type="project",
         owner_id=req.relationship_id,
-        folder="rounds",
+        folder="раунды",
         filename=f"{round_filename}.md",
-        title=f"Round {req.round_number}",
+        title=f"Раунд {req.round_number}",
         node_type="round",
-        tags=["round", f"round-{req.round_number}"],
+        tags=["раунд", f"раунд-{req.round_number}"],
         confidence=1.0,
         body=req.shared_report[:500],
     )
@@ -177,7 +177,7 @@ async def wiki_update_session(req: WikiUpdateRequest):
 
     project_round_stems = sorted(
         e["filename_no_ext"] for e in writer.list_catalog("project", req.relationship_id)
-        if e["folder"] == "rounds"
+        if e["folder"] == "раунды"
     )
 
     # ---- USERS: per participant, pass 1 + pass 2 ----
@@ -197,14 +197,14 @@ async def wiki_update_session(req: WikiUpdateRequest):
 
         user_catalog = writer.list_catalog("user", participant.user_id)
         leaf_stems = [e["filename_no_ext"] for e in user_catalog
-                      if e["filename_no_ext"] != "persona"]
+                      if e["filename_no_ext"] != "персона"]
         user_folders = {e["filename_no_ext"]: e["folder"] for e in user_catalog}
         # Personal nodes may also link to shared round hubs (cross-level, personal side only).
         user_valid = set(leaf_stems) | set(project_round_stems)
         try:
             persona_body, user_links = await link_user_wiki(
                 format_catalog([e for e in user_catalog
-                                if e["filename_no_ext"] != "persona"]),
+                                if e["filename_no_ext"] != "персона"]),
                 project_round_stems,
             )
             user_links = validate_links(user_links, user_valid)
@@ -213,10 +213,10 @@ async def wiki_update_session(req: WikiUpdateRequest):
                     owner_type="user",
                     owner_id=participant.user_id,
                     folder="",
-                    filename="persona.md",
+                    filename="персона.md",
                     title=participant.display_name,
                     node_type="persona",
-                    tags=["persona"],
+                    tags=["персона"],
                     confidence=1.0,
                     body=persona_body,
                     links=leaf_stems,
@@ -245,14 +245,14 @@ async def wiki_context(req: WikiContextRequest):
     writer = WikiWriter(WIKI_BASE_PATH)
 
     profile_nodes = writer.read_all("user", req.user_id)
-    persona_nodes = [n for n in profile_nodes if n["path"].endswith("/persona.md")]
-    other_nodes = [n for n in profile_nodes if not n["path"].endswith("/persona.md")]
+    persona_nodes = [n for n in profile_nodes if n["path"].endswith("/персона.md")]
+    other_nodes = [n for n in profile_nodes if not n["path"].endswith("/персона.md")]
     wiki_context_str = _format_nodes_for_llm(persona_nodes + other_nodes)
 
     history_parts: list[str] = []
     if req.relationship_id:
         all_project_nodes = writer.read_all("project", req.relationship_id)
-        round_nodes = [n for n in all_project_nodes if "/rounds/" in n["path"]]
+        round_nodes = [n for n in all_project_nodes if "/раунды/" in n["path"]]
         history_parts = [_strip_frontmatter(n["content"]) for n in round_nodes]
     history_context_str = "\n\n".join(history_parts)
 

@@ -1,7 +1,22 @@
+import re
 import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+def safe_filename(raw: str) -> str:
+    """Deterministic kebab-case normalization for LLM-proposed filenames.
+
+    Filenames are graph node names in Obsidian and dedup keys in the catalog,
+    so LLM wobble (spaces, case, ё/е, stray punctuation) must collapse to one
+    canonical form. Works for any language; returns "" if nothing usable.
+    """
+    stem = raw.strip().lower().removesuffix(".md").replace("ё", "е")
+    stem = re.sub(r"[\s_]+", "-", stem)
+    stem = re.sub(r"[^\w\-]", "", stem)
+    stem = re.sub(r"-{2,}", "-", stem).strip("-")
+    return f"{stem}.md" if stem else ""
 
 
 def format_catalog(entries: list[dict]) -> str:

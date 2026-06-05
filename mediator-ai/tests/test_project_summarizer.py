@@ -27,9 +27,9 @@ async def test_extract_project_nodes_returns_nodes():
         )
     assert len(nodes) == 2
     assert nodes[0].node_type == "theme"
-    assert nodes[0].folder == "themes"
+    assert nodes[0].folder == "темы"
     assert nodes[1].node_type == "agreement"
-    assert nodes[1].folder == "agreements"
+    assert nodes[1].folder == "соглашения"
     assert nodes[1].confidence == 1.0
 
 
