@@ -129,7 +129,7 @@ Computed in SQL per contact; it powers the dashboard badge.
 
 | Endpoint | Behavior |
 |---|---|
-| `GET /api/rounds/{token}/results` | For a round in `Agreed` (or `ReportsReady+` for partial view): `{roundNumber, topic, personalReport, sharedReport, closing, agreement}` — decrypted server-side for the token's owner, personal report is the **token owner's own** only. 404/409 for wrong state. |
+| `GET /api/reports/{token}/results` | Lives in ReportsController (token-scoped decryption already there). For a round in `Agreed` (or `ReportsReady+` for partial view): `{roundNumber, topic, personalReport, sharedReport, closing, agreement}` — decrypted server-side for the token's owner, personal report is the **token owner's own** only. 404/409 for wrong state. |
 
 The existing token-based controllers (`CoachingController`, `ReportsController`, `JointController`) and `SessionService` internals are renamed Session→Round but behaviorally unchanged. The anonymous `POST /api/sessions` one-off creator becomes `POST /api/rounds/anonymous`.
 
@@ -175,7 +175,8 @@ users/{userId}/         persona wiki — unchanged, one per user across all cont
 
 ### WikiController
 
-- Download/rebuild/status move to contact scope: `GET /api/contacts/{id}/wiki/download`, `POST /api/contacts/{id}/wiki/rebuild`, `GET /api/contacts/{id}/wiki/status`. Wiki UI buttons live on the contact page.
+- **Download and status are contact-scoped**: `GET /api/contacts/{id}/wiki/download` (persona + that contact's sessions), `GET /api/contacts/{id}/wiki/status`. Wiki UI buttons live on the contact page.
+- **Rebuild stays user-scoped** (`POST /api/wiki/rebuild`): the replay rewrites the persona wiki, which accumulates from ALL contacts — a per-contact rebuild that wipes the persona dir would destroy nodes contributed by other contacts. Rebuild replays every completed round the user participated in, across all contacts.
 - The Hangfire status plumbing (PR #27/#28: monitoring API, progress params, 409 during rebuild, alreadyRunning dedupe, confirm dialog) carries over; rebuild lock stays global.
 - `ResolveSessionsDirAsync` workaround dies: the contact is permanent, the dir is always `projects/{contactId}`.
 
