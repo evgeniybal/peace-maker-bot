@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, getAccessToken } from '../api/client'
+
+type WikiStatus = Awaited<ReturnType<typeof api.wikiStatus>>
+
+function rebuildMsg(s: WikiStatus): string {
+  if (s.progressTotal != null) {
+    const current = Math.min((s.progressDone ?? 0) + 1, s.progressTotal)
+    return `Вики пересоздаётся — сессия ${current} из ${s.progressTotal}…`
+  }
+  return 'Вики пересоздаётся — это займёт несколько минут…'
+}
+
+// Shared wiki download/rebuild logic for ProfilePage and ProjectPage.
+// The rebuild runs as a server-side Hangfire job: it keeps going when the tab
+// is closed, so its status must come from the server (/api/wiki/status), not
+// from component state. We poll while a rebuild is in flight.
+export function useWiki() {
+  const [wikiMsg, setWikiMsg] = useState('')
+  const [rebuilding, setRebuilding] = useState(false)
+  const wasRebuilding = useRef(false)
+
+  useEffect(() => {
+    api.wikiStatus()
+      .then(s => {
+        setRebuilding(s.rebuilding)
+        if (s.rebuilding) setWikiMsg(rebuildMsg(s))
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!rebuilding) return
+    wasRebuilding.current = true
+    const t = window.setInterval(async () => {
+      try {
+        const s = await api.wikiStatus()
+        if (s.rebuilding) {
+          setWikiMsg(rebuildMsg(s))
+        } else {
+          setRebuilding(false)
+          setWikiMsg('Вики готова — можно скачивать')
+        }
+      } catch {
+        /* transient network error — keep polling */
+      }
+    }, 5000)
+    return () => clearInterval(t)
+  }, [rebuilding])
+
+  async function handleRebuild() {
+    setWikiMsg('')
+    try {
+      const data = await api.rebuildWiki()
+      if (!data.started) {
+        setWikiMsg('Нет завершённых сессий для восстановления')
+      } else {
+        setWikiMsg('Вики пересоздаётся — это займёт несколько минут…')
+        setRebuilding(true) // polling effect takes over from here
+      }
+    } catch {
+      setWikiMsg('Ошибка при восстановлении')
+    }
+  }
+
+  async function handleDownload() {
+    const token = getAccessToken()
+    const res = await fetch(api.downloadWiki(), {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (res.status === 409) { setWikiMsg('Вики ещё пересоздаётся — подождите завершения'); setRebuilding(true); return }
+    if (res.status === 404) { setWikiMsg('Вики появится после первого синтеза'); return }
+    if (!res.ok) { setWikiMsg('Ошибка при скачивании'); return }
+    const blob = await res.blob()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'my-wiki.zip'
+    a.click()
+  }
+
+  return { wikiMsg, rebuilding, handleRebuild, handleDownload }
+}
