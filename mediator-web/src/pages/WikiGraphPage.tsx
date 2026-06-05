@@ -155,7 +155,9 @@ export function WikiGraphPage() {
             nodeCanvasObject={(node, ctx, scale) => {
               const n = node as GraphNode
               const dimmed = hoverId && n.id !== hoverId && !neighbors.get(hoverId)?.has(n.id)
-              const r = 2 + Math.sqrt(n.val) * 2
+              // Obsidian-style small dots: mostly constant radius, degree adds
+              // only a subtle bump (val = 1 + degree).
+              const r = 1.5 + Math.sqrt(n.val)
               ctx.globalAlpha = dimmed ? 0.25 : 1
               ctx.beginPath()
               ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI)
