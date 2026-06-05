@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, ContactDetail, SessionSummary } from '../api/client'
+import { api } from '../api/client'
+import type { ContactDetail, SessionSummary } from '../api/client'
 import { AppLayout } from '../components/AppLayout'
 import { useWiki } from '../hooks/useWiki'
 

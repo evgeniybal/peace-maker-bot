@@ -6,8 +6,8 @@ import { AuthProvider } from '../src/context/AuthContext'
 
 vi.mock('../src/api/client', () => ({
   api: {
-    createAnonymousSession: vi.fn().mockResolvedValue({
-      sessionId: 'sess-1', tokenA: 'aaaa-bbbb', tokenB: 'cccc-dddd'
+    createAnonymousRound: vi.fn().mockResolvedValue({
+      roundId: 'round-1', tokenA: 'aaaa-bbbb', tokenB: 'cccc-dddd'
     }),
   },
   setAccessToken: vi.fn(),
