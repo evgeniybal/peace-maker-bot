@@ -28,8 +28,8 @@ async def test_extract_profile_nodes_returns_list():
     assert nodes[0].node_type == "pattern"
     assert nodes[1].node_type == "need"
     assert nodes[0].confidence == 0.8
-    assert nodes[0].folder == "patterns"
-    assert nodes[1].folder == "needs"
+    assert nodes[0].folder == "паттерны"
+    assert nodes[1].folder == "потребности"
 
 
 def test_parse_nodes_handles_empty_response():

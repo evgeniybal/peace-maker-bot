@@ -76,10 +76,10 @@ def test_wiki_update_two_pass_writes_hubs_and_links(tmp_path):
                       new=AsyncMock(return_value=project_nodes)), \
          patch.object(api_module, "link_user_wiki",
                       new=AsyncMock(return_value=(
-                          "Портрет Алекса.", {"pattern-avoidance": ["round-01"]}))), \
+                          "Портрет Алекса.", {"pattern-avoidance": ["раунд-01"]}))), \
          patch.object(api_module, "link_project_wiki",
                       new=AsyncMock(return_value=(
-                          "Итог раунда.", {"round-01": ["theme-boundaries"]}))):
+                          "Итог раунда.", {"раунд-01": ["theme-boundaries"]}))):
         response = client.post("/wiki/update-session", json={
             "relationship_id": "rel-1",
             "round_number": 1,
@@ -91,14 +91,14 @@ def test_wiki_update_two_pass_writes_hubs_and_links(tmp_path):
         })
     assert response.status_code == 200
 
-    persona = (tmp_path / "users" / "user-a" / "persona.md").read_text()
+    persona = (tmp_path / "users" / "user-a" / "персона.md").read_text()
     assert "Портрет Алекса." in persona
     assert "[[pattern-avoidance]]" in persona
 
     pattern = (tmp_path / "users" / "user-a" / "patterns" / "pattern-avoidance.md").read_text()
-    assert "[[round-01]]" in pattern
+    assert "[[раунд-01]]" in pattern
 
-    round_hub = (tmp_path / "projects" / "rel-1" / "rounds" / "round-01.md").read_text()
+    round_hub = (tmp_path / "projects" / "rel-1" / "раунды" / "раунд-01.md").read_text()
     assert "Итог раунда." in round_hub
     assert "[[theme-boundaries]]" in round_hub
 
@@ -147,7 +147,7 @@ def test_wiki_context_persona_first(tmp_path):
                           filename="aaa-pattern.md", title="AAA", node_type="pattern",
                           tags=[], confidence=0.8, body="Pattern body."))
     writer.write(WikiNode(owner_type="user", owner_id="u9", folder="",
-                          filename="persona.md", title="U9", node_type="persona",
+                          filename="персона.md", title="U9", node_type="persona",
                           tags=[], confidence=1.0, body="Persona portrait."))
 
     client = TestClient(api_module.app)

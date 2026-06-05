@@ -1,6 +1,6 @@
 import re
 from llm import get_client, MODEL
-from wiki_writer import WikiNode
+from wiki_writer import WikiNode, safe_filename
 from log import get_logger
 
 log = get_logger("project_summarizer")
@@ -14,7 +14,10 @@ NODES
 END_NODES
 
 node_type: theme | agreement | unresolved | milestone
-filename: lowercase-kebab-case.md
+filename: lowercase-kebab-case.md in the LANGUAGE OF THE REPORT (usually Russian),
+  e.g. договорённость-о-прикосновениях.md — the filename is the node's name in the
+  Obsidian graph, so it must be readable in the partners' language
+title, tags, body: same language as the report
 body: one sentence that an LLM can read in isolation without needing other context
 
 You may be given a catalog of EXISTING nodes (filename | type | title | body).
@@ -72,6 +75,9 @@ def _parse_nodes(text: str) -> list[WikiNode]:
         if len(parts) < 6:
             continue
         node_type, filename, title, tags_str, conf_str, body = parts[:6]
+        filename = safe_filename(filename)
+        if not filename:
+            continue
         try:
             confidence = float(conf_str.strip())
         except ValueError:
@@ -81,7 +87,7 @@ def _parse_nodes(text: str) -> list[WikiNode]:
             owner_type="project",
             owner_id="",
             folder=folder,
-            filename=filename.strip(),
+            filename=filename,
             title=title.strip(),
             node_type=node_type.strip(),
             tags=[t.strip() for t in tags_str.split(",") if t.strip()],
@@ -92,9 +98,11 @@ def _parse_nodes(text: str) -> list[WikiNode]:
 
 
 def _folder_for_type(node_type: str) -> str:
+    # Folders are visible in the Obsidian file tree — Russian, like the content.
+    # node_type stays English: it's a machine field (frontmatter, catalog).
     return {
-        "theme": "themes",
-        "agreement": "agreements",
-        "unresolved": "unresolved",
-        "milestone": "evolution",
-    }.get(node_type, "misc")
+        "theme": "темы",
+        "agreement": "соглашения",
+        "unresolved": "нерешённое",
+        "milestone": "эволюция",
+    }.get(node_type, "разное")

@@ -1,6 +1,6 @@
 import re
 from llm import get_client, MODEL
-from wiki_writer import WikiNode
+from wiki_writer import WikiNode, safe_filename
 from log import get_logger
 
 log = get_logger("profile_summarizer")
@@ -14,7 +14,10 @@ NODES
 END_NODES
 
 node_type: pattern | need | value | event
-filename: lowercase-kebab-case.md
+filename: lowercase-kebab-case.md in the LANGUAGE OF THE SUMMARY (usually Russian),
+  e.g. гипербдительность-после-травмы.md — the filename is the node's name in the
+  Obsidian graph, so it must be readable in the person's language
+title, tags, body: same language as the summary
 confidence: 0.0–1.0 (how strongly evidenced overall)
 body: one sentence, self-contained — readable by an LLM without context
 
@@ -70,6 +73,9 @@ def _parse_nodes(text: str) -> list[WikiNode]:
         if len(parts) < 6:
             continue
         node_type, filename, title, tags_str, conf_str, body = parts[:6]
+        filename = safe_filename(filename)
+        if not filename:
+            continue
         try:
             confidence = float(conf_str.strip())
         except ValueError:
@@ -79,7 +85,7 @@ def _parse_nodes(text: str) -> list[WikiNode]:
             owner_type="user",
             owner_id="",
             folder=folder,
-            filename=filename.strip(),
+            filename=filename,
             title=title.strip(),
             node_type=node_type.strip(),
             tags=[t.strip() for t in tags_str.split(",") if t.strip()],
@@ -90,9 +96,11 @@ def _parse_nodes(text: str) -> list[WikiNode]:
 
 
 def _folder_for_type(node_type: str) -> str:
+    # Folders are visible in the Obsidian file tree — Russian, like the content.
+    # node_type stays English: it's a machine field (frontmatter, catalog).
     return {
-        "pattern": "patterns",
-        "need": "needs",
-        "value": "values",
-        "event": "events",
-    }.get(node_type, "misc")
+        "pattern": "паттерны",
+        "need": "потребности",
+        "value": "ценности",
+        "event": "события",
+    }.get(node_type, "разное")

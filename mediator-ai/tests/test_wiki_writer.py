@@ -147,3 +147,27 @@ def test_update_links_empty_clears_links(wiki, tmp_path):
 
 def test_update_links_missing_file_returns_false(wiki):
     assert wiki.update_links("user", "u1", "patterns", "ghost.md", ["a"]) is False
+
+
+# ---- safe_filename: deterministic normalization of LLM-proposed names ----
+
+from wiki_writer import safe_filename
+
+
+def test_safe_filename_russian_kebab_passthrough():
+    assert safe_filename("гипербдительность-после-травмы.md") == "гипербдительность-после-травмы.md"
+
+
+def test_safe_filename_normalizes_spaces_case_and_yo():
+    assert safe_filename("Гипербдительность После Травмы") == "гипербдительность-после-травмы.md"
+    assert safe_filename("учёт границ.md") == "учет-границ.md"
+
+
+def test_safe_filename_strips_punctuation_and_collapses_dashes():
+    assert safe_filename("тема: близость / границы!.md") == "тема-близость-границы.md"
+    assert safe_filename("--края--.md") == "края.md"
+
+
+def test_safe_filename_empty_for_garbage():
+    assert safe_filename("???") == ""
+    assert safe_filename("  ") == ""
