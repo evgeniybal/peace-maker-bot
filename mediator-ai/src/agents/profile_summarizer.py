@@ -26,6 +26,12 @@ If a new observation matches an existing node, REUSE its exact filename — this
 the node: write a merged body covering old and new evidence, and raise confidence if
 re-confirmed. Only invent a new filename for a genuinely new pattern.
 
+SUBJECT IDENTITY (critical): extract ONLY facts about the Participant named in the
+prompt — the owner of this summary. The summary may mention their partner or other
+people; observations about ANYONE other than the Participant must be SKIPPED, never
+turned into a node. A node about the partner in this person's profile is a data
+corruption bug.
+
 Extract 2–5 nodes. If nothing clear emerges, output NODES\\nEND_NODES.
 """
 
