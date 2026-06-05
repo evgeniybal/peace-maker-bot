@@ -272,7 +272,7 @@ git commit -m "feat(ai): eval metrics for wiki_linker — deterministic scoring 
 - Create: `mediator-ai/evals/cases.py`
 - Test: `mediator-ai/tests/test_eval_cases.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/test_eval_cases.py`:
 
@@ -350,12 +350,12 @@ def test_user_case_rejects_persona_node(tmp_path):
         load_case(p)
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `python -m pytest tests/test_eval_cases.py -q`
 Expected: ImportError.
 
-- [ ] **Step 3: Implement `evals/cases.py`**
+- [x] **Step 3: Implement `evals/cases.py`**
 
 ```python
 """Eval case loading. Mirrors api.py's update-session valid-target logic:
@@ -429,12 +429,12 @@ def load_all(cases_dir: Path) -> list[Case]:
     return [load_case(p) for p in sorted(cases_dir.glob("*.yaml"))]
 ```
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `python -m pytest tests/test_eval_cases.py -q`
 Expected: 4 passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals
