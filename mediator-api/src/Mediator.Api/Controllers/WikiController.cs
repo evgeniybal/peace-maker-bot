@@ -48,6 +48,11 @@ public class WikiController : ControllerBase
     [HttpPost("rebuild")]
     public async Task<IActionResult> Rebuild()
     {
+        // Don't pile up duplicate jobs: clicks from two browsers (or partners)
+        // would queue behind the global lock and replay the same data again.
+        if (GetRebuildState().Active)
+            return Accepted(new { started = true, alreadyRunning = true, total = 0 });
+
         var total = await _db.Sessions.CountAsync(s =>
             s.RelationshipId != null &&
             s.Participants.Any(p => p.UserId == UserId) &&

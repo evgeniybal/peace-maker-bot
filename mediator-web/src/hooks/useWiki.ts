@@ -55,7 +55,9 @@ export function useWiki() {
       if (!data.started) {
         setWikiMsg('Нет завершённых сессий для восстановления')
       } else {
-        setWikiMsg('Вики пересоздаётся — это займёт несколько минут…')
+        setWikiMsg(data.alreadyRunning
+          ? 'Вики уже пересоздаётся — повторный запуск не нужен'
+          : 'Вики пересоздаётся — это займёт несколько минут…')
         setRebuilding(true) // polling effect takes over from here
       }
     } catch {
