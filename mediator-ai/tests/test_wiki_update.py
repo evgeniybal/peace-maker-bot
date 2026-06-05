@@ -107,6 +107,81 @@ def test_wiki_update_two_pass_writes_hubs_and_links(tmp_path):
     assert "[[theme-boundaries]]" in round_hub
 
 
+def test_wiki_update_extracted_nodes_link_to_round_deterministically(tmp_path):
+    """Nodes extracted this round must link to the round hub even when the
+    LLM linker returns nothing — provenance is pipeline knowledge, not LLM's."""
+    os.environ["WIKI_BASE_PATH"] = str(tmp_path)
+    import api as api_module
+    api_module.WIKI_BASE_PATH = str(tmp_path)
+    from fastapi.testclient import TestClient
+    from wiki_writer import WikiNode
+
+    client = TestClient(api_module.app)
+    node = WikiNode(owner_type="user", owner_id="", folder="паттерны",
+                    filename="замыкание-в-обиде.md", title="Замыкание", node_type="pattern",
+                    tags=[], confidence=0.8, body="Body.")
+
+    with patch.object(api_module, "extract_profile_nodes",
+                      new=AsyncMock(return_value=[node])), \
+         patch.object(api_module, "extract_project_nodes",
+                      new=AsyncMock(return_value=[])), \
+         patch.object(api_module, "link_user_wiki",
+                      new=AsyncMock(return_value=("", {}))), \
+         patch.object(api_module, "link_project_wiki",
+                      new=AsyncMock(return_value=("", {}))):
+        response = client.post("/wiki/update-session", json={
+            "contact_id": "rel-3", "session_slug": "поездка", "session_topic": "Поездка",
+            "round_number": 1,
+            "participants": [
+                {"user_id": "user-d", "display_name": "D", "personal_summary": "S."}],
+            "shared_report": "R.", "name_a": "D", "name_b": "E",
+        })
+    assert response.status_code == 200
+    pattern = (tmp_path / "users" / "user-d" / "паттерны" / "замыкание-в-обиде.md").read_text()
+    assert "[[поездка-раунд-01]]" in pattern
+
+
+def test_wiki_update_round_link_merges_with_llm_links(tmp_path):
+    """The deterministic round link is appended to LLM links, not replacing them."""
+    os.environ["WIKI_BASE_PATH"] = str(tmp_path)
+    import api as api_module
+    api_module.WIKI_BASE_PATH = str(tmp_path)
+    from fastapi.testclient import TestClient
+    from wiki_writer import WikiNode
+
+    client = TestClient(api_module.app)
+
+    def make_user_node(filename):
+        return WikiNode(owner_type="user", owner_id="", folder="паттерны",
+                        filename=filename, title=filename, node_type="pattern",
+                        tags=[], confidence=0.8, body="Body.")
+
+    nodes = [make_user_node("pattern-a.md"), make_user_node("pattern-b.md")]
+
+    with patch.object(api_module, "extract_profile_nodes",
+                      new=AsyncMock(return_value=nodes)), \
+         patch.object(api_module, "extract_project_nodes",
+                      new=AsyncMock(return_value=[])), \
+         patch.object(api_module, "link_user_wiki",
+                      new=AsyncMock(return_value=(
+                          "Портрет.", {"pattern-a": ["pattern-b"]}))), \
+         patch.object(api_module, "link_project_wiki",
+                      new=AsyncMock(return_value=("", {}))):
+        response = client.post("/wiki/update-session", json={
+            "contact_id": "rel-4", "session_slug": "поездка", "session_topic": "Поездка",
+            "round_number": 2,
+            "participants": [
+                {"user_id": "user-e", "display_name": "E", "personal_summary": "S."}],
+            "shared_report": "R.", "name_a": "E", "name_b": "F",
+        })
+    assert response.status_code == 200
+    pattern_a = (tmp_path / "users" / "user-e" / "паттерны" / "pattern-a.md").read_text()
+    assert "[[pattern-b]]" in pattern_a
+    assert "[[поездка-раунд-02]]" in pattern_a
+    pattern_b = (tmp_path / "users" / "user-e" / "паттерны" / "pattern-b.md").read_text()
+    assert "[[поездка-раунд-02]]" in pattern_b
+
+
 def test_wiki_update_invalid_links_dropped(tmp_path):
     os.environ["WIKI_BASE_PATH"] = str(tmp_path)
     import api as api_module
