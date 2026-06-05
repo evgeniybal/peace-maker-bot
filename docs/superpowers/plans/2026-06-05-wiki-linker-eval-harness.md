@@ -929,7 +929,7 @@ git commit -m "feat(ai): 10 synthetic eval cases for wiki_linker"
 
 ### Task 5: Verification + first real run + PR
 
-- [ ] **Step 1: Full suite**
+- [x] **Step 1: Full suite**
 
 Run: `cd /home/yevhenbal/github/mediator-linker-evals/mediator-ai && python -m pytest -q`
 Expected: 120 passed.
@@ -951,7 +951,7 @@ git commit -m "chore(ai): initial wiki_linker eval baseline"
 
 If no key is available, skip — PR goes without baseline, noted in description.
 
-- [ ] **Step 3: Push + PR**
+- [x] **Step 3: Push + PR**
 
 ```bash
 cd /home/yevhenbal/github/mediator-linker-evals
