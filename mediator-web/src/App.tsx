@@ -15,6 +15,8 @@ import { ContactPage } from './pages/ContactPage'
 import { RoundResults } from './pages/RoundResults'
 import { WikiGraphPage } from './pages/WikiGraphPage'
 import { AboutPage } from './pages/AboutPage'
+import { AdminPage } from './pages/AdminPage'
+import { RequireAdmin } from './components/RequireAdmin'
 import CreateSession from './pages/CreateSession'
 
 function RoundPage() {
@@ -68,6 +70,9 @@ export default function App() {
               <Route path="/profile/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
               <Route path="/contacts/:id/wiki" element={<RequireAuth><WikiGraphPage /></RequireAuth>} />
               <Route path="/start" element={<CreateSession />} />
+
+              {/* Admin */}
+              <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
 
               {/* Aliases */}
               <Route path="/dashboard" element={<Navigate to="/" replace />} />

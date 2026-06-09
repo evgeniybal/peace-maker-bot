@@ -25,7 +25,7 @@ public class UserService : IUserService
     public Task<User?> FindByIdAsync(Guid id) =>
         _db.Users.FirstOrDefaultAsync(u => u.Id == id);
 
-    internal static string HashEmail(string email) =>
+    public static string HashEmail(string email) =>
         Convert.ToHexString(SHA256.HashData(
             Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())));
 }

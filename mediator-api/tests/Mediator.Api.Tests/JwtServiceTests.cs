@@ -30,4 +30,24 @@ public class JwtServiceTests
         var sut = MakeSut();
         Assert.Null(sut.ValidateAccessToken("not-a-token"));
     }
+
+    [Fact]
+    public void Issue_WithIsAdmin_ContainsAdminRoleClaim()
+    {
+        var sut = MakeSut();
+        var token = sut.IssueAccessToken(Guid.NewGuid(), isAdmin: true);
+        var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+        var parsed = handler.ReadJwtToken(token);
+        Assert.Contains(parsed.Claims, c => c.Type == "role" && c.Value == "admin");
+    }
+
+    [Fact]
+    public void Issue_WithoutIsAdmin_DoesNotContainRoleClaim()
+    {
+        var sut = MakeSut();
+        var token = sut.IssueAccessToken(Guid.NewGuid(), isAdmin: false);
+        var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+        var parsed = handler.ReadJwtToken(token);
+        Assert.DoesNotContain(parsed.Claims, c => c.Type == "role");
+    }
 }

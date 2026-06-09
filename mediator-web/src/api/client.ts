@@ -134,6 +134,29 @@ export interface WikiGraph {
   links: WikiGraphLink[]
 }
 
+export interface DayCount {
+  date: string
+  count: number
+}
+
+export interface AdminStats {
+  totalUsers: number
+  totalSessions: number
+  activeSessions: number
+  resolvedSessions: number
+  totalRounds: number
+  registrationsByDay: DayCount[]
+  sessionsByDay: DayCount[]
+}
+
+export interface AdminUser {
+  id: string
+  name: string | null
+  createdAt: string
+  sessionCount: number
+  lastActivityAt: string | null
+}
+
 export const api = {
   // Auth
   requestMagicLink: (email: string, redirect?: string) =>
@@ -259,4 +282,8 @@ export const api = {
   // Profile wiki (persona-only download)
   downloadProfileWiki: () => `${BASE}/api/wiki/profile/download`,
   getProfileWikiGraph: () => req<WikiGraph>('/api/wiki/profile/graph'),
+
+  // Admin
+  getAdminStats: () => req<AdminStats>('/api/admin/stats'),
+  getAdminUsers: () => req<AdminUser[]>('/api/admin/users'),
 }

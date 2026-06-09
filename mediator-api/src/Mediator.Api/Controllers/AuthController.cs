@@ -10,11 +10,16 @@ public class AuthController : ControllerBase
     private readonly IMagicLinkService _magicLinks;
     private readonly IJwtService _jwt;
     private readonly IRefreshTokenService _refreshTokens;
+    private readonly string _adminEmailHash;
 
     public AuthController(IMagicLinkService magicLinks, IJwtService jwt,
-        IRefreshTokenService refreshTokens)
+        IRefreshTokenService refreshTokens, IConfiguration config)
     {
         _magicLinks = magicLinks; _jwt = jwt; _refreshTokens = refreshTokens;
+        var adminEmail = config["Admin:Email"] ?? "";
+        _adminEmailHash = string.IsNullOrWhiteSpace(adminEmail)
+            ? ""
+            : UserService.HashEmail(adminEmail);
     }
 
     [HttpPost("magic-link")]
@@ -34,9 +39,12 @@ public class AuthController : ControllerBase
     [HttpGet("magic")]
     public async Task<IActionResult> VerifyMagicLink([FromQuery] Guid token)
     {
-        var user = await _magicLinks.VerifyAsync(token);
+        var (user, email) = await _magicLinks.VerifyAsync(token);
         if (user is null) return BadRequest(new { error = "Invalid or expired link." });
-        var accessToken = _jwt.IssueAccessToken(user.Id);
+        var isAdmin = !string.IsNullOrEmpty(_adminEmailHash) &&
+            !string.IsNullOrEmpty(email) &&
+            UserService.HashEmail(email) == _adminEmailHash;
+        var accessToken = _jwt.IssueAccessToken(user.Id, isAdmin);
         var refreshRaw = await _refreshTokens.CreateAsync(user.Id);
         SetRefreshCookie(refreshRaw);
         return Ok(new { accessToken });
@@ -50,7 +58,9 @@ public class AuthController : ControllerBase
         var (user, newRaw) = await _refreshTokens.ValidateAndRotateAsync(cookie);
         if (user is null) return Unauthorized();
         SetRefreshCookie(newRaw);
-        return Ok(new { accessToken = _jwt.IssueAccessToken(user.Id) });
+        var isAdmin = !string.IsNullOrEmpty(_adminEmailHash) &&
+            user.EmailHash == _adminEmailHash;
+        return Ok(new { accessToken = _jwt.IssueAccessToken(user.Id, isAdmin) });
     }
 
     [HttpPost("logout")]

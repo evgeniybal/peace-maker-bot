@@ -21,13 +21,16 @@ public class JwtService : IJwtService
         _expiryMinutes = expiryMinutes;
     }
 
-    public string IssueAccessToken(Guid userId)
+    public string IssueAccessToken(Guid userId, bool isAdmin = false)
     {
         var creds = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256);
+        var claims = new List<Claim> { new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()) };
+        if (isAdmin)
+            claims.Add(new Claim("role", "admin"));
         var token = new JwtSecurityToken(
             issuer: _issuer,
             audience: _audience,
-            claims: [new Claim(JwtRegisteredClaimNames.Sub, userId.ToString())],
+            claims: claims,
             expires: DateTime.UtcNow.AddMinutes(_expiryMinutes),
             signingCredentials: creds);
         return new JwtSecurityTokenHandler().WriteToken(token);

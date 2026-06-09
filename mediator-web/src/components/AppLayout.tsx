@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { logout } = useAuth()
+  const { logout, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -34,6 +34,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Link to="/about" className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors">
             О сервисе
           </Link>
+          {isAdmin && (
+            <Link to="/admin" className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors">
+              Админ
+            </Link>
+          )}
           <ThemeToggle />
           <button
             onClick={handleLogout}
