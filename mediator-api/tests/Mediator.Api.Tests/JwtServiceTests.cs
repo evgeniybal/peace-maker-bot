@@ -48,6 +48,6 @@ public class JwtServiceTests
         var token = sut.IssueAccessToken(Guid.NewGuid(), isAdmin: false);
         var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
         var parsed = handler.ReadJwtToken(token);
-        Assert.DoesNotContain(parsed.Claims, c => c.Type == "role" && c.Value == "admin");
+        Assert.DoesNotContain(parsed.Claims, c => c.Type == "role");
     }
 }
