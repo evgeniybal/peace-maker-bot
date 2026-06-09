@@ -39,7 +39,7 @@ public class AdminController : ControllerBase
             .Select(g => new { Date = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var days = Enumerable.Range(0, 30)
+        var days = Enumerable.Range(0, 31)
             .Select(i => cutoff30.AddDays(i))
             .ToList();
 
@@ -71,6 +71,7 @@ public class AdminController : ControllerBase
     {
         var users = await _db.Users
             .OrderByDescending(u => u.CreatedAt)
+            .Select(u => new { u.Id, u.Name, u.CreatedAt })
             .ToListAsync();
 
         var sessionCounts = await _db.Sessions
@@ -79,7 +80,6 @@ public class AdminController : ControllerBase
             .ToListAsync();
 
         var lastActivities = await _db.Rounds
-            .Where(r => r.SessionId != null)
             .Join(_db.Sessions,
                 r => r.SessionId,
                 s => s.Id,
