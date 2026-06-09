@@ -30,8 +30,16 @@ export function AdminPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [error, setError] = useState(false)
   const { theme } = useTheme()
-  // Read dark state from the DOM class (handles 'system' theme too)
-  const isDark = document.documentElement.classList.contains('dark')
+  const [osIsDark, setOsIsDark] = useState(() =>
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const update = (e: MediaQueryListEvent) => setOsIsDark(e.matches)
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  const isDark = theme === 'dark' || (theme === 'system' && osIsDark)
 
   useEffect(() => {
     Promise.all([api.getAdminStats(), api.getAdminUsers()])
@@ -39,7 +47,6 @@ export function AdminPage() {
       .catch(() => setError(true))
   }, [])
 
-  // Re-derive isDark when theme changes so chart colours update
   const chartColor = isDark ? '#60a5fa' : '#2563eb'
   const gridColor = isDark ? '#334155' : '#e2e8f0'
   const tickColor = isDark ? '#94a3b8' : '#64748b'
