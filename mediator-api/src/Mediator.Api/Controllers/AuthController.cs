@@ -34,7 +34,7 @@ public class AuthController : ControllerBase
     [HttpGet("magic")]
     public async Task<IActionResult> VerifyMagicLink([FromQuery] Guid token)
     {
-        var user = await _magicLinks.VerifyAsync(token);
+        var (user, _) = await _magicLinks.VerifyAsync(token);
         if (user is null) return BadRequest(new { error = "Invalid or expired link." });
         var accessToken = _jwt.IssueAccessToken(user.Id);
         var refreshRaw = await _refreshTokens.CreateAsync(user.Id);

@@ -33,15 +33,16 @@ public class MagicLinkService : IMagicLinkService
         await _email.SendMagicLinkAsync(email.Trim(), url);
     }
 
-    public async Task<User?> VerifyAsync(Guid token)
+    public async Task<(User? User, string? Email)> VerifyAsync(Guid token)
     {
         var record = await _db.MagicLinkTokens
             .FirstOrDefaultAsync(t => t.Token == token && !t.Used && t.ExpiresAt > DateTime.UtcNow);
-        if (record is null) return null;
-        var user = await _users.FindOrCreateAsync(record.UserEmail);
+        if (record is null) return (null, null);
+        var email = record.UserEmail;
+        var user = await _users.FindOrCreateAsync(email);
         record.Used = true;
         record.UserEmail = string.Empty;
         await _db.SaveChangesAsync();
-        return user;
+        return (user, email);
     }
 }

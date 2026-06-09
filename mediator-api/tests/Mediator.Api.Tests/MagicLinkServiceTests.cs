@@ -42,7 +42,7 @@ public class MagicLinkServiceTests
         var sut = new MagicLinkService(db, users, email, "https://app.test");
         await sut.CreateAndSendAsync("user@test.com");
         var token = await db.MagicLinkTokens.FirstAsync();
-        var user = await sut.VerifyAsync(token.Token);
+        var (user, _) = await sut.VerifyAsync(token.Token);
         Assert.NotNull(user);
         var stored = await db.MagicLinkTokens.FirstAsync(t => t.Id == token.Id);
         Assert.Equal(string.Empty, stored.UserEmail);
@@ -63,7 +63,8 @@ public class MagicLinkServiceTests
         };
         db.MagicLinkTokens.Add(expiredToken);
         await db.SaveChangesAsync();
-        Assert.Null(await sut.VerifyAsync(expiredToken.Token));
+        var (expiredUser, _) = await sut.VerifyAsync(expiredToken.Token);
+        Assert.Null(expiredUser);
     }
 
     [Fact]
@@ -81,6 +82,21 @@ public class MagicLinkServiceTests
         };
         db.MagicLinkTokens.Add(usedToken);
         await db.SaveChangesAsync();
-        Assert.Null(await sut.VerifyAsync(usedToken.Token));
+        var (usedUser, _) = await sut.VerifyAsync(usedToken.Token);
+        Assert.Null(usedUser);
+    }
+
+    [Fact]
+    public async Task Verify_ValidToken_ReturnsUserAndEmail()
+    {
+        using var db = MakeDb();
+        var email = Mock.Of<IEmailService>();
+        var users = new UserService(db);
+        var sut = new MagicLinkService(db, users, email, "https://app.test");
+        await sut.CreateAndSendAsync("admin@test.com");
+        var token = await db.MagicLinkTokens.FirstAsync();
+        var (user, returnedEmail) = await sut.VerifyAsync(token.Token);
+        Assert.NotNull(user);
+        Assert.Equal("admin@test.com", returnedEmail);
     }
 }
