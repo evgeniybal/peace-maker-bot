@@ -8,9 +8,9 @@ import { useTheme } from '../context/ThemeContext'
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 flex flex-col gap-1">
-      <span className="text-3xl font-bold text-slate-900 dark:text-white">{value}</span>
-      <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
+    <div className="bg-raised rounded-md border border-hairline p-6 flex flex-col gap-1">
+      <span className="text-3xl font-bold text-ink">{value}</span>
+      <span className="text-sm text-muted">{label}</span>
     </div>
   )
 }
@@ -52,18 +52,18 @@ export function AdminPage() {
   const tickColor = isDark ? '#94a3b8' : '#64748b'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-slate-900">
-      <header className="bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-canvas">
+      <header className="bg-raised border-b border-hairline px-6 py-4 flex items-center justify-between">
+        <Link to="/" className="text-sm text-muted hover:text-ink dark:hover:text-ink transition-colors">
           ← Главная
         </Link>
-        <span className="font-semibold text-slate-800 dark:text-slate-100">Admin Dashboard</span>
+        <span className="font-semibold text-ink">Admin Dashboard</span>
         <span />
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-10 space-y-10">
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-xl p-4 text-sm">
+          <div className="bg-raised/20 text-caution dark:text-caution rounded-md p-4 text-sm">
             Не удалось загрузить данные. Попробуйте обновить страницу.
           </div>
         )}
@@ -72,7 +72,7 @@ export function AdminPage() {
         {!stats ? (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 h-24 animate-pulse" />
+              <div key={i} className="bg-raised rounded-md border border-hairline p-6 h-24 animate-pulse" />
             ))}
           </div>
         ) : (
@@ -88,8 +88,8 @@ export function AdminPage() {
         {/* Charts */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">
+            <div className="bg-raised rounded-md border border-hairline p-6">
+              <h2 className="text-sm font-semibold text-ink mb-4">
                 Регистрации (последние 30 дней)
               </h2>
               <ResponsiveContainer width="100%" height={180}>
@@ -118,8 +118,8 @@ export function AdminPage() {
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">
+            <div className="bg-raised rounded-md border border-hairline p-6">
+              <h2 className="text-sm font-semibold text-ink mb-4">
                 Сессии начаты (последние 30 дней)
               </h2>
               <ResponsiveContainer width="100%" height={180}>
@@ -151,25 +151,25 @@ export function AdminPage() {
         )}
 
         {/* Users table */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+        <div className="bg-raised rounded-md border border-hairline overflow-hidden">
+          <div className="px-6 py-4 border-b border-hairline">
+            <h2 className="text-sm font-semibold text-ink">
               Пользователи {users ? `(${users.length})` : ''}
             </h2>
           </div>
           {!users ? (
             <div className="p-6 space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-8 bg-slate-100 dark:bg-slate-700 rounded animate-pulse" />
+                <div key={i} className="h-8 bg-raised rounded animate-pulse" />
               ))}
             </div>
           ) : users.length === 0 ? (
-            <div className="px-6 py-10 text-center text-slate-400 text-sm">Пользователей пока нет</div>
+            <div className="px-6 py-10 text-center text-muted text-sm">Пользователей пока нет</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700">
+                  <tr className="text-left text-muted border-b border-hairline">
                     <th className="px-6 py-3 font-medium">#</th>
                     <th className="px-6 py-3 font-medium">Имя</th>
                     <th className="px-6 py-3 font-medium">Регистрация</th>
@@ -179,12 +179,12 @@ export function AdminPage() {
                 </thead>
                 <tbody>
                   {users.map((u, i) => (
-                    <tr key={u.id} className="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                      <td className="px-6 py-3 text-slate-400">{i + 1}</td>
-                      <td className="px-6 py-3 text-slate-800 dark:text-slate-200">{u.name ?? '—'}</td>
-                      <td className="px-6 py-3 text-slate-500 dark:text-slate-400">{fmtDate(u.createdAt)}</td>
-                      <td className="px-6 py-3 text-slate-800 dark:text-slate-200">{u.sessionCount}</td>
-                      <td className="px-6 py-3 text-slate-500 dark:text-slate-400">
+                    <tr key={u.id} className="border-b border-hairline/50 hover:bg-raised dark:hover:bg-raised/30">
+                      <td className="px-6 py-3 text-muted">{i + 1}</td>
+                      <td className="px-6 py-3 text-ink">{u.name ?? '—'}</td>
+                      <td className="px-6 py-3 text-muted">{fmtDate(u.createdAt)}</td>
+                      <td className="px-6 py-3 text-ink">{u.sessionCount}</td>
+                      <td className="px-6 py-3 text-muted">
                         {u.lastActivityAt ? fmtDate(u.lastActivityAt) : '—'}
                       </td>
                     </tr>

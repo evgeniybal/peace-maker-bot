@@ -121,17 +121,17 @@ export function WikiGraphPage() {
         ? 'Вики ещё нет — завершите хотя бы один раунд'
         : 'Не удалось загрузить граф — попробуйте обновить страницу'
     return (
-      <div className="min-h-screen bg-slate-900 text-slate-300 flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-obsidian text-fog flex flex-col items-center justify-center gap-4">
         <p>{msg}</p>
-        <Link to={back} className="text-blue-400 hover:underline text-sm">← Назад</Link>
+        <Link to={back} className="text-accent-bright hover:underline text-sm">← Назад</Link>
       </div>
     )
   }
 
   if (!graph) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-obsidian flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-accent-bright border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
@@ -146,13 +146,13 @@ export function WikiGraphPage() {
     : ''
 
   return (
-    <div className="h-screen bg-slate-900 flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+    <div className="h-screen bg-obsidian flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <div>
-          <Link to={back} className="text-xs text-slate-500 hover:text-slate-300">← Назад</Link>
-          <h1 className="text-slate-200 font-semibold text-sm">{title}</h1>
+          <Link to={back} className="text-xs text-steel hover:text-fog">← Назад</Link>
+          <h1 className="text-white font-semibold text-sm">{title}</h1>
         </div>
-        <p className="text-xs text-slate-500">{graph.nodes.length} заметок · {graph.links.length} связей</p>
+        <p className="text-xs text-steel">{graph.nodes.length} заметок · {graph.links.length} связей</p>
       </div>
 
       <div className="flex-1 flex min-h-0">
@@ -162,7 +162,7 @@ export function WikiGraphPage() {
             width={dims.width}
             height={dims.height}
             graphData={data}
-            backgroundColor="#0f172a"
+            backgroundColor="#161616"
             nodeLabel={node => (node as GraphNode).title}
             linkColor={link => {
               const s = typeof link.source === 'object' ? (link.source as GraphNode).id : link.source
@@ -208,18 +208,18 @@ export function WikiGraphPage() {
         </div>
 
         {selected && (
-          <div className="w-96 max-w-[45vw] border-l border-slate-800 bg-slate-950 overflow-y-auto p-5 text-slate-300 text-sm">
+          <div className="w-96 max-w-[45vw] border-l border-white/10 bg-obsidian overflow-y-auto p-5 text-fog text-sm">
             <div className="flex items-start justify-between gap-2 mb-3">
-              <h2 className="text-slate-100 font-semibold text-base">{selected.title}</h2>
+              <h2 className="text-white font-semibold text-base">{selected.title}</h2>
               <button
                 onClick={() => setSelected(null)}
                 aria-label="Закрыть"
-                className="text-slate-500 hover:text-slate-300"
+                className="text-steel hover:text-fog"
               >
                 ✕
               </button>
             </div>
-            <p className="text-xs text-slate-500 mb-4">{selected.group} · {selected.type}</p>
+            <p className="text-xs text-steel mb-4">{selected.group} · {selected.type}</p>
             <Markdown onWikiLink={focusNode}>{panelContent}</Markdown>
           </div>
         )}

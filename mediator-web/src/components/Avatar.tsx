@@ -9,10 +9,10 @@ export function Avatar({ userId, name, className = '' }: {
 }) {
   const url = useAvatar(userId)
   if (url) {
-    return <img src={url} alt={name ?? ''} className={`rounded-2xl object-cover ${className}`} />
+    return <img src={url} alt={name ?? ''} className={`rounded-md object-cover ${className}`} />
   }
   return (
-    <div className={`bg-blue-50 dark:bg-blue-950 rounded-2xl flex items-center justify-center font-semibold text-blue-600 dark:text-blue-400 ${className}`}>
+    <div className={`bg-raised rounded-md flex items-center justify-center font-semibold text-accent ${className}`}>
       {(name ?? '?').charAt(0).toUpperCase()}
     </div>
   )
