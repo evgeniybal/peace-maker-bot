@@ -12,7 +12,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-      className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-raised hover:bg-raised dark:hover:bg-raised text-muted'}`}
+      className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${copied ? 'bg-raised border border-assent text-assent' : 'bg-raised hover:bg-raised dark:hover:bg-raised text-muted'}`}
     >
       {copied ? '✓ Скопировано' : 'Копировать'}
     </button>

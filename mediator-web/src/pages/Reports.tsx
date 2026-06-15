@@ -78,7 +78,7 @@ export default function Reports({ token }: { token: string }) {
           {iAmReady ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-sm">
-                <span className="w-3 h-3 rounded-full bg-green-400 shrink-0" />
+                <span className="w-3 h-3 rounded-full bg-assent shrink-0" />
                 <span className="text-ink">Ты готов(а)</span>
               </div>
               <div className="flex items-center gap-3 text-sm">

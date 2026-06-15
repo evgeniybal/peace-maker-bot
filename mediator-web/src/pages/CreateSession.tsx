@@ -13,7 +13,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button onClick={copy}
       className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
-        copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-raised hover:bg-raised dark:hover:bg-raised text-muted'
+        copied ? 'bg-raised border border-assent text-assent' : 'bg-raised hover:bg-raised dark:hover:bg-raised text-muted'
       }`}>
       {copied ? '✓ Скопировано' : 'Копировать'}
     </button>
@@ -51,8 +51,8 @@ export default function CreateSession() {
       <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-raised rounded-md p-8 space-y-6">
           <div className="text-center">
-            <div className="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-md flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-12 h-12 bg-raised border border-assent rounded-md flex items-center justify-center mx-auto mb-4">
+              <svg className="w-6 h-6 text-assent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>

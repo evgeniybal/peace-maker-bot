@@ -88,8 +88,8 @@ export function InvitePage() {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-raised rounded-md p-10 text-center space-y-4">
-          <div className="w-14 h-14 bg-amber-50 dark:bg-amber-950 rounded-md flex items-center justify-center mx-auto">
-            <svg className="w-7 h-7 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-14 h-14 bg-raised border border-caution rounded-md flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-caution" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>

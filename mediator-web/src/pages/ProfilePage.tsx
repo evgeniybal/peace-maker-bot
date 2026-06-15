@@ -200,8 +200,8 @@ export function ProfilePage() {
         {/* Import history */}
         <div className="bg-raised rounded-md border border-hairline p-6 space-y-2">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-amber-50 dark:bg-amber-950 rounded-md flex items-center justify-center">
-              <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-raised border border-caution rounded-md flex items-center justify-center">
+              <svg className="w-5 h-5 text-caution" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
               </svg>

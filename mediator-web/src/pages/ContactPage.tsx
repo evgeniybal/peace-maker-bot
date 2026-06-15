@@ -44,7 +44,7 @@ function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
           <p className="text-xs text-muted mt-0.5">Раундов: {session.roundCount}</p>
         </div>
         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-          session.status === 'Active' ? 'bg-raised text-accent' : 'bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400'}`}>
+          session.status === 'Active' ? 'bg-raised text-accent' : 'bg-raised border border-assent text-assent'}`}>
           {session.status === 'Active' ? 'Активна' : 'Решена'}
         </span>
       </div>
@@ -106,7 +106,7 @@ function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
           )}
           <button
             onClick={() => onResolve(session.sessionId)}
-            className="flex-1 border border-green-200 hover:bg-green-50 dark:hover:bg-green-950 text-green-600 dark:text-green-400 py-2.5 rounded-md text-sm font-medium transition-all"
+            className="flex-1 border border-assent hover:opacity-80 text-assent py-2.5 rounded-md text-sm font-medium transition-all"
           >
             Тема решена
           </button>
@@ -116,8 +116,8 @@ function SessionCard({ session, otherName, onNewRound, onResolve, onDecline }: {
       {/* «Итог темы» block for resolved sessions */}
       {session.status === 'Resolved' && (
         session.resolutionSummary ? (
-          <details className="bg-green-50/50 dark:bg-obsidian rounded-md px-4 py-3">
-            <summary className="text-sm font-medium text-green-700 dark:text-green-300 cursor-pointer">Итог темы</summary>
+          <details className="bg-raised dark:bg-obsidian rounded-md px-4 py-3">
+            <summary className="text-sm font-medium text-assent cursor-pointer">Итог темы</summary>
             <div className="mt-2 text-sm text-muted leading-relaxed">
               <Markdown>{session.resolutionSummary}</Markdown>
             </div>
@@ -234,7 +234,7 @@ export function ContactPage() {
               onKeyDown={e => e.key === 'Enter' && handleCreateSession()}
               maxLength={200}
               placeholder="Коротко назовите ситуацию, которую хотите разобрать…"
-              className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-raised dark:text-ink"
+              className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent bg-raised dark:text-ink"
             />
             <div className="flex gap-2">
               <button
