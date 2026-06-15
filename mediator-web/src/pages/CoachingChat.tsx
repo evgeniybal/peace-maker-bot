@@ -19,7 +19,7 @@ function PartnerLinkPanel({ partnerToken }: { partnerToken: string }) {
       <span className="flex-1 truncate text-muted font-mono">{url}</span>
       <button onClick={copy}
         className={`shrink-0 px-3 py-1 rounded-lg font-medium transition-all ${
-          copied ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-raised border border-hairline text-muted hover:bg-slate-50 dark:hover:bg-slate-700'
+          copied ? 'bg-raised border border-assent text-assent' : 'bg-raised border border-hairline text-muted hover:border-ink'
         }`}>
         {copied ? '✓ Скопировано' : 'Скопировать'}
       </button>
@@ -141,13 +141,13 @@ export default function CoachingChat({ token }: { token: string }) {
   // of the onboarding screen before a resumed chat loads.
   if (restoring) return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-4 border-blue-500 border-t-transparent animate-spin" />
+      <div className="w-8 h-8 rounded-full border-4 border-accent border-t-transparent animate-spin" />
     </div>
   )
 
   // Screen 0: Onboarding
   if (!onboardingDone) return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-raised rounded-md shadow space-y-6">
+    <div className="max-w-md mx-auto mt-20 p-8 bg-raised rounded-md space-y-6">
       <h2 className="text-xl font-semibold text-ink">Как работает эта сессия</h2>
       <div className="space-y-3 text-muted text-sm leading-relaxed">
         <p>Это приватное пространство для разбора конфликта.</p>
@@ -156,7 +156,7 @@ export default function CoachingChat({ token }: { token: string }) {
         <p>Займёт около 15–20 минут.</p>
       </div>
       <button onClick={() => setOnboardingDone(true)}
-        className="w-full bg-blue-600 text-white py-3 rounded-md font-medium">
+        className="w-full border border-accent bg-transparent text-accent hover:border-accent-bright hover:text-accent-bright py-3 rounded-md font-medium">
         Начать
       </button>
     </div>
@@ -164,16 +164,16 @@ export default function CoachingChat({ token }: { token: string }) {
 
   // Screen 1: Name entry
   if (!nameSet) return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-raised rounded-md shadow space-y-4">
+    <div className="max-w-md mx-auto mt-20 p-8 bg-raised rounded-md space-y-4">
       <h2 className="text-xl font-semibold text-ink">Как тебя зовут?</h2>
       <p className="text-muted text-sm">Это имя увидит только AI — партнёру оно не передаётся</p>
       <input value={name} onChange={e => setName(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && submitName()}
-        className="w-full border border-hairline rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-slate-900 dark:text-slate-100"
+        className="w-full border border-hairline rounded-md px-4 py-3 focus:outline-none focus:border-accent"
         placeholder="Твоё имя" autoFocus />
       {error && <p className="text-caution text-sm">{error}</p>}
       <button onClick={submitName} disabled={loading}
-        className="w-full bg-blue-600 text-white py-3 rounded-md font-medium disabled:opacity-50">
+        className="w-full border border-accent bg-transparent text-accent hover:border-accent-bright hover:text-accent-bright py-3 rounded-md font-medium disabled:opacity-50">
         {loading ? 'Подключаемся...' : 'Далее'}
       </button>
     </div>
@@ -183,31 +183,37 @@ export default function CoachingChat({ token }: { token: string }) {
   return (
     <div className="max-w-2xl mx-auto flex flex-col" style={{ height: '100dvh' }}>
       <div className="px-4 py-3 bg-raised border-b border-hairline flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-green-400" />
+        <div className="w-2 h-2 rounded-full bg-assent" />
         <span className="text-sm text-muted">AI коуч слушает тебя</span>
       </div>
 
       {partnerToken && <PartnerLinkPanel partnerToken={partnerToken} />}
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {msgs.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[75%] px-4 py-3 rounded-md text-sm leading-relaxed whitespace-pre-wrap ${
-              m.role === 'user'
-                ? 'bg-blue-600 text-white rounded-br-sm'
-                : 'bg-raised border border-hairline text-ink rounded-bl-sm'
-            }`}>
-              {m.content}
+        {msgs.map((m, i) => {
+          // 1:1 coaching: you (right) + AI coach (left). Both carry the teal
+          // system edge; the coach speaks in the mediator's voice (DESIGN-mediator.md §5).
+          const me = m.role === 'user'
+          return (
+            <div key={i} className={`flex ${me ? 'justify-end' : 'justify-start'}`}>
+              <div className="max-w-[78%]">
+                <div className={`text-micro font-semibold mb-1 ${me ? 'text-right text-voice-b' : 'text-voice-mediator'}`}>
+                  {me ? 'Вы' : 'Коуч'}
+                </div>
+                <div className={`border border-hairline ${me ? 'border-r-2 border-r-voice-b bg-raised' : 'border-l-2 border-l-voice-mediator bg-canvas'} rounded-md px-4 py-3 text-sm text-ink leading-relaxed whitespace-pre-wrap`}>
+                  {m.content}
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-raised border border-hairline rounded-md rounded-bl-sm px-4 py-3">
+            <div className="bg-canvas border border-hairline border-l-2 border-l-voice-mediator rounded-md px-4 py-3">
               <span className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>
@@ -216,11 +222,11 @@ export default function CoachingChat({ token }: { token: string }) {
       </div>
 
       {done ? (
-        <div className="p-4 bg-green-50 dark:bg-green-950 border-t border-green-100 text-center space-y-2">
-          <p className="text-green-700 dark:text-green-300 text-sm font-medium">Разговор завершён ✓</p>
-          <p className="text-green-600 dark:text-green-400 text-xs">Нажми кнопку когда будешь готов(а) ждать партнёра</p>
+        <div className="p-4 bg-raised border-t border-hairline text-center space-y-2">
+          <p className="text-assent text-sm font-medium">Разговор завершён ✓</p>
+          <p className="text-muted text-xs">Нажми кнопку когда будешь готов(а) ждать партнёра</p>
           <button onClick={markReady} disabled={readyLoading}
-            className="w-full bg-green-600 text-white py-3 rounded-md text-sm font-medium disabled:opacity-50">
+            className="w-full border border-accent bg-transparent text-accent hover:border-accent-bright hover:text-accent-bright py-3 rounded-md text-sm font-semibold disabled:opacity-50 transition-colors">
             {readyLoading ? 'Отправляем...' : 'Готово — жду партнёра'}
           </button>
         </div>
@@ -236,12 +242,12 @@ export default function CoachingChat({ token }: { token: string }) {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
               }}
               rows={1}
-              className="flex-1 border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed dark:bg-slate-900 dark:text-slate-100"
+              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent resize-none leading-relaxed transition-colors"
               placeholder="Напиши... (Enter — отправить, Shift+Enter — новая строка)"
               disabled={loading}
             />
             <button onClick={send} disabled={loading || !input.trim()}
-              className="bg-blue-600 text-white px-4 py-3 rounded-md text-sm disabled:opacity-40 shrink-0 font-medium">
+              className="border border-accent bg-transparent text-accent hover:border-accent-bright hover:text-accent-bright px-4 py-3 rounded-md text-sm disabled:opacity-40 shrink-0 font-semibold transition-colors">
               →
             </button>
           </div>

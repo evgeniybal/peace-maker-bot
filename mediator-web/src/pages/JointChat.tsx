@@ -91,7 +91,7 @@ export default function JointChat({ token }: { token: string }) {
 
   if (error) return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-raised rounded-md p-8 shadow text-center space-y-3">
+      <div className="bg-raised rounded-md p-8 text-center space-y-3">
         <p className="text-caution font-medium">{error}</p>
         <button onClick={() => window.location.reload()}
           className="text-sm text-accent underline">Обновить страницу</button>
@@ -103,8 +103,8 @@ export default function JointChat({ token }: { token: string }) {
     <div className="min-h-screen bg-canvas py-8 px-4">
       <div className="max-w-2xl mx-auto bg-raised rounded-md p-8 space-y-5">
         <div className="text-center space-y-3">
-          <div className="w-14 h-14 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto">
-            <svg className="w-7 h-7 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-14 h-14 bg-raised border border-assent rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-assent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
@@ -116,14 +116,14 @@ export default function JointChat({ token }: { token: string }) {
         <div className="border-t border-hairline pt-4 space-y-3">
           <Link
             to="/"
-            className="block w-full text-center bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-md font-medium text-sm transition-all"
+            className="block w-full text-center border border-hairline text-ink hover:border-accent hover:text-accent py-3 rounded-md font-medium text-sm transition-all"
           >
             Вернуться к контактам
           </Link>
-          <p className="text-slate-400 text-xs text-center">
+          <p className="text-muted text-xs text-center">
             Сохранено — вы можете вернуться к этому в любой момент по своей ссылке.
           </p>
-          <p className="text-slate-400 text-xs text-center leading-relaxed">
+          <p className="text-muted text-xs text-center leading-relaxed">
             Это бережная поддержка для разговора, а не замена очной психотерапии.
             Если переживания тяжёлые или не отпускают — обратитесь к специалисту.
           </p>
@@ -135,37 +135,42 @@ export default function JointChat({ token }: { token: string }) {
   return (
     <div className="max-w-2xl mx-auto flex flex-col" style={{ height: '100dvh' }}>
       <div className="px-4 py-3 bg-raised border-b border-hairline flex items-center gap-3">
-        <div className={`w-2 h-2 rounded-full ${partnerOnline ? 'bg-green-400' : 'bg-amber-400'}`} />
+        <div className={`w-2 h-2 rounded-full ${partnerOnline ? 'bg-assent' : 'bg-caution'}`} />
         <span className="text-sm text-muted flex-1">
           Совместная сессия {!partnerOnline && '— партнёр временно отключился'}
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.map((m) => (
-          <div key={m.id} className={`flex ${isAI(m) ? 'justify-center' : isMe(m) ? 'justify-end' : 'justify-start'}`}>
-            {isAI(m) ? (
-              <div className="max-w-[85%] bg-amber-50 dark:bg-amber-950 border border-amber-100 dark:border-amber-900 rounded-md px-4 py-3 text-sm text-ink leading-relaxed">
-                <Markdown>{m.content}</Markdown>
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.map((m) => {
+          // Three-voice system (see DESIGN-mediator.md §5): identity is carried
+          // by a colored side-edge + colored label + alignment — never a fill.
+          const ai = isAI(m), me = isMe(m)
+          const label = ai ? 'Медиатор' : me ? 'Вы' : 'Собеседник'
+          const labelColor = ai ? 'text-voice-mediator' : me ? 'text-voice-b' : 'text-voice-a'
+          const edge = ai
+            ? 'border-l-2 border-l-voice-mediator'
+            : me
+              ? 'border-r-2 border-r-voice-b'
+              : 'border-l-2 border-l-voice-a'
+          return (
+            <div key={m.id} className={`flex ${me ? 'justify-end' : 'justify-start'}`}>
+              <div className={ai ? 'w-full max-w-[88%]' : 'max-w-[78%]'}>
+                <div className={`text-micro font-semibold mb-1 ${labelColor} ${me ? 'text-right' : ''}`}>{label}</div>
+                <div className={`border border-hairline ${edge} ${me ? 'bg-raised' : 'bg-canvas'} rounded-md px-4 py-3 text-sm text-ink leading-relaxed whitespace-pre-wrap`}>
+                  {ai ? <Markdown>{m.content}</Markdown> : m.content}
+                </div>
               </div>
-            ) : (
-              <div className={`max-w-[75%] px-4 py-3 rounded-md text-sm leading-relaxed whitespace-pre-wrap ${
-                isMe(m)
-                  ? 'bg-blue-600 text-white rounded-br-sm'
-                  : 'bg-raised border border-hairline text-ink rounded-bl-sm'
-              }`}>
-                {m.content}
-              </div>
-            )}
-          </div>
-        ))}
+            </div>
+          )
+        })}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-raised border border-hairline rounded-md rounded-bl-sm px-4 py-3">
+            <div className="bg-canvas border border-hairline border-l-2 border-l-voice-mediator rounded-md px-4 py-3">
               <span className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-fog animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>
@@ -174,13 +179,13 @@ export default function JointChat({ token }: { token: string }) {
       </div>
 
       {finishing ? (
-        <div className="p-4 border-t border-green-100 bg-green-50 dark:bg-green-950 text-center space-y-2">
-          <div className="w-6 h-6 mx-auto rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
-          <p className="text-green-700 dark:text-green-300 text-sm font-medium">AI подводит итог разговора...</p>
-          <p className="text-green-600 dark:text-green-400 text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
+        <div className="p-4 border-t border-hairline bg-raised text-center space-y-2">
+          <div className="w-6 h-6 mx-auto rounded-full border-2 border-assent border-t-transparent animate-spin" />
+          <p className="text-assent text-sm font-medium">AI подводит итог разговора...</p>
+          <p className="text-muted text-xs">Собираю выводы и договорённости — это займёт до минуты</p>
         </div>
       ) : confirmFinish ? (
-        <div className="p-4 border-t border-green-100 bg-green-50 dark:bg-green-950 space-y-3">
+        <div className="p-4 border-t border-hairline bg-raised space-y-3">
           <div className="text-center space-y-1">
             <p className="text-ink text-sm font-semibold">Завершить разговор и подвести итог?</p>
             <p className="text-muted text-xs leading-relaxed">
@@ -190,11 +195,11 @@ export default function JointChat({ token }: { token: string }) {
           </div>
           <div className="flex gap-2">
             <button onClick={() => setConfirmFinish(false)}
-              className="flex-1 border border-hairline text-muted py-2.5 rounded-md text-sm font-medium hover:bg-white dark:hover:bg-slate-700">
+              className="flex-1 border border-hairline text-muted py-2.5 rounded-md text-sm font-medium hover:border-ink transition-colors">
               Отмена
             </button>
             <button onClick={finish}
-              className="flex-1 bg-green-600 text-white py-2.5 rounded-md text-sm font-medium hover:bg-green-700">
+              className="flex-1 border border-assent bg-transparent text-assent py-2.5 rounded-md text-sm font-medium hover:opacity-80 transition-opacity">
               Да, подвести итог
             </button>
           </div>
@@ -209,19 +214,19 @@ export default function JointChat({ token }: { token: string }) {
               onChange={e => { setInput(e.target.value); autoResize() }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
               rows={1}
-              className="flex-1 border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none leading-relaxed dark:bg-slate-900 dark:text-slate-100"
+              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent resize-none leading-relaxed transition-colors"
               placeholder="Напиши... (Enter — отправить)"
               disabled={loading}
             />
             <button onClick={send} disabled={loading || !input.trim()}
-              className="bg-blue-600 text-white px-4 py-3 rounded-md text-sm disabled:opacity-40 shrink-0 font-medium">
+              className="border border-accent bg-transparent text-accent hover:border-accent-bright hover:text-accent-bright px-4 py-3 rounded-md text-sm disabled:opacity-40 shrink-0 font-semibold transition-colors">
               →
             </button>
           </div>
           {/* Separated + understated so it isn't pressed by accident; confirmation follows. */}
           <div className="mt-3 pt-3 border-t border-hairline text-center">
             <button onClick={() => setConfirmFinish(true)}
-              className="text-slate-400 hover:text-green-700 dark:hover:text-green-400 text-xs font-medium transition-colors">
+              className="text-muted hover:text-assent text-xs font-medium transition-colors">
               Завершить разговор и подвести итог →
             </button>
           </div>
