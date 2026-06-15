@@ -214,7 +214,7 @@ export default function JointChat({ token }: { token: string }) {
               onChange={e => { setInput(e.target.value); autoResize() }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
               rows={1}
-              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent resize-none leading-relaxed transition-colors"
+              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:border-accent resize-none leading-relaxed transition-colors"
               placeholder="Напиши... (Enter — отправить)"
               disabled={loading}
             />

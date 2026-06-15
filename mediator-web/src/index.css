@@ -38,4 +38,11 @@
     background-color: var(--surface-canvas);
     color: var(--text-primary);
   }
+  /* DESIGN-mediator.md §13: 2px accent outline with offset on every
+     interactive element (keyboard focus only). Inputs also recolor their
+     border (§5) as a complementary, non-glow cue. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

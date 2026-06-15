@@ -88,7 +88,7 @@ export function Login() {
               required
               autoFocus
               placeholder="you@example.com"
-              className="w-full bg-canvas border border-hairline rounded-md px-4 py-3 text-body text-ink placeholder:text-fog focus:outline-none focus:border-accent transition-colors"
+              className="w-full bg-canvas border border-hairline rounded-md px-4 py-3 text-body text-ink placeholder:text-fog focus:border-accent transition-colors"
             />
           </div>
           <button type="submit" disabled={loading} className={ghostTeal}>

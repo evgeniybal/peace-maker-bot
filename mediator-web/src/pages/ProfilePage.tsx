@@ -130,7 +130,7 @@ export function ProfilePage() {
                 onChange={e => setName(e.target.value)}
                 placeholder="Как вас называть?"
                 maxLength={100}
-                className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent dark:bg-obsidian dark:text-ink"
+                className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:border-accent dark:bg-obsidian dark:text-ink"
               />
             </div>
 
@@ -147,7 +147,7 @@ export function ProfilePage() {
                       name="gender"
                       checked={gender === g.value}
                       onChange={() => setGender(g.value)}
-                      className="accent-blue-600"
+                      className="accent-accent"
                     />
                     {g.label}
                   </label>

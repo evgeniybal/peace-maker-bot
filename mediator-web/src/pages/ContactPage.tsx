@@ -234,7 +234,7 @@ export function ContactPage() {
               onKeyDown={e => e.key === 'Enter' && handleCreateSession()}
               maxLength={200}
               placeholder="Коротко назовите ситуацию, которую хотите разобрать…"
-              className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent bg-raised dark:text-ink"
+              className="w-full border border-hairline rounded-md px-4 py-3 text-sm focus:border-accent bg-raised dark:text-ink"
             />
             <div className="flex gap-2">
               <button

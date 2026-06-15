@@ -169,7 +169,7 @@ export default function CoachingChat({ token }: { token: string }) {
       <p className="text-muted text-sm">Это имя увидит только AI — партнёру оно не передаётся</p>
       <input value={name} onChange={e => setName(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && submitName()}
-        className="w-full border border-hairline rounded-md px-4 py-3 focus:outline-none focus:border-accent"
+        className="w-full border border-hairline rounded-md px-4 py-3 focus:border-accent"
         placeholder="Твоё имя" autoFocus />
       {error && <p className="text-caution text-sm">{error}</p>}
       <button onClick={submitName} disabled={loading}
@@ -242,7 +242,7 @@ export default function CoachingChat({ token }: { token: string }) {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
               }}
               rows={1}
-              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent resize-none leading-relaxed transition-colors"
+              className="flex-1 bg-canvas text-ink border border-hairline rounded-md px-4 py-3 text-sm focus:border-accent resize-none leading-relaxed transition-colors"
               placeholder="Напиши... (Enter — отправить, Shift+Enter — новая строка)"
               disabled={loading}
             />

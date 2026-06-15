@@ -9,7 +9,7 @@ import { useTheme } from '../context/ThemeContext'
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-raised rounded-md border border-hairline p-6 flex flex-col gap-1">
-      <span className="text-3xl font-bold text-ink dark:text-white">{value}</span>
+      <span className="text-3xl font-bold text-ink">{value}</span>
       <span className="text-sm text-muted">{label}</span>
     </div>
   )
