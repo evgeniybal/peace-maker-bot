@@ -3,6 +3,23 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
+const ghostTeal =
+  'w-full border border-accent text-accent rounded-md py-3 font-semibold text-caption hover:border-accent-bright hover:text-accent-bright transition-colors disabled:opacity-50'
+
+function Wordmark() {
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <svg className="w-8 h-8 text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round"
+          d="M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+      <span className="font-wordmark font-bold uppercase tracking-wordmark text-ink text-lg">
+        AI&nbsp;Mediator
+      </span>
+    </div>
+  )
+}
+
 export function Login() {
   const { isAuthenticated } = useAuth()
   const [searchParams] = useSearchParams()
@@ -30,23 +47,18 @@ export function Login() {
 
   if (sent) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-10 text-center space-y-4">
-          <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-2xl flex items-center justify-center mx-auto">
-            <svg className="w-7 h-7 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Проверьте почту</h1>
-          <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-raised border border-hairline rounded-md p-8 text-center space-y-5">
+          <Wordmark />
+          <h1 className="font-display text-heading-sm text-ink">Проверьте почту</h1>
+          <p className="text-muted leading-relaxed">
             Мы отправили ссылку для входа на{' '}
-            <span className="font-medium text-slate-700 dark:text-slate-300">{email}</span>.<br />
+            <span className="text-ink">{email}</span>.<br />
             Ссылка действует 15 минут.
           </p>
           <button
             onClick={() => { setSent(false); setEmail('') }}
-            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+            className="text-caption text-accent border-b border-transparent hover:border-accent transition-colors"
           >
             Отправить на другой адрес
           </button>
@@ -56,22 +68,16 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-10 space-y-6">
-        <div className="text-center space-y-1">
-          <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <svg className="w-7 h-7 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">AI Mediator</h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">Войдите, чтобы начать или продолжить</p>
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-raised border border-hairline rounded-md p-8 space-y-6">
+        <div className="text-center space-y-4">
+          <Wordmark />
+          <p className="text-muted text-caption">Войдите, чтобы начать или продолжить</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="email" className="block text-caption text-muted mb-1">
               Email
             </label>
             <input
@@ -82,26 +88,22 @@ export function Login() {
               required
               autoFocus
               placeholder="you@example.com"
-              className="w-full border border-slate-200 dark:border-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 dark:text-slate-100"
+              className="w-full bg-canvas border border-hairline rounded-md px-4 py-3 text-body text-ink placeholder:text-fog focus:outline-none focus:border-accent transition-colors"
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-50 shadow-md shadow-blue-200 dark:shadow-blue-900"
-          >
+          <button type="submit" disabled={loading} className={ghostTeal}>
             {loading ? 'Отправляем...' : 'Получить ссылку для входа'}
           </button>
         </form>
 
-        {error && <p role="alert" className="text-red-600 dark:text-red-400 text-sm text-center">{error}</p>}
+        {error && <p role="alert" className="text-caution text-caption text-center">{error}</p>}
 
-        <p className="text-xs text-slate-400 text-center">
+        <p className="text-micro text-muted text-center">
           Без пароля — только ссылка на почту
         </p>
 
-        <p className="text-sm text-center">
-          <Link to="/about" className="text-blue-600 dark:text-blue-400 hover:underline">
+        <p className="text-caption text-center">
+          <Link to="/about" className="text-accent border-b border-transparent hover:border-accent transition-colors">
             Что это и как работает →
           </Link>
         </p>

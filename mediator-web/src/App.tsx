@@ -48,7 +48,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ThemeProvider>
-          <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+          <div className="min-h-screen bg-canvas">
             <Routes>
               {/* Public */}
               <Route path="/login" element={<Login />} />

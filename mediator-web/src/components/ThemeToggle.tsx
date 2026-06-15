@@ -20,7 +20,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(NEXT[theme])}
       title={TITLE[theme]}
       aria-label={NEXT_LABEL[theme]}
-      className="text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors"
+      className="text-muted hover:text-ink transition-colors"
     >
       {theme === 'light' && (
         <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
