@@ -45,7 +45,7 @@ export function RoundResults() {
     <div className="max-w-2xl mx-auto p-6 space-y-4">
       <div>
         <Link to="/" className="text-xs text-muted hover:text-muted dark:hover:text-muted">← К контактам</Link>
-        <h1 className="text-2xl font-bold text-ink mt-1">
+        <h1 className="font-display font-normal text-heading-sm text-ink mt-1">
           {results.topic ? `«${results.topic}» — раунд ${results.roundNumber}` : `Раунд ${results.roundNumber}`}
         </h1>
       </div>

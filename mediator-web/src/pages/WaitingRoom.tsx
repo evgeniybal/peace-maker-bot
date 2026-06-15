@@ -150,7 +150,7 @@ export default function WaitingRoom({ token, groupId }: { token: string; groupId
               </svg>
             </div>
             <div>
-              <h2 className="text-xl font-bold text-ink">Готово!</h2>
+              <h2 className="font-display font-normal text-heading-sm text-ink">Готово!</h2>
               <p className="text-muted text-sm mt-2">Переходим к отчётам...</p>
             </div>
           </>

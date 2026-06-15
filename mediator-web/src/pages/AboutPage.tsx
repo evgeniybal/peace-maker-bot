@@ -41,7 +41,7 @@ export function AboutPage() {
                 d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-ink">AI Mediator</h1>
+          <h1 className="font-display font-normal text-heading text-ink">AI Mediator</h1>
           <p className="text-muted leading-relaxed max-w-lg mx-auto">
             Помогает двум близким людям спокойно разобрать конфликт.
             AI-медиатор сначала выслушивает каждого наедине, потом помогает

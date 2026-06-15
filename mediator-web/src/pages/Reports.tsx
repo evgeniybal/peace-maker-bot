@@ -47,7 +47,7 @@ export default function Reports({ token }: { token: string }) {
     <div className="min-h-screen bg-canvas">
       <div className="max-w-2xl mx-auto p-4 space-y-4">
         <div className="pt-6 pb-2">
-          <h1 className="text-2xl font-bold text-ink">Твой личный отчёт</h1>
+          <h1 className="font-display font-normal text-heading-sm text-ink">Твой личный отчёт</h1>
           <p className="text-muted text-sm mt-1">Только для тебя — партнёр этого не видит</p>
         </div>
 

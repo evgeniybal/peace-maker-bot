@@ -108,7 +108,7 @@ export default function JointChat({ token }: { token: string }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-ink">Итог сессии</h2>
+          <h2 className="font-display font-normal text-heading-sm text-ink">Итог сессии</h2>
         </div>
         <div className="text-ink text-sm leading-relaxed border-t border-hairline pt-5">
           <Markdown>{agreementText}</Markdown>

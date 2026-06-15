@@ -56,7 +56,7 @@ export default function CreateSession() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-ink">Сессия создана</h1>
+            <h1 className="font-display font-normal text-heading-sm text-ink">Сессия создана</h1>
             <p className="text-muted text-sm mt-1">Отправьте каждую ссылку участнику отдельно</p>
           </div>
 
@@ -96,7 +96,7 @@ export default function CreateSession() {
         </div>
 
         <div>
-          <h1 className="text-3xl font-bold text-ink">AI Mediator</h1>
+          <h1 className="font-display font-normal text-heading text-ink">AI Mediator</h1>
           <p className="text-muted mt-2 leading-relaxed">
             Безопасное пространство для честного разговора.<br />
             AI помогает услышать друг друга.
