@@ -1,3 +1,41 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── AI Mediator design tokens (see DESIGN-mediator.md) ──────────────── */
+:root {
+  --surface-canvas: #ffffff;
+  --surface-raised: #f7f7f6;
+  --text-primary: #1d1d1d;
+  --text-secondary: #7f8080;
+  --border-hairline: #bfbfbf;
+  --accent: #007e80;        /* deep teal — AAA on light */
+  --accent-bright: #00a4a6; /* mediator edge / focus */
+  --caution: #9a5b3b;
+  --assent: #3f7d5b;
+  /* chat voices — transcript only */
+  --voice-a: #4a5980;
+  --voice-b: #8a6a36;
+  --voice-mediator: #007e80;
+}
+
+.dark {
+  --surface-canvas: #161616;
+  --surface-raised: #1f1f1f;
+  --text-primary: #ffffff;
+  --text-secondary: #a9a9a9;
+  --border-hairline: #2c2c2c;
+  --accent: #00a4a6;
+  --accent-bright: #00a4a6;
+  --voice-a: #93a3c9;
+  --voice-b: #d4b078;
+  --voice-mediator: #2bb8ba;
+}
+
+@layer base {
+  body {
+    font-family: theme('fontFamily.sans');
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+}
