@@ -7,7 +7,8 @@ public class EncryptionServiceTests
 {
     private static IEncryptionService CreateSut() =>
         new EncryptionService(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> {
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
                 ["Encryption:Key"] = Convert.ToBase64String(new byte[32])
             }).Build());
 

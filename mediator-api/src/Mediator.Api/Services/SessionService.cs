@@ -10,8 +10,10 @@ public class SessionService : ISessionService
     public SessionService(AppDbContext db) => _db = db;
 
     private static readonly RoundStatus[] InProgress =
-        [RoundStatus.Waiting, RoundStatus.Synthesizing,
-         RoundStatus.ReportsReady, RoundStatus.JointSession];
+        [RoundStatus.Waiting,
+            RoundStatus.Synthesizing,
+            RoundStatus.ReportsReady,
+            RoundStatus.JointSession];
 
     public async Task<(Session Session, Round Round)> CreateSessionAsync(
         Guid contactId, Guid userId, string topic)

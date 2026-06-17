@@ -30,7 +30,8 @@ public class ReportsController : ControllerBase
         if (p is null) return NotFound();
         var shared = await _rounds.GetSharedOutputAsync(p.RoundId);
         if (shared is null) return NotFound();
-        return Ok(new {
+        return Ok(new
+        {
             report = _enc.Decrypt(shared.SharedReportEncrypted),
             commonThemes = shared.CommonThemesJson
         });

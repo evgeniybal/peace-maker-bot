@@ -80,7 +80,8 @@ public class RoundService : IRoundService
         var partB = round.Participants.First(p => p.Token == tokenB);
         partA.PersonalReportEncrypted = encReportA;
         partB.PersonalReportEncrypted = encReportB;
-        _db.SharedOutputs.Add(new SharedOutput {
+        _db.SharedOutputs.Add(new SharedOutput
+        {
             RoundId = roundId,
             SharedReportEncrypted = encShared,
             CommonThemesJson = commonThemesJson

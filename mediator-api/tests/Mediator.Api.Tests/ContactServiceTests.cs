@@ -60,7 +60,8 @@ public class ContactServiceTests
         var eduard = await AddUser(db, "Эдуард");
         db.Contacts.Add(new Contact
         {
-            UserAId = olga.Id, UserBId = eduard.Id,
+            UserAId = olga.Id,
+            UserBId = eduard.Id,
             Status = ContactStatus.Active,
             InviteExpiresAt = DateTime.UtcNow,
         });

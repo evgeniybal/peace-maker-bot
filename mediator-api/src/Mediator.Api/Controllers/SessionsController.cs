@@ -60,8 +60,8 @@ public class SessionsController : ControllerBase
             return ex.Message switch
             {
                 "round_in_progress" => Conflict(new { error = "round_in_progress" }),
-                "session_resolved"  => Conflict(new { error = "session_resolved" }),
-                _                   => NotFound(new { error = "session_not_found" }),
+                "session_resolved" => Conflict(new { error = "session_resolved" }),
+                _ => NotFound(new { error = "session_not_found" }),
             };
         }
     }
