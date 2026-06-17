@@ -261,6 +261,15 @@ gh secret list -R evgeniybal/peace-maker-bot
 ```
 Expected: a row named `CLAUDE_CODE_OAUTH_TOKEN`.
 
+> ⚠️ VERIFICATION TIMING (learned during execution): GitHub Actions refuses to
+> run a Claude workflow from the PR that *introduces or modifies* it — the
+> workflow file must already exist with identical content on the default branch.
+> The action self-skips with a `success` conclusion and the log warning
+> "Skipping action due to workflow validation". This is a security feature, not a
+> bug. Therefore the workflows CANNOT be verified on this PR. They activate only
+> after merge to `main`; verify on the *next* PR opened after merging (Steps 4–5
+> below apply to that follow-up PR, not this one).
+
 - [ ] **Step 3: Push the branch and open a PR**
 
 ```bash
