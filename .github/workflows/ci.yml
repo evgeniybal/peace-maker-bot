@@ -52,3 +52,34 @@ jobs:
 
       - name: Test
         run: pytest
+
+  web:
+    name: React Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mediator-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: mediator-web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Ratchet: existing codebase has pre-existing lint errors. Report them in
+      # the logs without blocking the build for now. Tighten to a hard failure
+      # once the backlog is burned down.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
