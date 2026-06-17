@@ -51,26 +51,34 @@ public class BackgroundJobsTests
         db.Users.AddRange(userA, userB);
         var contact = new Contact
         {
-            UserAId = userA.Id, UserBId = userB.Id,
-            Status = ContactStatus.Active, InviteExpiresAt = DateTime.UtcNow,
+            UserAId = userA.Id,
+            UserBId = userB.Id,
+            Status = ContactStatus.Active,
+            InviteExpiresAt = DateTime.UtcNow,
         };
         db.Contacts.Add(contact);
         var session = new Session
         {
-            ContactId = contact.Id, Topic = "Уборка", TopicSlug = "уборка",
+            ContactId = contact.Id,
+            Topic = "Уборка",
+            TopicSlug = "уборка",
             CreatedById = userA.Id,
         };
         db.Sessions.Add(session);
         var round = new Round { SessionId = session.Id, Session = session, Status = RoundStatus.ReportsReady, RoundNumber = 1 };
         round.Participants.Add(new Participant
         {
-            RoundId = round.Id, UserId = userA.Id, DisplayName = "A",
+            RoundId = round.Id,
+            UserId = userA.Id,
+            DisplayName = "A",
             Token = Guid.Parse("00000000-0000-0000-0000-000000000001"),
             PersonalReportEncrypted = "encA",
         });
         round.Participants.Add(new Participant
         {
-            RoundId = round.Id, UserId = userB.Id, DisplayName = "B",
+            RoundId = round.Id,
+            UserId = userB.Id,
+            DisplayName = "B",
             Token = Guid.Parse("00000000-0000-0000-0000-000000000002"),
             PersonalReportEncrypted = "encB",
         });
@@ -179,14 +187,19 @@ public class BackgroundJobsTests
         db.Users.AddRange(userA, userB);
         var contact = new Contact
         {
-            UserAId = userA.Id, UserBId = userB.Id,
-            Status = ContactStatus.Active, InviteExpiresAt = DateTime.UtcNow,
+            UserAId = userA.Id,
+            UserBId = userB.Id,
+            Status = ContactStatus.Active,
+            InviteExpiresAt = DateTime.UtcNow,
         };
         db.Contacts.Add(contact);
         var session = new Session
         {
-            ContactId = contact.Id, Topic = "Уборка", TopicSlug = "уборка",
-            CreatedById = userA.Id, Status = SessionStatus.Resolved,
+            ContactId = contact.Id,
+            Topic = "Уборка",
+            TopicSlug = "уборка",
+            CreatedById = userA.Id,
+            Status = SessionStatus.Resolved,
         };
         db.Sessions.Add(session);
 

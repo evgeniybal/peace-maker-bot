@@ -19,7 +19,9 @@ public class SessionServiceTests
         db.Users.AddRange(a, b);
         var c = new Contact
         {
-            UserAId = a.Id, UserBId = b.Id, Status = ContactStatus.Active,
+            UserAId = a.Id,
+            UserBId = b.Id,
+            Status = ContactStatus.Active,
             InviteExpiresAt = DateTime.UtcNow,
         };
         db.Contacts.Add(c);
@@ -67,11 +69,11 @@ public class SessionServiceTests
         var svc = new SessionService(db);
 
         // Three sessions with the same normalised base slug → уборка / уборка-2 / уборка-3.
-        var (first, _)  = await svc.CreateSessionAsync(c.Id, a.Id, "Уборка");
+        var (first, _) = await svc.CreateSessionAsync(c.Id, a.Id, "Уборка");
         var (second, _) = await svc.CreateSessionAsync(c.Id, a.Id, "уборка!");
-        var (third, _)  = await svc.CreateSessionAsync(c.Id, a.Id, "УБОРКА");
+        var (third, _) = await svc.CreateSessionAsync(c.Id, a.Id, "УБОРКА");
 
-        Assert.Equal("уборка",   first.TopicSlug);
+        Assert.Equal("уборка", first.TopicSlug);
         Assert.Equal("уборка-2", second.TopicSlug);
         Assert.Equal("уборка-3", third.TopicSlug);
     }

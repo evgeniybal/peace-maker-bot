@@ -66,8 +66,8 @@ public class ContactsController : ControllerBase
             return ex.Message switch
             {
                 "invite_expired" => BadRequest(new { error = "invite_expired" }),
-                "invite_self"    => BadRequest(new { error = "invite_self" }),
-                _                => NotFound(new { error = "invite_not_found" }),
+                "invite_self" => BadRequest(new { error = "invite_self" }),
+                _ => NotFound(new { error = "invite_not_found" }),
             };
         }
     }
@@ -153,8 +153,14 @@ public class ContactsController : ControllerBase
 
         var sessions = raw.Select(s => new
         {
-            s.sessionId, s.topic, s.status, s.createdAt, s.roundCount,
-            s.lastActivityAt, s.currentRound, s.rounds,
+            s.sessionId,
+            s.topic,
+            s.status,
+            s.createdAt,
+            s.roundCount,
+            s.lastActivityAt,
+            s.currentRound,
+            s.rounds,
             resolutionSummary = s.resolutionSummaryEncrypted is null
                 ? null : _enc.Decrypt(s.resolutionSummaryEncrypted),
         }).ToList();
