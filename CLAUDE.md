@@ -20,3 +20,7 @@ services.
 - Feature work happens on branches, not directly on `main`.
 - When reviewing, be concise and focus on correctness, security, test coverage,
   and these conventions.
+
+## Verifying Claude PR review
+
+This line was added to trigger the Claude auto-review workflow end-to-end.
