@@ -226,9 +226,20 @@ git commit -m "ci: add interactive @claude workflow"
 - Consumes: the three files from Tasks 1–3 on branch `feature/claude-actions`.
 - Produces: confirmation that both workflows run against a real PR.
 
-> NOTE: Steps 1–2 are performed by the USER (they require interactive login and a
-> personal secret). The implementer should pause and ask the user to run them,
-> then continue with Step 3 once confirmed.
+> NOTE: Steps 0–2 are performed by the USER (they require interactive login,
+> repo-admin GitHub access, and a personal secret). The implementer should pause
+> and ask the user to run them, then continue with Step 3 once confirmed.
+
+- [ ] **Step 0: USER installs the Claude Code GitHub App on the repo**
+
+The OAuth token authenticates Claude; the action separately needs the **Claude
+Code GitHub App** installed on the repository to exchange its OIDC token for a
+GitHub app token (used to read the PR and post comments). Without it, runs fail
+with `401 Unauthorized - Claude Code is not installed on this repository`.
+
+Install via either:
+- `/install-github-app` in the user's Claude Code terminal (official installer — also wires the secret), OR
+- https://github.com/apps/claude → Install → select `evgeniybal/peace-maker-bot`.
 
 - [ ] **Step 1: USER generates a Claude Code OAuth token**
 

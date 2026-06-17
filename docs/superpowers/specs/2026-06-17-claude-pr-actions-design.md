@@ -157,12 +157,20 @@ Short, factual project context the bot reads on every run:
   feature work on branches.
 - Keep it short — it's read on every Claude run.
 
-## Manual prerequisite (user performs, documented in the plan)
+## Manual prerequisites (user performs, documented in the plan)
 
-```bash
-claude setup-token                                   # locally → OAuth token
-gh secret set CLAUDE_CODE_OAUTH_TOKEN -R evgeniybal/peace-maker-bot
-```
+Two separate auth setups are required — one for Claude, one for GitHub:
+
+1. **Install the Claude Code GitHub App on the repo** (GitHub-side auth). The
+   action exchanges its OIDC token for a GitHub app token to read the PR and post
+   comments; without the app installed, runs fail with
+   `401 Unauthorized - Claude Code is not installed on this repository`.
+   - `/install-github-app` in Claude Code, or https://github.com/apps/claude → Install.
+2. **OAuth token** (Claude-side auth):
+   ```bash
+   claude setup-token                                   # locally → OAuth token
+   gh secret set CLAUDE_CODE_OAUTH_TOKEN -R evgeniybal/peace-maker-bot
+   ```
 
 ## Testing / verification
 
